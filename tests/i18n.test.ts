@@ -71,4 +71,10 @@ describe("loadLanguage", () => {
     await loadLanguage("en", async () => "b.text = {count} of {total}");
     assert.equal(t("b.text", { count: 2, total: 5 }), "2 of 5");
   });
+
+  test("does not read placeholders inside the values", async () => {
+    await loadLanguage("en", async () => "b.text = {detail} ({count})");
+    assert.equal(t("b.text", { detail: "Invalid {count}", count: 3 }), "Invalid {count} (3)");
+    assert.equal(t("b.text", { count: 3 }), "{detail} (3)");
+  });
 });

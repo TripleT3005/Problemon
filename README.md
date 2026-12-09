@@ -49,14 +49,16 @@ The settings are saved automatically:
 | Setting | Meaning |
 |---|---|
 | Severities | Which severities are shown and counted |
-| Acknowledgement status | All, only unacknowledged or only acknowledged problems |
+| Acknowledgement status | Only unacknowledged (default), only acknowledged or all problems |
 | Show suppressed problems | Also problems of hosts in maintenance |
 | Show symptoms | Also problems that Zabbix marked as symptoms of a cause |
 | Host groups | *Show* limits the problems to the marked groups, *Hide* always leaves groups out; nested groups follow their parent group, as in Zabbix |
 | Check every | 30 seconds to 15 minutes |
-| Number on the icon | All or only unacknowledged problems |
-| Desktop notification | For new problems from the chosen severity; clicking it opens the event in Zabbix |
+| Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
+| Desktop notification | Off until you switch it on; the browser then asks for permission. For new problems from the chosen severity, a click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
 | Theme and language | Automatic follows the browser |
+
+The operating system can still hold notifications back, for example with Do not disturb or with its notification settings for Chrome or Edge, in companies also through a policy. Problemon cannot detect this; the test notification shows whether they get through. If a policy blocks the permission itself, Problemon works without notifications.
 
 Click the icon to open the popup. A click on a severity tile shows only the problems of this severity, a click on a problem opens the event, a click on a host its problems in Zabbix.
 
@@ -75,9 +77,11 @@ Problemon only connects to the Zabbix server you enter, and only after you have 
 - `hostgroup.get` for the list of host groups and the group filter, `host.get` if you hide host groups
 - `problem.get` and `trigger.get` for the problems
 
+With an `https` address the requests are encrypted; with `http` the token travels through the network in plain text, which the settings point out below the address, so use `http` only in a network you trust. Problemon does not follow redirects, so that the token only goes to the address you entered.
+
 The address, the token and the settings are stored in the local storage of the extension in your browser profile and are not synced. The problems are kept in the session storage of the browser until it is closed. There are no other network accesses, no telemetry and no update check; updates come through the browser's extension store.
 
-Permissions: `storage` for the settings and the last result, `alarms` for the regular check, `notifications` for the desktop notifications and access to the address of your Zabbix server, which the browser asks for when you connect.
+Permissions: `storage` for the settings and the last result, `alarms` for the regular check, `notifications` for the desktop notifications, requested only when you switch them on, and access to the address of your Zabbix server, which the browser asks for when you connect.
 
 <!-- web:skip -->
 
@@ -170,14 +174,16 @@ Die Einstellungen werden automatisch gespeichert:
 | Einstellung | Bedeutung |
 |---|---|
 | Schweregrade | Welche Schweregrade angezeigt und gezählt werden |
-| Bestätigungsstatus | Alle, nur unbestätigte oder nur bestätigte Probleme |
+| Bestätigungsstatus | Nur unbestätigte (Standard), nur bestätigte oder alle Probleme |
 | Unterdrückte Probleme zeigen | Auch Probleme von Hosts in Wartung |
 | Symptome zeigen | Auch Probleme, die Zabbix als Symptom einer Ursache markiert hat |
 | Hostgruppen | *Zeigen* beschränkt die Probleme auf die markierten Gruppen, *Ausblenden* lässt Gruppen immer weg; verschachtelte Gruppen folgen wie in Zabbix ihrer übergeordneten Gruppe |
 | Prüfen alle | 30 Sekunden bis 15 Minuten |
-| Zahl am Symbol | Alle oder nur unbestätigte Probleme |
-| Desktop-Benachrichtigung | Für neue Probleme ab dem gewählten Schweregrad; ein Klick öffnet das Ereignis in Zabbix |
+| Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
+| Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Für neue Probleme ab dem gewählten Schweregrad, ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
 | Design und Sprache | Automatisch folgt dem Browser |
+
+Das Betriebssystem kann Benachrichtigungen trotzdem zurückhalten, etwa mit „Nicht stören“ oder über seine Benachrichtigungseinstellungen für Chrome oder Edge, in Unternehmen auch per Richtlinie. Das kann Problemon nicht erkennen; die Testbenachrichtigung zeigt, ob sie ankommen. Sperrt eine Richtlinie die Berechtigung selbst, funktioniert Problemon ohne Benachrichtigungen.
 
 Ein Klick auf das Symbol öffnet das Popup. Ein Klick auf eine Schweregrad-Kachel zeigt nur die Probleme dieses Schweregrads, ein Klick auf ein Problem öffnet das Ereignis, ein Klick auf einen Host seine Probleme in Zabbix.
 
@@ -196,9 +202,11 @@ Problemon verbindet sich nur mit dem Zabbix-Server, den du einträgst, und erst,
 - `hostgroup.get` für die Liste der Hostgruppen und den Gruppenfilter, `host.get`, wenn du Hostgruppen ausblendest
 - `problem.get` und `trigger.get` für die Probleme
 
+Mit einer `https`-Adresse sind die Anfragen verschlüsselt; mit `http` geht das Token im Klartext durchs Netz, worauf die Einstellungen unter der Adresse hinweisen, nutze `http` daher nur in einem Netz, dem du vertraust. Problemon folgt keinen Weiterleitungen, damit das Token nur an die eingetragene Adresse geht.
+
 Adresse, Token und Einstellungen liegen im lokalen Speicher der Erweiterung in deinem Browserprofil und werden nicht synchronisiert. Die Probleme bleiben im Sitzungsspeicher des Browsers, bis er geschlossen wird. Weitere Netzwerkzugriffe, Telemetrie oder eine Update-Prüfung gibt es nicht; Updates kommen über den Erweiterungs-Store des Browsers.
 
-Berechtigungen: `storage` für die Einstellungen und das letzte Ergebnis, `alarms` für die regelmäßige Prüfung, `notifications` für die Desktop-Benachrichtigungen und Zugriff auf die Adresse deines Zabbix-Servers, nach dem der Browser beim Verbinden fragt.
+Berechtigungen: `storage` für die Einstellungen und das letzte Ergebnis, `alarms` für die regelmäßige Prüfung, `notifications` für die Desktop-Benachrichtigungen, erst angefragt, wenn du sie einschaltest, und Zugriff auf die Adresse deines Zabbix-Servers, nach dem der Browser beim Verbinden fragt.
 
 <!-- web:skip -->
 

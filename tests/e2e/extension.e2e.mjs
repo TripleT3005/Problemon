@@ -20,6 +20,7 @@ const pageViewport = { width: 1100, height: 900 };
 // The largest size of an extension popup.
 const popupViewport = { width: 680, height: 600 };
 const visibleProblems = 9;
+const acknowledgedProblems = 2;
 const stateTimeoutSeconds = 60;
 
 // Browser
@@ -29,7 +30,7 @@ let extensionId;
 let options;
 
 /**
- * A copy of the extension that already holds the permission for the test Zabbix,
+ * A copy of the extension that already holds the permissions for the test Zabbix and for notifications,
  * because the permission prompt of Chromium is browser UI that Playwright cannot answer.
  */
 function prepareExtension() {
@@ -39,6 +40,7 @@ function prepareExtension() {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const url = new URL(zabbixUrl);
   manifest.host_permissions = [`${url.protocol}//${url.hostname}/*`];
+  manifest.permissions = [...manifest.permissions, "notifications"];
   writeFileSync(manifestPath, JSON.stringify(manifest));
   return folder;
 }
@@ -86,6 +88,10 @@ function waitForState(description, predicate) {
     },
     stateTimeoutSeconds,
   );
+}
+
+function storedSettings() {
+  return options.evaluate(async () => (await chrome.storage.local.get("settings")).settings);
 }
 
 function badge() {
@@ -146,6 +152,19 @@ test("asks for the configuration first", async () => {
   await popup.close();
 });
 
+test("warns about an address with http while typing", async () => {
+  const warning = options.locator("#plain-text-warning");
+  assert.equal(await warning.isVisible(), false, "no warning without an address");
+  await options.fill("#server-url", "https://zabbix.example.com");
+  assert.equal(await warning.isVisible(), false, "no warning with https");
+  await options.fill("#server-url", "http://zabbix.example.com");
+  assert.match(await warning.textContent(), /unencrypted/);
+  await screenshot(options.locator(".card", { has: options.locator("#server-url") }), "options-plain-text-en");
+  await options.fill("#server-url", "http://localhost:8080");
+  assert.equal(await warning.isVisible(), false, "no warning for the own computer");
+  await options.fill("#server-url", "");
+});
+
 test("connects to Zabbix 8.0 and lists the host groups", async () => {
   const status = await connect(zabbixUrl, token);
   assert.equal(await status.getAttribute("data-kind"), "ok", await status.textContent());
@@ -156,9 +175,68 @@ test("connects to Zabbix 8.0 and lists the host groups", async () => {
   await screenshot(options, "options-light-en");
 });
 
-test("shows the problems like the problem view of Zabbix", async () => {
+test("keeps clicks beside a setting on the card", async () => {
+  const card = await options.locator(".card", { has: options.locator("#badge-count") }).boundingBox();
+  const checkRow = options.locator("label.check", { has: options.locator("#notifications") });
+  for (const control of [options.locator('label[for="badge-count"]'), checkRow]) {
+    const box = await control.boundingBox();
+    assert.ok(box.x + box.width < card.x + card.width / 2, "the label ends in the left half of the card");
+  }
+  const checked = await options.isChecked("#notifications");
+  const row = await checkRow.boundingBox();
+  await options.mouse.click(card.x + card.width - 40, row.y + row.height / 2);
+  assert.equal(await options.isChecked("#notifications"), checked);
+});
+
+test("keeps quick changes in a row and the focus", async () => {
+  // Two changes in the same task, faster than any storage event, so that neither may start from the old settings.
+  await options.evaluate(() => {
+    for (const input of [...document.querySelectorAll(".severity-choice input")].slice(0, 2)) {
+      input.click();
+    }
+  });
+  await waitFor("both severities off", async () => (await storedSettings()).severities.join() === "2,3,4,5", stateTimeoutSeconds);
+
+  const warning = options.locator(".severity-choice input").nth(2);
+  await warning.focus();
+  await options.keyboard.press("Space");
+  await waitFor("warning off", async () => (await storedSettings()).severities.join() === "3,4,5", stateTimeoutSeconds);
+  assert.ok(await warning.evaluate((input) => input === document.activeElement), "the severity keeps the focus");
+
+  const office = options.getByRole("combobox", { name: "Office", exact: true });
+  await office.focus();
+  await office.selectOption("exclude");
+  await waitFor("the hidden group", async () => (await storedSettings()).excludeGroupIds.length === 1, stateTimeoutSeconds);
+  assert.ok(await office.evaluate((select) => select === document.activeElement), "the group keeps the focus");
+  assert.equal(await options.locator('tr[data-choice="exclude"]').count(), 1);
+
+  // Taken before the changes: the check they start can finish before the last of them is stored.
+  const restoredAt = Date.now();
+  await options.click("#reset-groups");
+  await options.evaluate(() => {
+    for (const input of [...document.querySelectorAll(".severity-choice input")].slice(0, 3)) {
+      input.click();
+    }
+  });
+  await waitFor("all severities", async () => (await storedSettings()).severities.length === 6, stateTimeoutSeconds);
+  await waitForState(
+    "the problems of all severities",
+    (next) => next.updatedAt > restoredAt && next.problems.length === visibleProblems - acknowledgedProblems,
+  );
+});
+
+test("shows the unacknowledged problems by default", async () => {
+  const choices = await options.locator("#acknowledgement option").evaluateAll((items) => items.map((item) => item.value));
+  assert.deepEqual(choices, ["unacknowledged", "acknowledged", "all"]);
+  assert.equal(await options.inputValue("#acknowledgement"), "unacknowledged");
   const state = await waitForState("the problems", (next) => next.error === null && next.problems.length > 0);
-  assert.equal(state.problems.length, visibleProblems);
+  assert.equal(state.problems.length, visibleProblems - acknowledgedProblems);
+  assert.ok(state.problems.every((problem) => !problem.acknowledged));
+  await options.selectOption("#acknowledgement", "all");
+});
+
+test("shows the problems like the problem view of Zabbix", async () => {
+  const state = await waitForState("all problems", (next) => next.error === null && next.problems.length === visibleProblems);
   assert.ok(!state.problems.some((problem) => problem.name === "Uplink is unreachable"), "the dependent trigger is hidden");
   assert.ok(!state.problems.some((problem) => problem.suppressed), "problems in maintenance are hidden");
   assert.deepEqual(await badge(), { text: String(visibleProblems), color: [228, 89, 89, 255] });
@@ -178,6 +256,15 @@ test("shows the problems like the problem view of Zabbix", async () => {
   assert.match(await disk.locator(".duration-cell").textContent(), /^\d+[dhm]( \d+[hms]){0,2}$/);
   await screenshot(popup.locator("body"), "popup-light-en");
   await popup.close();
+});
+
+test("counts only problems from the chosen severity on the icon", async () => {
+  assert.deepEqual(await options.locator("#badge-severity option").allTextContents(), ["All", "Information", "Warning", "Average", "High", "Disaster"]);
+  await options.selectOption("#badge-severity", "4");
+  await waitFor("the number of high problems", async () => (await badge()).text === "4", stateTimeoutSeconds);
+  await screenshot(options.locator(".card", { has: options.locator("#badge-severity") }), "options-updates-en");
+  await options.selectOption("#badge-severity", "0");
+  await waitFor("the number of all problems", async () => (await badge()).text === String(visibleProblems), stateTimeoutSeconds);
 });
 
 test("filters by severity and search in the popup", async () => {
@@ -229,6 +316,7 @@ test("follows the colour scheme of the browser and the theme setting", async () 
   await options.emulateMedia({ colorScheme: "light" });
   await options.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   await screenshot(options, "options-dark-en");
+  await screenshot(options.locator(".card", { has: options.locator("#server-url") }), "options-connection-dark-en");
   await options.selectOption("#theme", "auto");
   await popup.close();
 });
@@ -296,6 +384,34 @@ test("links to the event and the host in Zabbix", async () => {
   await screenshot(zabbix, "zabbix-host-problems");
   await zabbix.close();
   await popup.close();
+});
+
+test("explains a declined notification permission", async () => {
+  // Stands in for a click on "Deny" or a policy that blocks the permission.
+  await options.evaluate(() => {
+    Object.defineProperty(chrome.permissions, "request", { value: async () => false });
+  });
+  try {
+    await options.click("#notifications");
+    await options.locator("#notification-status").getByText("did not allow notifications").waitFor();
+    assert.equal(await options.isChecked("#notifications"), false);
+    assert.equal(await options.isDisabled("#test-notification"), true);
+  } finally {
+    await options.reload();
+    await options.locator("#notifications").waitFor();
+  }
+});
+
+test("sends notifications only after they are switched on", async () => {
+  assert.equal(await options.isChecked("#notifications"), false);
+  assert.equal(await options.isDisabled("#test-notification"), true);
+  await options.check("#notifications");
+  await options.waitForFunction(() => !document.querySelector("#test-notification").disabled);
+  assert.equal(await options.isDisabled("#notification-severity"), false);
+  await options.click("#test-notification");
+  await options.locator("#notification-status").getByText("Test notification sent").waitFor();
+  assert.ok("test" in (await options.evaluate(() => chrome.notifications.getAll())));
+  await screenshot(options.locator(".card", { has: options.locator("#notifications") }), "options-notifications-en");
 });
 
 test("notifies about a new problem", async () => {

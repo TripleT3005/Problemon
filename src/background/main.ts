@@ -2,9 +2,9 @@ import { t } from "../shared/i18n.ts";
 import { loadTexts } from "../shared/localization.ts";
 import { isRefreshMessage } from "../shared/messages.ts";
 import { badgeProblems, badgeText, hostNames, newProblems, summarize } from "../shared/problems.ts";
-import { isConfigured, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
+import { isConfigured, needsNewCheck, notificationPermission, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
-import { loadSettings, loadState, type PollState, type StateError, saveState } from "../shared/storage.ts";
+import { loadSettings, loadState, onSettingsChanged, type PollState, type StateError, saveState } from "../shared/storage.ts";
 import { errorText, severityName } from "../shared/texts.ts";
 import { eventUrl, getProblems, getSeverityStyles, type Problem, problemViewUrl, ZabbixError } from "../shared/zabbix.ts";
 
@@ -24,6 +24,7 @@ const okBadgeColor = "#34AF67";
 // State
 let runningPoll: Promise<void> | null = null;
 let pollRequested = false;
+let listensToNotificationClicks = false;
 
 // Scheduling
 async function schedule(): Promise<void> {
@@ -117,7 +118,7 @@ async function updateBadge(settings: Settings, state: PollState): Promise<void> 
     await setBadge(text, errorBadgeColor, errorBadgeTextColor, `${t("app.name")}: ${errorText(state.error)}`);
     return;
   }
-  const counted = badgeProblems(state.problems, settings.badgeCount);
+  const counted = badgeProblems(state.problems, settings.badgeCount, settings.badgeSeverity);
   const summary = summarize(counted);
   if (summary.highestSeverity === null) {
     await setBadge("", okBadgeColor, errorBadgeTextColor, `${t("app.name")}: ${t("badge.none")}`);
@@ -131,6 +132,18 @@ async function updateBadge(settings: Settings, state: PollState): Promise<void> 
     .join(", ");
   const title = `${t("app.name")}: ${t(settings.badgeCount === "unacknowledged" ? "badge.unacknowledged" : "badge.problems", { count: summary.total })} (${details})`;
   await setBadge(badgeText(summary.total), style.color, style.textColor, title);
+}
+
+/** Shows the last result again for settings that only change how it is shown, without asking Zabbix. */
+async function refreshBadge(): Promise<void> {
+  // A running check would show its result with the settings it started with.
+  await runningPoll;
+  const settings = await loadSettings();
+  await loadTexts(settings.language);
+  const state = await loadState();
+  if (state !== null) {
+    await updateBadge(settings, state);
+  }
 }
 
 async function setBadge(text: string, color: string, textColor: string, title: string): Promise<void> {
@@ -148,12 +161,13 @@ async function notifyNewProblems(settings: Settings, problems: readonly Problem[
   const stored = await chrome.storage.session.get([knownEventsKey, filterKeyKey]);
   const knownIds = stored[filterKeyKey] === filterKey && Array.isArray(stored[knownEventsKey]) ? new Set(stored[knownEventsKey] as string[]) : null;
   await chrome.storage.session.set({ [knownEventsKey]: problems.map((problem) => problem.eventid), [filterKeyKey]: filterKey });
-  if (!settings.notifications) {
+  const notifications = chrome.notifications;
+  if (!settings.notifications || notifications === undefined || !(await chrome.permissions.contains(notificationPermission))) {
     return;
   }
   const fresh = newProblems(problems, knownIds, settings.notificationSeverity);
   if (fresh.length > maxSingleNotifications) {
-    await chrome.notifications.create(summaryNotificationId, {
+    await notifications.create(summaryNotificationId, {
       type: "basic",
       iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
       title: t("notification.summary", { count: fresh.length }),
@@ -166,7 +180,7 @@ async function notifyNewProblems(settings: Settings, problems: readonly Problem[
     return;
   }
   for (const problem of fresh) {
-    await chrome.notifications.create(`${notificationPrefix}${problem.triggerid}:${problem.eventid}`, {
+    await notifications.create(`${notificationPrefix}${problem.triggerid}:${problem.eventid}`, {
       type: "basic",
       iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
       title: `${severityName(styles, problem.severity)}: ${hostNames(problem)}`,
@@ -188,7 +202,18 @@ async function openNotification(id: string): Promise<void> {
     const [triggerid = "", eventid = ""] = id.slice(notificationPrefix.length).split(":");
     await chrome.tabs.create({ url: eventUrl(settings.serverUrl, { triggerid, eventid }) });
   }
-  await chrome.notifications.clear(id);
+  await chrome.notifications?.clear(id);
+}
+
+/** The notifications API only exists while its optional permission is granted, so the listener is added once it is. */
+function listenToNotificationClicks(): void {
+  if (listensToNotificationClicks || chrome.notifications === undefined) {
+    return;
+  }
+  chrome.notifications.onClicked.addListener((id) => {
+    void openNotification(id);
+  });
+  listensToNotificationClicks = true;
 }
 
 // Events
@@ -211,13 +236,12 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   }
 });
 
-chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === "local" && "settings" in changes) {
-    void schedule();
-  }
+onSettingsChanged((settings, previous) => {
+  void (needsNewCheck(previous, settings) ? schedule() : refreshBadge());
 });
 
 chrome.permissions.onAdded.addListener(() => {
+  listenToNotificationClicks();
   void poll();
 });
 
@@ -225,9 +249,7 @@ chrome.permissions.onRemoved.addListener(() => {
   void poll();
 });
 
-chrome.notifications.onClicked.addListener((id) => {
-  void openNotification(id);
-});
+listenToNotificationClicks();
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!isRefreshMessage(message)) {

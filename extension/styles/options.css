@@ -52,8 +52,10 @@
   border: 0;
 }
 
+/* As grid items labels would span the whole card, and a click beside them would open their select again. */
 .field > label,
 .field > legend {
+  justify-self: start;
   padding: 0;
   font-weight: 600;
 }
@@ -72,11 +74,29 @@
   flex: 1;
 }
 
+/* Edge shows its own reveal button only until the field loses focus; the Show button works in every browser. */
+input::-ms-reveal {
+  display: none;
+}
+
 .check {
   display: flex;
+  width: fit-content;
   align-items: center;
   gap: 6px;
   margin: 6px 0;
+}
+
+.warning {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--orange);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--orange) 12%, var(--surface));
+}
+
+.check-hint {
+  margin: 0 0 12px 26px;
 }
 
 .actions {
@@ -122,6 +142,10 @@
 }
 
 /* Host groups */
+.card > h2 + .hint {
+  margin: 0 0 8px;
+}
+
 .group-scroll {
   max-height: 340px;
   margin-top: 8px;

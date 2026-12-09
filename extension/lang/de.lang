@@ -28,11 +28,13 @@ badge.problems = Probleme: {count}
 badge.unacknowledged = Unbestätigte Probleme: {count}
 
 notification.summary = Neue Probleme: {count}
+notification.test = Desktop-Benachrichtigungen funktionieren.
 
 error.notConfigured = Trag in den Einstellungen die Adresse deines Zabbix-Servers und ein API-Token ein.
 error.permission = Problemon darf noch nicht auf {detail} zugreifen. Öffne die Einstellungen und verbinde dich erneut.
 error.network = Der Zabbix-Server ist nicht erreichbar. Prüfe die Adresse und bei HTTPS das Zertifikat. ({detail})
 error.timeout = Der Zabbix-Server hat nicht innerhalb von 15 Sekunden geantwortet.
+error.redirect = Der Server leitet auf eine andere Adresse um, zum Beispiel von http auf https. Trag die Adresse ein, die der Browser bei geöffnetem Zabbix anzeigt.
 error.http = Der Server hat mit HTTP {detail} geantwortet. Prüfe die Adresse.
 error.response = Die Antwort kommt nicht von der Zabbix-API. Prüfe die Adresse.
 error.api = Zabbix meldet: {detail}
@@ -69,6 +71,7 @@ options.connection = Verbindung
 options.serverUrl = Zabbix-Adresse
 options.serverUrl.hint = Die Adresse, unter der du Zabbix öffnest, zum Beispiel https://zabbix.example.com oder http://zabbix.example.com:8080/zabbix.
 options.serverUrl.invalid = Gib die Adresse mit http:// oder https:// am Anfang ein.
+options.serverUrl.plainText = Mit http geht das API-Token unverschlüsselt durchs Netz. Nutze https, wenn dein Zabbix es anbietet.
 options.apiToken = API-Token
 options.apiToken.hint = Ein Token legst du in Zabbix unter Benutzereinstellungen → API-Token an. Es wird nur in diesem Browserprofil gespeichert und nicht synchronisiert.
 options.apiToken.missing = Gib ein API-Token ein.
@@ -107,7 +110,13 @@ options.refresh = Prüfen alle
 options.badgeCount = Zahl am Symbol
 options.badgeCount.all = Alle Probleme
 options.badgeCount.unacknowledged = Unbestätigte Probleme
+options.badgeSeverity = Zählen ab Schweregrad
+options.badgeSeverity.all = Alle
 options.notifications = Desktop-Benachrichtigung bei neuen Problemen
+options.notifications.hint = Beim Einschalten fragt der Browser nach der Berechtigung.
+options.notifications.denied = Der Browser hat Benachrichtigungen nicht erlaubt. Hast du abgelehnt, schalte sie erneut ein; auch eine Richtlinie deiner Organisation kann sie sperren.
+options.notifications.test = Testbenachrichtigung senden
+options.notifications.testSent = Testbenachrichtigung gesendet. Erscheint keine, prüfe die Benachrichtigungseinstellungen deines Systems für den Browser, zum Beispiel „Nicht stören“.
 options.notificationSeverity = Benachrichtigen ab Schweregrad
 
 options.appearance = Darstellung

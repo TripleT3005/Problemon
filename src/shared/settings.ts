@@ -17,6 +17,8 @@ export interface Settings {
   readonly includeGroupIds: readonly string[];
   readonly excludeGroupIds: readonly string[];
   readonly badgeCount: BadgeCount;
+  /** Only problems from this severity count on the icon; 0 counts all. */
+  readonly badgeSeverity: SeverityLevel;
   readonly notifications: boolean;
   readonly notificationSeverity: SeverityLevel;
   readonly theme: ThemePreference;
@@ -27,7 +29,7 @@ export interface Settings {
 // Constants
 export const refreshChoices: readonly number[] = [30, 60, 120, 300, 600, 900];
 export const themeChoices: readonly ThemePreference[] = ["auto", "light", "dark"];
-export const acknowledgementChoices: readonly AcknowledgementFilter[] = ["all", "unacknowledged", "acknowledged"];
+export const acknowledgementChoices: readonly AcknowledgementFilter[] = ["unacknowledged", "acknowledged", "all"];
 export const badgeCountChoices: readonly BadgeCount[] = ["all", "unacknowledged"];
 
 export const defaultSettings: Settings = {
@@ -35,13 +37,14 @@ export const defaultSettings: Settings = {
   apiToken: "",
   refreshSeconds: 60,
   severities: severityLevels,
-  acknowledgement: "all",
+  acknowledgement: "unacknowledged",
   showSuppressed: false,
   showSymptoms: false,
   includeGroupIds: [],
   excludeGroupIds: [],
   badgeCount: "all",
-  notifications: true,
+  badgeSeverity: 0,
+  notifications: false,
   notificationSeverity: 3,
   theme: "auto",
   language: "",
@@ -62,6 +65,7 @@ export function normalizeSettings(value: unknown): Settings {
     includeGroupIds: ids(stored["includeGroupIds"]),
     excludeGroupIds: ids(stored["excludeGroupIds"]),
     badgeCount: choice(stored["badgeCount"], badgeCountChoices, defaultSettings.badgeCount),
+    badgeSeverity: toSeverityLevel(stored["badgeSeverity"], defaultSettings.badgeSeverity),
     notifications: flag(stored["notifications"], defaultSettings.notifications),
     notificationSeverity: toSeverityLevel(stored["notificationSeverity"], defaultSettings.notificationSeverity),
     theme: choice(stored["theme"], themeChoices, defaultSettings.theme),
@@ -80,6 +84,10 @@ function flag(value: unknown, fallback: boolean): boolean {
 function ids(value: unknown): string[] {
   return [...new Set(stringArray(value).filter((id) => /^\d+$/.test(id)))];
 }
+
+// Permissions
+/** Requested when notifications are switched on, so that a policy blocking it does not block the whole extension. */
+export const notificationPermission: chrome.permissions.Permissions = { permissions: ["notifications"] };
 
 // Server address
 /** Trims the address and removes a trailing slash or a page such as /zabbix.php that was pasted with it. */
@@ -102,6 +110,15 @@ export function isValidServerUrl(url: string): boolean {
   }
 }
 
+/** Whether the token would travel through the network in plain text; a loopback address never leaves the computer. */
+export function sendsTokenInPlainText(url: string): boolean {
+  if (!isValidServerUrl(url)) {
+    return false;
+  }
+  const { protocol, hostname } = new URL(url);
+  return protocol === "http:" && hostname !== "localhost" && hostname !== "[::1]" && !/^127\./.test(hostname);
+}
+
 /** Match pattern for the host permission; patterns cannot name a port, so it covers every port of the host. */
 export function originPattern(url: string): string {
   const parsed = new URL(url);
@@ -110,6 +127,11 @@ export function originPattern(url: string): string {
 
 export function isConfigured(settings: Settings): boolean {
   return isValidServerUrl(settings.serverUrl) && settings.apiToken !== "";
+}
+
+/** Settings that only change how the last result is shown need no new request to Zabbix. */
+export function needsNewCheck(previous: Settings, next: Settings): boolean {
+  return problemFilterKey(previous) !== problemFilterKey(next) || previous.refreshSeconds !== next.refreshSeconds;
 }
 
 /** Changes to these settings change which problems are shown, so they start a new baseline for notifications. */

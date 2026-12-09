@@ -4,16 +4,18 @@ import {
   defaultSettings,
   isConfigured,
   isValidServerUrl,
+  needsNewCheck,
   normalizeServerUrl,
   normalizeSettings,
   originPattern,
   problemFilterKey,
+  sendsTokenInPlainText,
 } from "../src/shared/settings.ts";
 
 describe("normalizeSettings", () => {
   test("uses the defaults for missing or invalid values", () => {
     assert.deepEqual(normalizeSettings(undefined), defaultSettings);
-    assert.deepEqual(normalizeSettings({ refreshSeconds: 5, theme: "pink", acknowledgement: 1, notifications: "yes" }), defaultSettings);
+    assert.deepEqual(normalizeSettings({ refreshSeconds: 5, theme: "pink", acknowledgement: 1, badgeSeverity: 9, notifications: "yes" }), defaultSettings);
   });
 
   test("keeps valid values", () => {
@@ -22,7 +24,8 @@ describe("normalizeSettings", () => {
       apiToken: " secret ",
       refreshSeconds: 300,
       severities: [5, 3, 3, 9, "4"],
-      acknowledgement: "unacknowledged",
+      acknowledgement: "all",
+      badgeSeverity: 4,
       includeGroupIds: ["2", "2", "abc", 7],
       theme: "dark",
       language: "de",
@@ -31,7 +34,8 @@ describe("normalizeSettings", () => {
     assert.equal(settings.apiToken, "secret");
     assert.equal(settings.refreshSeconds, 300);
     assert.deepEqual(settings.severities, [3, 5]);
-    assert.equal(settings.acknowledgement, "unacknowledged");
+    assert.equal(settings.acknowledgement, "all");
+    assert.equal(settings.badgeSeverity, 4);
     assert.deepEqual(settings.includeGroupIds, ["2"]);
     assert.equal(settings.theme, "dark");
     assert.equal(settings.language, "de");
@@ -64,6 +68,27 @@ describe("server address", () => {
   test("counts as configured with an address and a token", () => {
     assert.equal(isConfigured(normalizeSettings({ serverUrl: "https://zabbix.example.com" })), false);
     assert.equal(isConfigured(normalizeSettings({ serverUrl: "https://zabbix.example.com", apiToken: "token" })), true);
+  });
+});
+
+describe("sendsTokenInPlainText", () => {
+  test("warns about http addresses that leave the computer", () => {
+    assert.equal(sendsTokenInPlainText("http://zabbix.example.com:8080/zabbix"), true);
+    assert.equal(sendsTokenInPlainText("HTTP://192.0.2.10"), true);
+    assert.equal(sendsTokenInPlainText("https://zabbix.example.com"), false);
+    assert.equal(sendsTokenInPlainText("http://localhost:8080"), false);
+    assert.equal(sendsTokenInPlainText("http://127.0.0.1"), false);
+    assert.equal(sendsTokenInPlainText("http://[::1]:8080"), false);
+    assert.equal(sendsTokenInPlainText("zabbix.example.com"), false);
+  });
+});
+
+describe("needsNewCheck", () => {
+  test("asks Zabbix again only for settings that change the problems or the interval", () => {
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, theme: "dark", language: "de", badgeSeverity: 4, notifications: true }), false);
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, refreshSeconds: 300 }), true);
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, severities: [5] }), true);
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, apiToken: "other" }), true);
   });
 });
 

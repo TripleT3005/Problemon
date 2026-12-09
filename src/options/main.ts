@@ -8,9 +8,11 @@ import {
   isConfigured,
   isValidServerUrl,
   normalizeServerUrl,
+  notificationPermission,
   originPattern,
   refreshChoices,
   type Settings,
+  sendsTokenInPlainText,
   type ThemePreference,
 } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityLevels, severityStyle, toSeverityLevel } from "../shared/severity.ts";
@@ -25,11 +27,13 @@ type StatusKind = "" | "busy" | "ok" | "error";
 
 // Constants
 const supportedMajorVersion = 8;
+const testNotificationId = "test";
 
 // Elements
 const connectionForm = element<HTMLFormElement>("connection-form");
 const serverUrlInput = element<HTMLInputElement>("server-url");
 const apiTokenInput = element<HTMLInputElement>("api-token");
+const plainTextWarning = element<HTMLParagraphElement>("plain-text-warning");
 const toggleTokenButton = element<HTMLButtonElement>("toggle-token");
 const connectButton = element<HTMLButtonElement>("connect");
 const connectionStatus = element<HTMLOutputElement>("connection-status");
@@ -43,8 +47,11 @@ const groupStatus = element<HTMLElement>("group-status");
 const groupRows = element<HTMLTableSectionElement>("groups");
 const refreshSelect = element<HTMLSelectElement>("refresh-seconds");
 const badgeCountSelect = element<HTMLSelectElement>("badge-count");
+const badgeSeveritySelect = element<HTMLSelectElement>("badge-severity");
 const notificationsInput = element<HTMLInputElement>("notifications");
 const notificationSeveritySelect = element<HTMLSelectElement>("notification-severity");
+const testNotificationButton = element<HTMLButtonElement>("test-notification");
+const notificationStatus = element<HTMLOutputElement>("notification-status");
 const themeSelect = element<HTMLSelectElement>("theme");
 const languageSelect = element<HTMLSelectElement>("language");
 const versionText = element<HTMLElement>("version");
@@ -56,13 +63,16 @@ let severityStyles: readonly SeverityStyle[] = defaultSeverityStyles;
 let hostGroups: readonly HostGroup[] | null = null;
 let groupError = "";
 let appliedLanguage: string | null = null;
+let notificationsGranted = false;
 
 // Start
 async function start(): Promise<void> {
   settings = await loadSettings();
   severityStyles = (await loadState())?.severityStyles ?? defaultSeverityStyles;
+  notificationsGranted = await chrome.permissions.contains(notificationPermission);
   serverUrlInput.value = settings.serverUrl;
   apiTokenInput.value = settings.apiToken;
+  showPlainTextWarning();
   await applyAppearance();
   bindEvents();
   onSettingsChanged((next) => {
@@ -71,8 +81,6 @@ async function start(): Promise<void> {
   });
   if (isConfigured(settings) && (await chrome.permissions.contains({ origins: [originPattern(settings.serverUrl)] }))) {
     void loadServerData();
-  } else {
-    renderGroups();
   }
 }
 
@@ -82,7 +90,8 @@ async function applyAppearance(): Promise<void> {
   if (appliedLanguage !== settings.language) {
     if (appliedLanguage !== null) {
       // The status was written in the previous language and only reports on the last click.
-      clearStatus();
+      clearStatus(connectionStatus);
+      clearStatus(notificationStatus);
     }
     applyLanguage(await loadTexts(settings.language));
     appliedLanguage = settings.language;
@@ -90,16 +99,22 @@ async function applyAppearance(): Promise<void> {
     const manifest = chrome.runtime.getManifest();
     versionText.textContent = t("options.version", { version: manifest.version });
     projectLink.replaceChildren(externalLink(manifest.homepage_url ?? "", t("options.project")));
+    buildControls();
   }
-  renderControls();
+  showSettings();
 }
 
-function renderControls(): void {
+/** Creates the choices; only a new language, new severity names or new host groups need this, so that a change keeps the focus. */
+function buildControls(): void {
   renderSeverityChoices();
   fillSelect(
     refreshSelect,
     refreshChoices.map((seconds) => [String(seconds), durationText(seconds)]),
   );
+  fillSelect(badgeSeveritySelect, [
+    ["0", t("options.badgeSeverity.all")],
+    ...severityLevels.filter((level) => level > 0).map((level) => [String(level), severityName(severityStyles, level)] as [string, string]),
+  ]);
   fillSelect(
     notificationSeveritySelect,
     [...severityLevels].map((level) => [String(level), severityName(severityStyles, level)]),
@@ -108,17 +123,27 @@ function renderControls(): void {
     ["", t("options.language.automatic", { language: languageName(automaticLanguage()) })],
     ...languages.map((language) => [language.code, language.name] as [string, string]),
   ]);
+  renderGroups();
+}
+
+function showSettings(): void {
+  for (const input of severityChoices.querySelectorAll<HTMLInputElement>("input[data-level]")) {
+    input.checked = settings.severities.includes(toSeverityLevel(input.dataset["level"], 0));
+  }
   acknowledgementSelect.value = settings.acknowledgement;
   showSuppressedInput.checked = settings.showSuppressed;
   showSymptomsInput.checked = settings.showSymptoms;
   refreshSelect.value = String(settings.refreshSeconds);
   badgeCountSelect.value = settings.badgeCount;
-  notificationsInput.checked = settings.notifications;
+  badgeSeveritySelect.value = String(settings.badgeSeverity);
+  const notificationsOn = settings.notifications && notificationsGranted;
+  notificationsInput.checked = notificationsOn;
   notificationSeveritySelect.value = String(settings.notificationSeverity);
-  notificationSeveritySelect.disabled = !settings.notifications;
+  notificationSeveritySelect.disabled = !notificationsOn;
+  testNotificationButton.disabled = !notificationsOn;
   themeSelect.value = settings.theme;
   languageSelect.value = settings.language;
-  renderGroups();
+  showGroupChoices();
 }
 
 function renderSeverityChoices(): void {
@@ -130,10 +155,13 @@ function renderSeverityChoices(): void {
     label.style.setProperty("--severity-text", style.textColor);
     const input = document.createElement("input");
     input.type = "checkbox";
-    input.checked = settings.severities.includes(level);
+    input.dataset["level"] = String(level);
     input.addEventListener("change", () => {
-      const severities = severityLevels.filter((item) => (item === level ? input.checked : settings.severities.includes(item)));
-      void saveSettings({ severities });
+      // Read now: until this change is saved, an earlier one can show the stored state again.
+      const shown = input.checked;
+      void saveSettings((current) => ({
+        severities: severityLevels.filter((item) => (item === level ? shown : current.severities.includes(item))),
+      }));
     });
     const name = document.createElement("span");
     name.textContent = severityName(severityStyles, level);
@@ -164,6 +192,7 @@ function bindEvents(): void {
     event.preventDefault();
     connect();
   });
+  serverUrlInput.addEventListener("input", showPlainTextWarning);
   toggleTokenButton.addEventListener("click", () => {
     const show = apiTokenInput.type === "password";
     apiTokenInput.type = show ? "text" : "password";
@@ -175,7 +204,18 @@ function bindEvents(): void {
   showSymptomsInput.addEventListener("change", () => void saveSettings({ showSymptoms: showSymptomsInput.checked }));
   refreshSelect.addEventListener("change", () => void saveSettings({ refreshSeconds: Number(refreshSelect.value) }));
   badgeCountSelect.addEventListener("change", () => void saveSettings({ badgeCount: badgeCountSelect.value as BadgeCount }));
-  notificationsInput.addEventListener("change", () => void saveSettings({ notifications: notificationsInput.checked }));
+  badgeSeveritySelect.addEventListener("change", () => void saveSettings({ badgeSeverity: toSeverityLevel(badgeSeveritySelect.value, 0) }));
+  notificationsInput.addEventListener("change", () => {
+    if (notificationsInput.checked) {
+      // The browser only asks for a permission during a click, so the request has to start before anything is awaited.
+      void enableNotifications(chrome.permissions.request(notificationPermission));
+    } else {
+      void disableNotifications();
+    }
+  });
+  testNotificationButton.addEventListener("click", () => void sendTestNotification());
+  chrome.permissions.onAdded.addListener(() => void updateNotificationPermission());
+  chrome.permissions.onRemoved.addListener(() => void updateNotificationPermission());
   notificationSeveritySelect.addEventListener(
     "change",
     () => void saveSettings({ notificationSeverity: toSeverityLevel(notificationSeveritySelect.value, 3) }),
@@ -203,6 +243,10 @@ function connect(): void {
   // The browser only asks for a permission during a click, so the request has to start before anything is awaited.
   const permission = chrome.permissions.request({ origins: [originPattern(serverUrl)] });
   void finishConnect(serverUrl, apiToken, permission);
+}
+
+function showPlainTextWarning(): void {
+  plainTextWarning.hidden = !sendsTokenInPlainText(normalizeServerUrl(serverUrlInput.value));
 }
 
 async function finishConnect(serverUrl: string, apiToken: string, permission: Promise<boolean>): Promise<void> {
@@ -241,38 +285,96 @@ async function loadServerData(): Promise<void> {
     hostGroups = null;
     groupError = zabbixErrorText(error);
   }
-  renderControls();
+  buildControls();
+  showSettings();
 }
 
 function zabbixErrorText(error: unknown): string {
   return error instanceof ZabbixError ? errorText({ kind: error.kind, detail: error.detail }) : String(error);
 }
 
-function showStatus(kind: StatusKind, text: string): void {
-  connectionStatus.dataset["kind"] = kind;
-  connectionStatus.textContent = text;
+function showStatus(kind: StatusKind, text: string, output = connectionStatus): void {
+  output.dataset["kind"] = kind;
+  output.textContent = text;
 }
 
-function clearStatus(): void {
-  delete connectionStatus.dataset["kind"];
-  connectionStatus.textContent = "";
+function clearStatus(output: HTMLOutputElement): void {
+  delete output.dataset["kind"];
+  output.textContent = "";
+}
+
+// Notifications
+async function enableNotifications(request: Promise<boolean>): Promise<void> {
+  clearStatus(notificationStatus);
+  try {
+    notificationsGranted = await request;
+  } catch {
+    notificationsGranted = false;
+  }
+  if (!notificationsGranted) {
+    showStatus("error", t("options.notifications.denied"), notificationStatus);
+    showSettings();
+    return;
+  }
+  settings = await saveSettings({ notifications: true });
+  showSettings();
+}
+
+async function disableNotifications(): Promise<void> {
+  clearStatus(notificationStatus);
+  settings = await saveSettings({ notifications: false });
+  try {
+    await chrome.permissions.remove(notificationPermission);
+  } catch {
+    // A permission that the manifest requires cannot be removed; the setting alone turns the notifications off.
+  }
+  await updateNotificationPermission();
+}
+
+async function updateNotificationPermission(): Promise<void> {
+  notificationsGranted = await chrome.permissions.contains(notificationPermission);
+  showSettings();
+}
+
+async function sendTestNotification(): Promise<void> {
+  if (chrome.notifications === undefined) {
+    return;
+  }
+  await chrome.notifications.create(testNotificationId, {
+    type: "basic",
+    iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
+    title: t("app.name"),
+    message: t("notification.test"),
+  });
+  showStatus("", t("options.notifications.testSent"), notificationStatus);
 }
 
 // Host groups
+/** Creates the rows of the groups that match the search; showGroupChoices fills in the stored choices. */
 function renderGroups(): void {
+  if (hostGroups === null) {
+    groupRows.replaceChildren();
+  } else {
+    const search = groupSearchInput.value.trim().toLocaleLowerCase();
+    groupRows.replaceChildren(...hostGroups.filter((group) => search === "" || group.name.toLocaleLowerCase().includes(search)).map(groupRow));
+  }
+  showGroupChoices();
+}
+
+function showGroupChoices(): void {
   const included = new Set(settings.includeGroupIds);
   const excluded = new Set(settings.excludeGroupIds);
   groupStatus.textContent = groupSummary(included.size, excluded.size);
   resetGroupsButton.disabled = included.size === 0 && excluded.size === 0;
-  if (hostGroups === null) {
-    groupRows.replaceChildren();
-    return;
+  for (const row of groupRows.rows) {
+    const groupid = row.dataset["groupid"] ?? "";
+    const choice: GroupChoice = included.has(groupid) ? "include" : excluded.has(groupid) ? "exclude" : "";
+    row.dataset["choice"] = choice;
+    const select = row.querySelector("select");
+    if (select !== null) {
+      select.value = choice;
+    }
   }
-  const search = groupSearchInput.value.trim().toLocaleLowerCase();
-  const rows = hostGroups
-    .filter((group) => search === "" || group.name.toLocaleLowerCase().includes(search))
-    .map((group) => groupRow(group, included.has(group.groupid) ? "include" : excluded.has(group.groupid) ? "exclude" : ""));
-  groupRows.replaceChildren(...rows);
 }
 
 function groupSummary(includedCount: number, excludedCount: number): string {
@@ -285,9 +387,9 @@ function groupSummary(includedCount: number, excludedCount: number): string {
   return t("options.hostGroups.selected", { included: includedCount, excluded: excludedCount });
 }
 
-function groupRow(group: HostGroup, choice: GroupChoice): HTMLTableRowElement {
+function groupRow(group: HostGroup): HTMLTableRowElement {
   const row = document.createElement("tr");
-  row.dataset["choice"] = choice;
+  row.dataset["groupid"] = group.groupid;
   const name = document.createElement("td");
   name.textContent = group.name;
   const choiceCell = document.createElement("td");
@@ -298,22 +400,17 @@ function groupRow(group: HostGroup, choice: GroupChoice): HTMLTableRowElement {
     ["include", t("options.hostGroups.include")],
     ["exclude", t("options.hostGroups.exclude")],
   ]);
-  select.value = choice;
   select.addEventListener("change", () => void saveGroupChoice(group.groupid, select.value as GroupChoice));
   choiceCell.append(select);
   row.append(name, choiceCell);
   return row;
 }
 
-async function saveGroupChoice(groupid: string, choice: GroupChoice): Promise<void> {
-  const includeGroupIds = settings.includeGroupIds.filter((id) => id !== groupid);
-  const excludeGroupIds = settings.excludeGroupIds.filter((id) => id !== groupid);
-  if (choice === "include") {
-    includeGroupIds.push(groupid);
-  } else if (choice === "exclude") {
-    excludeGroupIds.push(groupid);
-  }
-  await saveSettings({ includeGroupIds, excludeGroupIds });
+function saveGroupChoice(groupid: string, choice: GroupChoice): Promise<Settings> {
+  return saveSettings((current) => ({
+    includeGroupIds: [...current.includeGroupIds.filter((id) => id !== groupid), ...(choice === "include" ? [groupid] : [])],
+    excludeGroupIds: [...current.excludeGroupIds.filter((id) => id !== groupid), ...(choice === "exclude" ? [groupid] : [])],
+  }));
 }
 
 void start();

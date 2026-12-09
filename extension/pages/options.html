@@ -23,6 +23,7 @@
             <label for="server-url" data-text="options.serverUrl">Zabbix address</label>
             <input id="server-url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://zabbix.example.com" />
             <p class="hint" data-text="options.serverUrl.hint"></p>
+            <p id="plain-text-warning" class="warning" data-text="options.serverUrl.plainText" hidden></p>
           </div>
           <div class="field">
             <label for="api-token" data-text="options.apiToken">API token</label>
@@ -48,9 +49,9 @@
         <div class="field">
           <label for="acknowledgement" data-text="options.acknowledgement">Acknowledgement status</label>
           <select id="acknowledgement">
-            <option value="all" data-text="options.acknowledgement.all">All</option>
             <option value="unacknowledged" data-text="options.acknowledgement.unacknowledged">Unacknowledged</option>
             <option value="acknowledged" data-text="options.acknowledgement.acknowledged">Acknowledged</option>
+            <option value="all" data-text="options.acknowledgement.all">All</option>
           </select>
         </div>
         <label class="check"><input id="show-suppressed" type="checkbox" /> <span data-text="options.showSuppressed">Show suppressed problems</span></label>
@@ -91,10 +92,19 @@
             <option value="unacknowledged" data-text="options.badgeCount.unacknowledged">Unacknowledged problems</option>
           </select>
         </div>
+        <div class="field">
+          <label for="badge-severity" data-text="options.badgeSeverity">Count from severity</label>
+          <select id="badge-severity"></select>
+        </div>
         <label class="check"><input id="notifications" type="checkbox" /> <span data-text="options.notifications">Desktop notification for new problems</span></label>
+        <p class="hint check-hint" data-text="options.notifications.hint"></p>
         <div class="field">
           <label for="notification-severity" data-text="options.notificationSeverity">Notify from severity</label>
           <select id="notification-severity"></select>
+        </div>
+        <div class="actions">
+          <button type="button" id="test-notification" class="button-alt" data-text="options.notifications.test">Send test notification</button>
+          <output id="notification-status" class="status"></output>
         </div>
       </section>
 
