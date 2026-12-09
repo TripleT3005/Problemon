@@ -39,4 +39,4 @@ Die Bildunterschriften stehen oben in `screenshots.mjs`. Danach die Bilder anseh
 | `2-filter.png` | Popup dunkel, gefiltert auf den Schweregrad „Hoch“ |
 | `3-settings.png` | Einstellungen: Verbindung und Probleme |
 | `4-groups.png` | Einstellungen: Hostgruppen, eine gezeigt und eine ausgeblendet |
-| `5-updates.png` | Einstellungen: Abfrage, Zahl am Symbol und Benachrichtigungen |
+| `5-alerts.png` | Einstellungen: neue Probleme mit Benachrichtigung, Popup und Ton |

@@ -17,12 +17,12 @@ Die Frage nach dem Quellcode mit „Ja“ beantworten: Die Skripte in `extension
 
 English:
 ```
-Shows the current problems of your self-hosted Zabbix 8.0 in the toolbar: the number on the icon, a list like the problem view of Zabbix in the popup and, if you want, desktop notifications.
+Shows the current problems of your self-hosted Zabbix 8.0 in the toolbar: the number on the icon, a list like the problem view of Zabbix in the popup to acknowledge them and, if you want, notifications, a sound or the popup for new problems.
 ```
 
 Deutsch (nach dem Einreichen unter „Produktseite bearbeiten“ → Sprache Deutsch):
 ```
-Zeigt die aktuellen Probleme deines selbst gehosteten Zabbix 8.0 in der Symbolleiste: die Zahl am Symbol, eine Liste wie die Problemansicht von Zabbix im Popup und auf Wunsch Desktop-Benachrichtigungen.
+Zeigt die aktuellen Probleme deines selbst gehosteten Zabbix 8.0 in der Symbolleiste: die Zahl am Symbol, eine Liste wie die Problemansicht von Zabbix im Popup zum Bestätigen und auf Wunsch Benachrichtigung, Ton oder Popup bei neuen Problemen.
 ```
 
 **Adresse des Add-ons:** `problemon`
@@ -73,6 +73,12 @@ To test with a server, the repository contains a test environment with Zabbix 8.
 Source code: the uploaded source archive is the GitHub release of this version. The scripts in extension/scripts are compiled from src/ with the TypeScript compiler (tsc, without bundler or minifier); all other files in the folder extension are used as they are. To build, install Node.js 22 or newer and run "npm ci" and "npm run build" in the top folder of the archive. The folder extension then holds the add-on; the uploaded ZIP contains its content plus the LICENSE.
 
 Acknowledging: a click on "No" in the Ack column of the popup opens a dialog; "Acknowledge" sends event.acknowledge with the optional message to the same server.
+
+Manifest warnings: the validation reports the permission "offscreen" and "background.service_worker" as unsupported. Both are only for Chrome and Edge, which get the same package. Firefox runs the background script from "background.scripts" and plays the alarm sound in its background page, so it ignores both.
+
+Opening the popup: only if the user chooses it under "New problems" in the settings (off by default), the background script calls action.openPopup() when a check finds new problems. This needs Firefox 149 or later; in older versions the setting is disabled.
+
+Sound: off by default. The built-in sounds are generated in code; an own MP3 file of up to 1 MB that the user chooses is kept in storage.local and only played locally.
 
 The extension only sends requests to the Zabbix address entered by the user. data_collection_permissions declares authenticationInfo because the API token is sent to this server, and personalCommunications for the optional message the user writes when acknowledging a problem, which goes to the same server; nothing is sent to the developer or to third parties.
 ```

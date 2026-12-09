@@ -40,7 +40,7 @@ Manual install from ZIP:
 3. Enable "Developer mode"
 4. Click "Load unpacked" and select the extracted folder
 
-Firefox only keeps extensions that Mozilla has signed, so it gets Problemon from Firefox Add-ons. To try the ZIP, `about:debugging` → *This Firefox* → *Load Temporary Add-on* loads it until Firefox is closed.
+Firefox only keeps extensions that Mozilla has signed, so it gets Problemon from Firefox Add-ons. To try the ZIP, `about:debugging` → *This Firefox* → *Load Temporary Add-on* loads it until Firefox is closed. For computers without internet access, download the signed file (`.xpi`) from the version list of Problemon on Firefox Add-ons and install it in `about:addons` with the gear menu → *Install Add-on From File*; such an installation does not update itself.
 
 Versions 0.x are published as pre-releases. Changes are listed in the [changelog](CHANGELOG.md).
 
@@ -185,7 +185,7 @@ Manuelle Installation aus der ZIP-Datei:
 3. „Entwicklermodus“ aktivieren
 4. „Entpackte Erweiterung laden“ und den entpackten Ordner auswählen
 
-Firefox behält nur Erweiterungen, die Mozilla signiert hat, und bekommt Problemon deshalb über die Firefox-Add-ons. Zum Ausprobieren der ZIP-Datei lädt `about:debugging` → *Dieser Firefox* → *Temporäres Add-on laden* sie, bis Firefox geschlossen wird.
+Firefox behält nur Erweiterungen, die Mozilla signiert hat, und bekommt Problemon deshalb über die Firefox-Add-ons. Zum Ausprobieren der ZIP-Datei lädt `about:debugging` → *Dieser Firefox* → *Temporäres Add-on laden* sie, bis Firefox geschlossen wird. Für Rechner ohne Internetzugang lädst du die signierte Datei (`.xpi`) aus der Versionsliste von Problemon bei den Firefox-Add-ons herunter und installierst sie in `about:addons` über das Zahnradmenü → *Add-on aus Datei installieren*; eine solche Installation aktualisiert sich nicht von selbst.
 
 Versionen 0.x erscheinen als Vorabversionen. Änderungen stehen im [Changelog](CHANGELOG.md).
 

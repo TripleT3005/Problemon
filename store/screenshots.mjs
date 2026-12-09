@@ -25,7 +25,7 @@ const languages = [
       filter: "Filter by severity or search, also in dark mode",
       settings: "Connect with an API token and filter like the problem view",
       groups: "Show or hide host groups, nested groups included",
-      updates: "Number on the icon and notifications from a chosen severity",
+      alerts: "Notification, sound and popup for new problems",
     },
   },
   {
@@ -36,7 +36,7 @@ const languages = [
       filter: "Nach Schweregrad filtern oder suchen, auch im dunklen Design",
       settings: "Mit API-Token verbinden und filtern wie in der Problemansicht",
       groups: "Hostgruppen zeigen oder ausblenden, auch verschachtelte",
-      updates: "Zahl am Symbol und Benachrichtigungen ab einem Schweregrad",
+      alerts: "Benachrichtigung, Ton und Popup bei neuen Problemen",
     },
   },
 ];
@@ -146,10 +146,12 @@ async function capture(language) {
   await options.getByRole("combobox", { name: "Office", exact: true }).selectOption("exclude");
   await options.locator('tr[data-choice="exclude"]').waitFor();
   shots.groups = await cards(options, "#group-search");
-  await options.selectOption("#badge-severity", "3");
   await options.click("#notifications");
   await options.locator("#test-notification:enabled").waitFor();
-  shots.updates = await cards(options, "#notifications");
+  await options.selectOption("#auto-popup", "new");
+  await options.selectOption("#sound", "bell");
+  await options.locator("#test-sound:enabled").waitFor();
+  shots.alerts = await cards(options, "#notifications");
 
   await browser.close();
   return shots;
