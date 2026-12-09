@@ -89,7 +89,7 @@ jobs:
           for language in extension/lang/*.lang; do
             required+=("lang/$(basename "$language")")
           done
-          mapfile -t referenced < <(jq -r '.. | strings | select(test("\.(js|html|png)$"))' extension/manifest.json)
+          mapfile -t referenced < <(jq -r '.. | strings | select(endswith(".js") or endswith(".html") or endswith(".png"))' extension/manifest.json)
           if [ "${#referenced[@]}" -eq 0 ]; then
             echo "::error::manifest.json references no files"
             exit 1
