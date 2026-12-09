@@ -20,6 +20,7 @@ const pageViewport = { width: 1100, height: 900 };
 // The largest size of an extension popup.
 const popupViewport = { width: 680, height: 600 };
 const visibleProblems = 9;
+const acknowledgedProblems = 2;
 const stateTimeoutSeconds = 60;
 
 // Browser
@@ -156,9 +157,31 @@ test("connects to Zabbix 8.0 and lists the host groups", async () => {
   await screenshot(options, "options-light-en");
 });
 
-test("shows the problems like the problem view of Zabbix", async () => {
+test("keeps clicks beside a setting on the card", async () => {
+  const card = await options.locator(".card", { has: options.locator("#badge-count") }).boundingBox();
+  const checkRow = options.locator("label.check", { has: options.locator("#notifications") });
+  for (const control of [options.locator('label[for="badge-count"]'), checkRow]) {
+    const box = await control.boundingBox();
+    assert.ok(box.x + box.width < card.x + card.width / 2, "the label ends in the left half of the card");
+  }
+  const checked = await options.isChecked("#notifications");
+  const row = await checkRow.boundingBox();
+  await options.mouse.click(card.x + card.width - 40, row.y + row.height / 2);
+  assert.equal(await options.isChecked("#notifications"), checked);
+});
+
+test("shows the unacknowledged problems by default", async () => {
+  const choices = await options.locator("#acknowledgement option").evaluateAll((items) => items.map((item) => item.value));
+  assert.deepEqual(choices, ["unacknowledged", "acknowledged", "all"]);
+  assert.equal(await options.inputValue("#acknowledgement"), "unacknowledged");
   const state = await waitForState("the problems", (next) => next.error === null && next.problems.length > 0);
-  assert.equal(state.problems.length, visibleProblems);
+  assert.equal(state.problems.length, visibleProblems - acknowledgedProblems);
+  assert.ok(state.problems.every((problem) => !problem.acknowledged));
+  await options.selectOption("#acknowledgement", "all");
+});
+
+test("shows the problems like the problem view of Zabbix", async () => {
+  const state = await waitForState("all problems", (next) => next.error === null && next.problems.length === visibleProblems);
   assert.ok(!state.problems.some((problem) => problem.name === "Uplink is unreachable"), "the dependent trigger is hidden");
   assert.ok(!state.problems.some((problem) => problem.suppressed), "problems in maintenance are hidden");
   assert.deepEqual(await badge(), { text: String(visibleProblems), color: [228, 89, 89, 255] });

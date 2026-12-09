@@ -49,7 +49,7 @@ The settings are saved automatically:
 | Setting | Meaning |
 |---|---|
 | Severities | Which severities are shown and counted |
-| Acknowledgement status | All, only unacknowledged or only acknowledged problems |
+| Acknowledgement status | Only unacknowledged (default), only acknowledged or all problems |
 | Show suppressed problems | Also problems of hosts in maintenance |
 | Show symptoms | Also problems that Zabbix marked as symptoms of a cause |
 | Host groups | *Show* limits the problems to the marked groups, *Hide* always leaves groups out; nested groups follow their parent group, as in Zabbix |
@@ -170,7 +170,7 @@ Die Einstellungen werden automatisch gespeichert:
 | Einstellung | Bedeutung |
 |---|---|
 | Schweregrade | Welche Schweregrade angezeigt und gezählt werden |
-| Bestätigungsstatus | Alle, nur unbestätigte oder nur bestätigte Probleme |
+| Bestätigungsstatus | Nur unbestätigte (Standard), nur bestätigte oder alle Probleme |
 | Unterdrückte Probleme zeigen | Auch Probleme von Hosts in Wartung |
 | Symptome zeigen | Auch Probleme, die Zabbix als Symptom einer Ursache markiert hat |
 | Hostgruppen | *Zeigen* beschränkt die Probleme auf die markierten Gruppen, *Ausblenden* lässt Gruppen immer weg; verschachtelte Gruppen folgen wie in Zabbix ihrer übergeordneten Gruppe |

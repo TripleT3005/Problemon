@@ -4,6 +4,26 @@ All notable changes to Problemon for Zabbix, grouped by version in the style of 
 
 Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im Stil von [Keep a Changelog](https://keepachangelog.com/de/). Der Abschnitt einer Version wird als ihre Release-Notizen verwendet (Tag `v<Version>`). Änderungen auf `dev`, die noch nicht veröffentlicht sind, stehen unter [Unreleased] und wandern mit der nächsten Version in deren Abschnitt.
 
+## [Unreleased]
+
+### English
+
+#### Changed
+- The acknowledgement status shows only unacknowledged problems by default; "All" moved to the end of the list.
+
+#### Fixed
+- A click on the card beside a setting no longer opens its list again or switches the desktop notification.
+- Edge no longer shows its own reveal button in the API token field next to the Show button.
+
+### Deutsch
+
+#### Geändert
+- Der Bestätigungsstatus zeigt standardmäßig nur unbestätigte Probleme; „Alle“ steht jetzt am Ende der Liste.
+
+#### Behoben
+- Ein Klick auf die Karte neben einer Einstellung öffnet deren Liste nicht mehr erneut und schaltet die Desktop-Benachrichtigung nicht mehr um.
+- Edge zeigt im Feld für das API-Token nicht mehr zusätzlich zum Knopf „Zeigen“ sein eigenes Auge an.
+
 ## [0.1.0] - 2026-12-09
 
 ### English
