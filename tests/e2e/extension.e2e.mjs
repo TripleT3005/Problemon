@@ -290,6 +290,43 @@ test("applies the host group filter", async () => {
   await waitForState("all groups", (next) => next.problems.length === visibleProblems);
 });
 
+test("filters hosts, problems and tags with wildcards", async () => {
+  const field = (row, column) => options.getByRole("textbox", { name: `${row} ${column}`, exact: true });
+  const setPatterns = async (row, column, text) => {
+    await field(row, column).fill(text);
+    await field(row, column).press("Tab");
+  };
+  const names = (state) => state.problems.map((problem) => problem.name).sort();
+
+  await setPatterns("Hosts", "Show only", "web-*\n\n DB-* ");
+  let state = await waitForState("the shown hosts", (next) => next.problems.length === 6);
+  assert.ok(state.problems.every((problem) => ["web-01", "web-02", "db-01"].includes(problem.hosts[0].name)));
+  assert.equal(await field("Hosts", "Show only").inputValue(), "web-*\nDB-*");
+  assert.deepEqual((await storedSettings()).includeHosts, ["web-*", "DB-*"]);
+
+  await setPatterns("Problems", "Hide", "*postgresql*");
+  await waitForState("the hidden problems", (next) => next.problems.length === 4);
+  await setPatterns("Tags", "Hide", "scope:notice");
+  state = await waitForState("the hidden tag", (next) => next.problems.length === 3);
+  assert.deepEqual(names(state), ["Disk space is critically low on /var", "HTTP service is down", "High CPU load"]);
+  await setPatterns("Tags", "Show only", "scope:perf*\ncomponent: http");
+  state = await waitForState("the shown tags", (next) => next.problems.length === 2);
+  assert.deepEqual(names(state), ["HTTP service is down", "High CPU load"]);
+
+  const popup = await openPage("popup.html", popupViewport);
+  await rows(popup).nth(1).waitFor();
+  assert.equal(await rows(popup).count(), 2);
+  await popup.close();
+  await screenshot(options.locator(".card", { has: options.locator(".text-filters") }), "options-text-filters-en");
+
+  for (const row of ["Hosts", "Problems", "Tags"]) {
+    for (const column of ["Show only", "Hide"]) {
+      await setPatterns(row, column, "");
+    }
+  }
+  await waitForState("all problems again", (next) => next.problems.length === visibleProblems);
+});
+
 test("follows the colour scheme of the browser and the theme setting", async () => {
   const popup = await openPage("popup.html", popupViewport);
   await rows(popup)

@@ -45,6 +45,7 @@ const query: ProblemQuery = {
   showSymptoms: false,
   includeGroupIds: [],
   excludeGroupIds: [],
+  textFilters: { includeHosts: [], excludeHosts: [], includeProblems: [], excludeProblems: [], includeTags: [], excludeTags: [] },
   limit: 500,
 };
 
@@ -210,6 +211,35 @@ describe("getProblems", () => {
       ["20", "18"],
     );
     assert.equal(server.calls.filter((call) => call.method === "problem.get")[1]?.params["eventid_till"], "18");
+  });
+
+  test("asks for the tags only when a tag filter is set", async () => {
+    const server = fakeServer({ "problem.get": () => [] });
+    await getProblems(connection, { ...query, textFilters: { ...query.textFilters, includeHosts: ["web-*"] } }, { fetch: server.fetch });
+    await getProblems(connection, { ...query, textFilters: { ...query.textFilters, excludeTags: ["scope:notice"] } }, { fetch: server.fetch });
+    assert.equal("selectTags" in (server.calls[0]?.params ?? {}), false);
+    assert.deepEqual(server.calls[1]?.params["selectTags"], ["tag", "value"]);
+  });
+
+  test("leaves out problems by host, name and tag and fills the limit from further pages", async () => {
+    const tagged = (eventid: string, objectid: string, tags: { tag: string; value: string }[]) => ({ ...rawProblem(eventid, objectid), tags });
+    const server = fakeServer({
+      "problem.get": (params) =>
+        params["eventid_till"] === undefined
+          ? [tagged("30", "300", [{ tag: "scope", value: "performance" }]), tagged("29", "301", [{ tag: "scope", value: "notice" }])]
+          : [tagged("28", "302", []), tagged("27", "300", [])],
+      "trigger.get": () => [
+        { triggerid: "300", hosts: [{ hostid: "1", name: "web-01" }] },
+        { triggerid: "301", hosts: [{ hostid: "2", name: "web-02" }] },
+        { triggerid: "302", hosts: [{ hostid: "3", name: "db-01" }] },
+      ],
+    });
+    const textFilters = { ...query.textFilters, includeHosts: ["WEB-*"], excludeTags: ["scope:notice"] };
+    const problems = await getProblems(connection, { ...query, textFilters, limit: 2 }, { fetch: server.fetch });
+    assert.deepEqual(
+      problems.map((problem) => problem.eventid),
+      ["30", "27"],
+    );
   });
 
   test("stops reading pages at an event id that is not a number", async () => {

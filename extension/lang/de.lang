@@ -104,6 +104,13 @@ options.hostGroups.exclude = Ausblenden
 options.hostGroups.connectFirst = Verbinde dich mit dem Zabbix-Server, um Hostgruppen auszuwählen.
 options.hostGroups.all = Probleme aller Hostgruppen werden angezeigt.
 options.hostGroups.selected = Gruppen gezeigt: {included}, ausgeblendet: {excluded}.
+options.textFilters = Hosts, Probleme und Tags
+options.textFilters.hint = Ein Muster pro Zeile: * steht für beliebigen Text, Groß- und Kleinschreibung spielt keine Rolle. Ein Problem wird gezeigt, wenn es in jedem ausgefüllten Feld unter „Nur zeigen“ zu einem Muster passt und unter „Ausblenden“ zu keinem. Tags als Name oder Name:Wert.
+options.textFilters.include = Nur zeigen
+options.textFilters.exclude = Ausblenden
+options.textFilters.hosts = Hosts
+options.textFilters.problems = Probleme
+options.textFilters.tags = Tags
 
 options.updates = Abfrage und Benachrichtigungen
 options.refresh = Prüfen alle

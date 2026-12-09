@@ -77,6 +77,7 @@ async function checkProblems(): Promise<void> {
         showSymptoms: settings.showSymptoms,
         includeGroupIds: settings.includeGroupIds,
         excludeGroupIds: settings.excludeGroupIds,
+        textFilters: settings,
         limit: problemLimit,
       }),
     ]);

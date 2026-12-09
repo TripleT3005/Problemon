@@ -1,4 +1,5 @@
 import { parseBlinkPeriod } from "./blink.ts";
+import { createTextFilter, hasTagFilters, hasTextFilters, type Tag, type TextFilters } from "./filters.ts";
 import { isRecord, type JsonRecord, numberField, records, stringField } from "./json.ts";
 import type { AcknowledgementFilter } from "./settings.ts";
 import { parseSeveritySettings, type SeverityLevel, type SeverityStyle, toSeverityLevel } from "./severity.ts";
@@ -66,6 +67,7 @@ export interface ProblemQuery {
   readonly showSymptoms: boolean;
   readonly includeGroupIds: readonly string[];
   readonly excludeGroupIds: readonly string[];
+  readonly textFilters: TextFilters;
   readonly limit: number;
 }
 
@@ -189,9 +191,10 @@ export async function getProblems(connection: Connection, query: ProblemQuery, o
   if (groupFilter === "nothing") {
     return [];
   }
+  const textFilter = hasTextFilters(query.textFilters) ? createTextFilter(query.textFilters) : null;
   const problems: Problem[] = [];
   let eventidTill: string | null = null;
-  // Problems of hidden triggers are dropped after each page, so keep reading pages until the limit is reached.
+  // Problems of hidden triggers and those the text filters leave out are dropped after each page, so keep reading pages until the limit is reached.
   for (;;) {
     const page = records(await callApi(connection, "problem.get", problemParams(query, groupFilter, eventidTill), options));
     if (page.length === 0) {
@@ -200,8 +203,12 @@ export async function getProblems(connection: Connection, query: ProblemQuery, o
     const hostsByTrigger = await getTriggerHosts(connection, [...new Set(page.map((record) => stringField(record, "objectid")))], options);
     for (const record of page) {
       const hosts = hostsByTrigger.get(stringField(record, "objectid"));
-      if (hosts !== undefined) {
-        problems.push(toProblem(record, hosts));
+      if (hosts === undefined) {
+        continue;
+      }
+      const problem = toProblem(record, hosts);
+      if (textFilter === null || textFilter({ name: problem.name, hostNames: hosts.map((host) => host.name), tags: records(record["tags"]).map(toTag) })) {
+        problems.push(problem);
       }
     }
     const lastEventid = stringField(page.at(-1) ?? {}, "eventid");
@@ -264,6 +271,9 @@ function problemParams(query: ProblemQuery, groupFilter: Exclude<GroupFilter, "n
   if (query.acknowledgement !== "all") {
     params["acknowledged"] = query.acknowledgement === "acknowledged";
   }
+  if (hasTagFilters(query.textFilters)) {
+    params["selectTags"] = ["tag", "value"];
+  }
   if (eventidTill !== null) {
     params["eventid_till"] = eventidTill;
   }
@@ -281,6 +291,10 @@ async function getTriggerHosts(connection: Connection, triggerIds: readonly stri
     options,
   );
   return new Map(records(result).map((trigger) => [stringField(trigger, "triggerid"), records(trigger["hosts"]).map(toHost)]));
+}
+
+function toTag(record: JsonRecord): Tag {
+  return { tag: stringField(record, "tag"), value: stringField(record, "value") };
 }
 
 function toHost(record: JsonRecord): Host {

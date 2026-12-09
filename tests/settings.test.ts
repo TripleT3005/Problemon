@@ -24,6 +24,8 @@ describe("normalizeSettings", () => {
         notifications: "yes",
         severityTiles: "tiny",
         blinkNewProblems: 1,
+        includeHosts: "web-*",
+        excludeTags: [" ", 5],
       }),
       defaultSettings,
     );
@@ -40,6 +42,8 @@ describe("normalizeSettings", () => {
       acknowledgement: "all",
       badgeSeverity: 4,
       includeGroupIds: ["2", "2", "abc", 7],
+      includeHosts: [" web-* ", "web-*", "db-01"],
+      excludeTags: ["scope:notice"],
       severityTiles: "slim",
       blinkNewProblems: false,
       theme: "dark",
@@ -52,6 +56,8 @@ describe("normalizeSettings", () => {
     assert.equal(settings.acknowledgement, "all");
     assert.equal(settings.badgeSeverity, 4);
     assert.deepEqual(settings.includeGroupIds, ["2"]);
+    assert.deepEqual(settings.includeHosts, ["web-*", "db-01"]);
+    assert.deepEqual(settings.excludeTags, ["scope:notice"]);
     assert.equal(settings.severityTiles, "slim");
     assert.equal(settings.blinkNewProblems, false);
     assert.equal(settings.theme, "dark");
@@ -114,5 +120,7 @@ describe("problemFilterKey", () => {
     const key = problemFilterKey(defaultSettings);
     assert.equal(problemFilterKey({ ...defaultSettings, theme: "dark", language: "de", refreshSeconds: 600 }), key);
     assert.notEqual(problemFilterKey({ ...defaultSettings, excludeGroupIds: ["4"] }), key);
+    assert.notEqual(problemFilterKey({ ...defaultSettings, includeProblems: ["*disk*"] }), key);
+    assert.notEqual(problemFilterKey({ ...defaultSettings, excludeTags: ["scope:notice"] }), key);
   });
 });

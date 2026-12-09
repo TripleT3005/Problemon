@@ -1,5 +1,6 @@
 import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { element, externalLink } from "../shared/dom.ts";
+import { patternLines, type TextFilters, textFilterKeys } from "../shared/filters.ts";
 import { t, translatePage } from "../shared/i18n.ts";
 import { languages } from "../shared/languages.ts";
 import { applyLanguage, automaticLanguage, loadTexts } from "../shared/localization.ts";
@@ -47,6 +48,14 @@ const groupSearchInput = element<HTMLInputElement>("group-search");
 const resetGroupsButton = element<HTMLButtonElement>("reset-groups");
 const groupStatus = element<HTMLElement>("group-status");
 const groupRows = element<HTMLTableSectionElement>("groups");
+const textFilterInputs: Readonly<Record<keyof TextFilters, HTMLTextAreaElement>> = {
+  includeHosts: element("include-hosts"),
+  excludeHosts: element("exclude-hosts"),
+  includeProblems: element("include-problems"),
+  excludeProblems: element("exclude-problems"),
+  includeTags: element("include-tags"),
+  excludeTags: element("exclude-tags"),
+};
 const refreshSelect = element<HTMLSelectElement>("refresh-seconds");
 const badgeCountSelect = element<HTMLSelectElement>("badge-count");
 const badgeSeveritySelect = element<HTMLSelectElement>("badge-severity");
@@ -155,6 +164,27 @@ function showSettings(): void {
   blinkInput.checked = settings.blinkNewProblems;
   languageSelect.value = settings.language;
   showGroupChoices();
+  showTextFilters();
+}
+
+/** Keeps the text while it only differs in blank lines or spaces, so that a change saved elsewhere does not move the cursor. */
+function showTextFilters(): void {
+  for (const key of textFilterKeys) {
+    const input = textFilterInputs[key];
+    const stored = settings[key].join("\n");
+    if (patternLines(input.value).join("\n") !== stored) {
+      input.value = stored;
+    }
+  }
+}
+
+function saveTextFilter(key: keyof TextFilters): void {
+  const input = textFilterInputs[key];
+  const patterns = patternLines(input.value);
+  input.value = patterns.join("\n");
+  const changes: Partial<Record<keyof TextFilters, string[]>> = {};
+  changes[key] = patterns;
+  void saveSettings(changes);
 }
 
 function renderSeverityChoices(): void {
@@ -236,6 +266,9 @@ function bindEvents(): void {
   blinkInput.addEventListener("change", () => void saveSettings({ blinkNewProblems: blinkInput.checked }));
   languageSelect.addEventListener("change", () => void saveSettings({ language: languageSelect.value }));
   groupSearchInput.addEventListener("input", renderGroups);
+  for (const key of textFilterKeys) {
+    textFilterInputs[key].addEventListener("change", () => saveTextFilter(key));
+  }
   resetGroupsButton.addEventListener("click", () => void saveSettings({ includeGroupIds: [], excludeGroupIds: [] }));
 }
 

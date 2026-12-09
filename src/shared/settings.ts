@@ -1,3 +1,4 @@
+import { normalizePatterns, type TextFilters, textFilterKeys } from "./filters.ts";
 import { isRecord, stringArray } from "./json.ts";
 import { isSeverityLevel, type SeverityLevel, severityLevels, toSeverityLevel } from "./severity.ts";
 
@@ -7,7 +8,7 @@ export type AcknowledgementFilter = "all" | "unacknowledged" | "acknowledged";
 export type BadgeCount = "all" | "unacknowledged";
 export type SeverityTiles = "large" | "slim" | "off";
 
-export interface Settings {
+export interface Settings extends TextFilters {
   readonly serverUrl: string;
   readonly apiToken: string;
   readonly refreshSeconds: number;
@@ -48,6 +49,12 @@ export const defaultSettings: Settings = {
   showSymptoms: false,
   includeGroupIds: [],
   excludeGroupIds: [],
+  includeHosts: [],
+  excludeHosts: [],
+  includeProblems: [],
+  excludeProblems: [],
+  includeTags: [],
+  excludeTags: [],
   badgeCount: "all",
   badgeSeverity: 0,
   notifications: false,
@@ -72,6 +79,12 @@ export function normalizeSettings(value: unknown): Settings {
     showSymptoms: flag(stored["showSymptoms"], defaultSettings.showSymptoms),
     includeGroupIds: ids(stored["includeGroupIds"]),
     excludeGroupIds: ids(stored["excludeGroupIds"]),
+    includeHosts: normalizePatterns(stored["includeHosts"]),
+    excludeHosts: normalizePatterns(stored["excludeHosts"]),
+    includeProblems: normalizePatterns(stored["includeProblems"]),
+    excludeProblems: normalizePatterns(stored["excludeProblems"]),
+    includeTags: normalizePatterns(stored["includeTags"]),
+    excludeTags: normalizePatterns(stored["excludeTags"]),
     badgeCount: choice(stored["badgeCount"], badgeCountChoices, defaultSettings.badgeCount),
     badgeSeverity: toSeverityLevel(stored["badgeSeverity"], defaultSettings.badgeSeverity),
     notifications: flag(stored["notifications"], defaultSettings.notifications),
@@ -155,5 +168,6 @@ export function problemFilterKey(settings: Settings): string {
     settings.showSymptoms,
     settings.includeGroupIds,
     settings.excludeGroupIds,
+    ...textFilterKeys.map((key) => settings[key]),
   ]);
 }
