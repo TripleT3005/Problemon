@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Problemon</title>
+    <link rel="stylesheet" href="../styles/common.css" />
+    <link rel="stylesheet" href="../styles/options.css" />
+    <script type="module" src="../scripts/options/main.js"></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <img class="app-icon" src="../icons/icon-32.png" alt="" width="24" height="24" />
+      <h1><span data-text="app.name">Problemon</span> · <span data-text="options.title">Settings</span></h1>
+    </header>
+
+    <main class="options">
+      <section class="card">
+        <h2 data-text="options.connection">Connection</h2>
+        <form id="connection-form" novalidate>
+          <div class="field">
+            <label for="server-url" data-text="options.serverUrl">Zabbix address</label>
+            <input id="server-url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://zabbix.example.com" />
+            <p class="hint" data-text="options.serverUrl.hint"></p>
+          </div>
+          <div class="field">
+            <label for="api-token" data-text="options.apiToken">API token</label>
+            <div class="input-row">
+              <input id="api-token" type="password" autocomplete="off" spellcheck="false" />
+              <button type="button" id="toggle-token" class="button-alt" data-text="options.apiToken.show">Show</button>
+            </div>
+            <p class="hint" data-text="options.apiToken.hint"></p>
+          </div>
+          <div class="actions">
+            <button type="submit" id="connect" data-text="options.connect">Save and connect</button>
+            <output id="connection-status" class="status"></output>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 data-text="options.problems">Problems</h2>
+        <fieldset class="field">
+          <legend data-text="options.severities">Severities</legend>
+          <div id="severities" class="severity-choices"></div>
+        </fieldset>
+        <div class="field">
+          <label for="acknowledgement" data-text="options.acknowledgement">Acknowledgement status</label>
+          <select id="acknowledgement">
+            <option value="all" data-text="options.acknowledgement.all">All</option>
+            <option value="unacknowledged" data-text="options.acknowledgement.unacknowledged">Unacknowledged</option>
+            <option value="acknowledged" data-text="options.acknowledgement.acknowledged">Acknowledged</option>
+          </select>
+        </div>
+        <label class="check"><input id="show-suppressed" type="checkbox" /> <span data-text="options.showSuppressed">Show suppressed problems</span></label>
+        <label class="check"><input id="show-symptoms" type="checkbox" /> <span data-text="options.showSymptoms">Show symptoms</span></label>
+      </section>
+
+      <section class="card">
+        <h2 data-text="options.hostGroups">Host groups</h2>
+        <p class="hint" data-text="options.hostGroups.hint"></p>
+        <div class="input-row">
+          <input id="group-search" type="search" autocomplete="off" spellcheck="false" data-text-placeholder="options.hostGroups.search" data-text-label="options.hostGroups.search" />
+          <button type="button" id="reset-groups" class="button-alt" data-text="options.hostGroups.reset">Reset</button>
+        </div>
+        <p id="group-status" class="hint"></p>
+        <div class="group-scroll">
+          <table class="list-table">
+            <thead>
+              <tr>
+                <th data-text="options.hostGroups.name">Host group</th>
+                <th data-text="options.hostGroups.choice">Problems</th>
+              </tr>
+            </thead>
+            <tbody id="groups"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 data-text="options.updates">Updates and notifications</h2>
+        <div class="field">
+          <label for="refresh-seconds" data-text="options.refresh">Check every</label>
+          <select id="refresh-seconds"></select>
+        </div>
+        <div class="field">
+          <label for="badge-count" data-text="options.badgeCount">Number on the icon</label>
+          <select id="badge-count">
+            <option value="all" data-text="options.badgeCount.all">All problems</option>
+            <option value="unacknowledged" data-text="options.badgeCount.unacknowledged">Unacknowledged problems</option>
+          </select>
+        </div>
+        <label class="check"><input id="notifications" type="checkbox" /> <span data-text="options.notifications">Desktop notification for new problems</span></label>
+        <div class="field">
+          <label for="notification-severity" data-text="options.notificationSeverity">Notify from severity</label>
+          <select id="notification-severity"></select>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 data-text="options.appearance">Appearance</h2>
+        <div class="field">
+          <label for="theme" data-text="options.theme">Theme</label>
+          <select id="theme">
+            <option value="auto" data-text="options.theme.auto">Automatic</option>
+            <option value="light" data-text="options.theme.light">Light</option>
+            <option value="dark" data-text="options.theme.dark">Dark</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="language" data-text="options.language">Language</label>
+          <select id="language"></select>
+        </div>
+      </section>
+
+      <p class="hint saved-hint" data-text="options.savedAutomatically">Changes are saved automatically.</p>
+    </main>
+
+    <footer class="page-footer">
+      <p><span id="version"></span> · <span id="project-link"></span></p>
+      <p data-text="options.trademark"></p>
+    </footer>
+  </body>
+</html>

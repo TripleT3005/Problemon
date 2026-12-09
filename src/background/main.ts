@@ -1,0 +1,238 @@
+import { t } from "../shared/i18n.ts";
+import { loadTexts } from "../shared/localization.ts";
+import { isRefreshMessage } from "../shared/messages.ts";
+import { badgeProblems, badgeText, hostNames, newProblems, summarize } from "../shared/problems.ts";
+import { isConfigured, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
+import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
+import { loadSettings, loadState, type PollState, type StateError, saveState } from "../shared/storage.ts";
+import { errorText, severityName } from "../shared/texts.ts";
+import { eventUrl, getProblems, getSeverityStyles, type Problem, problemViewUrl, ZabbixError } from "../shared/zabbix.ts";
+
+// Constants
+const alarmName = "poll";
+const problemLimit = 500;
+const maxSingleNotifications = 3;
+const notificationPrefix = "event:";
+const summaryNotificationId = "summary";
+const knownEventsKey = "knownEventIds";
+const filterKeyKey = "knownEventFilter";
+// Zabbix frontend colours of .status-red and .status-green.
+const errorBadgeColor = "#D64E4E";
+const errorBadgeTextColor = "#FFFFFF";
+const okBadgeColor = "#34AF67";
+
+// State
+let runningPoll: Promise<void> | null = null;
+let pollRequested = false;
+
+// Scheduling
+async function schedule(): Promise<void> {
+  const settings = await loadSettings();
+  await chrome.alarms.clear(alarmName);
+  if (isConfigured(settings)) {
+    await chrome.alarms.create(alarmName, { periodInMinutes: settings.refreshSeconds / 60 });
+  }
+  await poll();
+}
+
+/** Starts a check; a request during a running check repeats it afterwards, so that changed settings are not lost. */
+function poll(): Promise<void> {
+  if (runningPoll !== null) {
+    pollRequested = true;
+    return runningPoll;
+  }
+  runningPoll = (async () => {
+    do {
+      pollRequested = false;
+      await checkProblems();
+    } while (pollRequested);
+  })().finally(() => {
+    runningPoll = null;
+  });
+  return runningPoll;
+}
+
+// Checking
+async function checkProblems(): Promise<void> {
+  const settings = await loadSettings();
+  await loadTexts(settings.language);
+  const previous = await loadState();
+  const error = await configurationError(settings);
+  if (error !== null) {
+    await finish(settings, { updatedAt: Date.now(), problems: [], severityStyles: previous?.severityStyles ?? defaultSeverityStyles, error });
+    return;
+  }
+  const connection = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
+  let severityStyles: SeverityStyle[];
+  let problems: Problem[];
+  try {
+    [severityStyles, problems] = await Promise.all([
+      getSeverityStyles(connection),
+      getProblems(connection, {
+        severities: settings.severities,
+        acknowledgement: settings.acknowledgement,
+        showSuppressed: settings.showSuppressed,
+        showSymptoms: settings.showSymptoms,
+        includeGroupIds: settings.includeGroupIds,
+        excludeGroupIds: settings.excludeGroupIds,
+        limit: problemLimit,
+      }),
+    ]);
+  } catch (caught) {
+    const stateError: StateError = caught instanceof ZabbixError ? { kind: caught.kind, detail: caught.detail } : { kind: "network", detail: String(caught) };
+    await finish(settings, {
+      updatedAt: Date.now(),
+      problems: previous?.problems ?? [],
+      severityStyles: previous?.severityStyles ?? defaultSeverityStyles,
+      error: stateError,
+    });
+    return;
+  }
+  await finish(settings, { updatedAt: Date.now(), problems, severityStyles, error: null });
+  try {
+    await notifyNewProblems(settings, problems, severityStyles);
+  } catch (error) {
+    // A missing notification must not turn a successful check into an error.
+    console.warn("Problemon: the notification failed", error);
+  }
+}
+
+async function configurationError(settings: Settings): Promise<StateError | null> {
+  if (!isConfigured(settings)) {
+    return { kind: "notConfigured", detail: "" };
+  }
+  const granted = await chrome.permissions.contains({ origins: [originPattern(settings.serverUrl)] });
+  return granted ? null : { kind: "permission", detail: new URL(settings.serverUrl).host };
+}
+
+async function finish(settings: Settings, state: PollState): Promise<void> {
+  await saveState(state);
+  await updateBadge(settings, state);
+}
+
+// Badge
+async function updateBadge(settings: Settings, state: PollState): Promise<void> {
+  if (state.error !== null) {
+    const text = state.error.kind === "notConfigured" ? "?" : "!";
+    await setBadge(text, errorBadgeColor, errorBadgeTextColor, `${t("app.name")}: ${errorText(state.error)}`);
+    return;
+  }
+  const counted = badgeProblems(state.problems, settings.badgeCount);
+  const summary = summarize(counted);
+  if (summary.highestSeverity === null) {
+    await setBadge("", okBadgeColor, errorBadgeTextColor, `${t("app.name")}: ${t("badge.none")}`);
+    return;
+  }
+  const style = severityStyle(state.severityStyles, summary.highestSeverity);
+  const details = [...summary.bySeverity.entries()]
+    .reverse()
+    .filter(([, count]) => count > 0)
+    .map(([level, count]) => `${severityName(state.severityStyles, level)}: ${count}`)
+    .join(", ");
+  const title = `${t("app.name")}: ${t(settings.badgeCount === "unacknowledged" ? "badge.unacknowledged" : "badge.problems", { count: summary.total })} (${details})`;
+  await setBadge(badgeText(summary.total), style.color, style.textColor, title);
+}
+
+async function setBadge(text: string, color: string, textColor: string, title: string): Promise<void> {
+  await Promise.all([
+    chrome.action.setBadgeText({ text }),
+    chrome.action.setBadgeBackgroundColor({ color }),
+    chrome.action.setBadgeTextColor({ color: textColor }),
+    chrome.action.setTitle({ title }),
+  ]);
+}
+
+// Notifications
+async function notifyNewProblems(settings: Settings, problems: readonly Problem[], styles: readonly SeverityStyle[]): Promise<void> {
+  const filterKey = problemFilterKey(settings);
+  const stored = await chrome.storage.session.get([knownEventsKey, filterKeyKey]);
+  const knownIds = stored[filterKeyKey] === filterKey && Array.isArray(stored[knownEventsKey]) ? new Set(stored[knownEventsKey] as string[]) : null;
+  await chrome.storage.session.set({ [knownEventsKey]: problems.map((problem) => problem.eventid), [filterKeyKey]: filterKey });
+  if (!settings.notifications) {
+    return;
+  }
+  const fresh = newProblems(problems, knownIds, settings.notificationSeverity);
+  if (fresh.length > maxSingleNotifications) {
+    await chrome.notifications.create(summaryNotificationId, {
+      type: "basic",
+      iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
+      title: t("notification.summary", { count: fresh.length }),
+      message: fresh
+        .slice(0, 5)
+        .map((problem) => `${hostNames(problem)}: ${problem.name}`)
+        .join("\n"),
+      priority: 2,
+    });
+    return;
+  }
+  for (const problem of fresh) {
+    await chrome.notifications.create(`${notificationPrefix}${problem.triggerid}:${problem.eventid}`, {
+      type: "basic",
+      iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
+      title: `${severityName(styles, problem.severity)}: ${hostNames(problem)}`,
+      message: problem.name,
+      contextMessage: t("app.name"),
+      priority: problem.severity >= 4 ? 2 : 1,
+    });
+  }
+}
+
+async function openNotification(id: string): Promise<void> {
+  const settings = await loadSettings();
+  if (!isConfigured(settings)) {
+    return;
+  }
+  if (id === summaryNotificationId) {
+    await chrome.tabs.create({ url: problemViewUrl(settings.serverUrl) });
+  } else if (id.startsWith(notificationPrefix)) {
+    const [triggerid = "", eventid = ""] = id.slice(notificationPrefix.length).split(":");
+    await chrome.tabs.create({ url: eventUrl(settings.serverUrl, { triggerid, eventid }) });
+  }
+  await chrome.notifications.clear(id);
+}
+
+// Events
+chrome.runtime.onInstalled.addListener((details) => {
+  void (async () => {
+    await schedule();
+    if (details.reason === "install" && !isConfigured(await loadSettings())) {
+      await chrome.runtime.openOptionsPage();
+    }
+  })();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  void schedule();
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === alarmName) {
+    void poll();
+  }
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && "settings" in changes) {
+    void schedule();
+  }
+});
+
+chrome.permissions.onAdded.addListener(() => {
+  void poll();
+});
+
+chrome.permissions.onRemoved.addListener(() => {
+  void poll();
+});
+
+chrome.notifications.onClicked.addListener((id) => {
+  void openNotification(id);
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (!isRefreshMessage(message)) {
+    return false;
+  }
+  void poll().then(() => sendResponse({ done: true }));
+  return true;
+});

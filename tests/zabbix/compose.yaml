@@ -1,0 +1,84 @@
+# Zabbix 8.0 with test data for trying Problemon and for the end-to-end tests.
+# The database is only reachable inside this network and accepts its clients without a password.
+name: problemon-test
+
+x-labels: &labels
+  labels:
+    - problemon-test
+
+services:
+  database:
+    image: postgres:17-alpine
+    container_name: problemon-test-postgres
+    <<: *labels
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_DB: zabbix
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix -d zabbix"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    image: zabbix/zabbix-server-pgsql:alpine-8.0-latest
+    container_name: problemon-test-zabbix-server
+    <<: *labels
+    environment:
+      DB_SERVER_HOST: database
+      POSTGRES_USER: zabbix
+      POSTGRES_DB: zabbix
+      # Loads new hosts, items and triggers quickly, so that the test data turns into problems within seconds.
+      ZBX_CACHEUPDATEFREQUENCY: 5
+    depends_on:
+      database:
+        condition: service_healthy
+
+  web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-8.0-latest
+    container_name: problemon-test-zabbix-web
+    <<: *labels
+    environment:
+      ZBX_SERVER_HOST: server
+      DB_SERVER_HOST: database
+      POSTGRES_USER: zabbix
+      POSTGRES_DB: zabbix
+      PHP_TZ: Europe/Berlin
+    ports:
+      - "127.0.0.1:${PROBLEMON_TEST_PORT:-8090}:8080"
+    depends_on:
+      - server
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  e2e:
+    profiles: ["e2e"]
+    image: node:lts-bookworm
+    container_name: problemon-test-e2e
+    <<: *labels
+    working_dir: /work
+    init: true
+    shm_size: 1gb
+    volumes:
+      - ../..:/work
+      - e2e-node-modules:/work/node_modules
+      - e2e-browsers:/ms-playwright
+    environment:
+      ZABBIX_URL: http://web:8080
+      # Chromium comes from the Playwright version in package-lock.json, so Dependabot updates stay in step.
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npm run build && npm run test:e2e"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  database:
+  e2e-node-modules:
+  e2e-browsers:

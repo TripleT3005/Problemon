@@ -1,0 +1,206 @@
+/* Theme: colours of the Zabbix 8.0 themes "Blue" (light) and "Dark" */
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#ebeef0, #0e1012);
+  --surface: light-dark(#ffffff, #2b2b2b);
+  --border: light-dark(#dfe4e7, #303030);
+  --row-border: light-dark(#ebeef0, #383838);
+  --text: light-dark(#1f2c33, #f2f2f2);
+  --muted: light-dark(#768d99, #737373);
+  --link: light-dark(#0275b8, #4796c4);
+  --button: light-dark(#0275b8, #69808d);
+  --button-text: light-dark(#ffffff, #f2f2f2);
+  --button-hover: light-dark(#02659f, #5e737e);
+  --input-background: light-dark(#ffffff, #383838);
+  --input-border: light-dark(#acbbc2, #4f4f4f);
+  --red: light-dark(#e33734, #e45959);
+  --green: light-dark(#429e47, #59db8f);
+  --status-red: #d64e4e;
+  --status-green: #34af67;
+  --hover: color-mix(in srgb, var(--link) 8%, var(--surface));
+  --radius: 4px;
+  --font: Inter, Arial, "DejaVu Sans", Helvetica, "Liberation Sans", Roboto, sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Base */
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: the hidden attribute has to win over the display value of each component. */
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 12px / 1.5 var(--font);
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 600;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
+}
+
+.green {
+  color: var(--green);
+}
+
+.red {
+  color: var(--red);
+}
+
+.hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+/* Controls */
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 4px 11px;
+  border: 1px solid var(--button);
+  border-radius: var(--radius);
+  background: var(--button);
+  color: var(--button-text);
+  cursor: pointer;
+  transition:
+    background-color 200ms ease-out,
+    border-color 200ms ease-out;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--button-hover);
+  background: var(--button-hover);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.button-alt {
+  background: transparent;
+  color: var(--link);
+}
+
+.button-alt:hover:not(:disabled) {
+  color: var(--button-text);
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+}
+
+.icon-button:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--hover);
+  color: var(--link);
+  text-decoration: none;
+}
+
+.icon-button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-button.is-loading svg {
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+input[type="text"],
+input[type="password"],
+input[type="search"],
+select {
+  min-height: 26px;
+  padding: 3px 6px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--input-background);
+  color: var(--text);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+
+/* Tables */
+.list-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+}
+
+.list-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 8px;
+  border-bottom: 2px solid var(--row-border);
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.list-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--row-border);
+  vertical-align: top;
+}
+
+.list-table tbody tr:hover td:not(.problem-cell) {
+  background: var(--hover);
+}

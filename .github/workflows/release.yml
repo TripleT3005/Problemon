@@ -1,0 +1,156 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - CHANGELOG.md
+      - LICENSE
+      - extension/**
+      - src/**
+      - package.json
+      - package-lock.json
+      - tsconfig.json
+      - assets/icons/**
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      exists: ${{ steps.version.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read version and check changelog
+        id: version
+        uses: TripleT3005/TripleT3005/actions/release-version@main
+        with:
+          manifest-path: extension/manifest.json
+          changelog-format: "true"
+
+  build:
+    needs: version
+    if: needs.version.outputs.exists == 'false' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # The stores expect manifest.json at the top of the ZIP, so the files are packed without a top folder.
+      - name: Package
+        run: |
+          staging="$RUNNER_TEMP/problemon"
+          mkdir -p "$staging" dist
+          cp -R extension/. "$staging/"
+          cp LICENSE "$staging/"
+          (cd "$staging" && zip -r -X "$GITHUB_WORKSPACE/dist/problemon-$VERSION.zip" .)
+
+      - name: Check package contents
+        run: |
+          archive="dist/problemon-$VERSION.zip"
+          contents=$(unzip -Z1 "$archive")
+          required=(manifest.json LICENSE scripts/popup/main.js scripts/options/main.js)
+          for locale in extension/_locales/*/; do
+            required+=("_locales/$(basename "$locale")/messages.json")
+          done
+          for language in extension/lang/*.lang; do
+            required+=("lang/$(basename "$language")")
+          done
+          mapfile -t referenced < <(jq -r '.. | strings | select(endswith(".js") or endswith(".html") or endswith(".png"))' extension/manifest.json)
+          if [ "${#referenced[@]}" -eq 0 ]; then
+            echo "::error::manifest.json references no files"
+            exit 1
+          fi
+          for file in "${required[@]}" "${referenced[@]}"; do
+            if ! grep -qxF "$file" <<< "$contents"; then
+              echo "::error::$archive does not contain $file"
+              exit 1
+            fi
+          done
+          if [ "$(unzip -p "$archive" manifest.json | jq -r .version)" != "$VERSION" ]; then
+            echo "::error::manifest.json in $archive does not have version $VERSION"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: [version, build]
+    if: needs.version.outputs.exists == 'false' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        uses: TripleT3005/TripleT3005/actions/publish-release@main
+        with:
+          version: ${{ needs.version.outputs.version }}
+          tag: ${{ needs.version.outputs.tag }}
+          title: Problemon for Zabbix ${{ needs.version.outputs.version }}
+          files: dist/*.zip
+          vt-api-key: ${{ secrets.VT_API_KEY }}
+          dry-run: ${{ github.event_name == 'pull_request' }}
+
+  discord:
+    needs: [version, release]
+    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.release.result == 'success' }}
+    permissions:
+      contents: read
+    uses: TripleT3005/TripleT3005/.github/workflows/discord-release.yml@main
+    with:
+      title: Problemon for Zabbix ${{ needs.version.outputs.version }}
+      version: ${{ needs.version.outputs.version }}
+      tag: ${{ needs.version.outputs.tag }}
+    secrets:
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
