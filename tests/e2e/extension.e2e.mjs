@@ -2,23 +2,16 @@
 // Runs in the e2e service of that file: docker compose -f tests/zabbix/compose.yaml run --rm e2e
 
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
 import { callZabbix, loginFile, parseLogin, pushValues, tokenFile, waitFor } from "../zabbix/api.mjs";
+import { launchExtension, openExtensionPage, pageViewport, popupViewport, root, zabbixUrl } from "./browser.mjs";
 
 // Constants
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const zabbixUrl = (process.env.ZABBIX_URL ?? "http://localhost:8090").replace(/\/+$/, "");
 const outputFolder = join(root, "tests", "e2e", "output");
 const token = readFileSync(tokenFile, "utf8").trim();
 const login = parseLogin(readFileSync(loginFile, "utf8"));
-const pageViewport = { width: 1100, height: 900 };
-// The largest size of an extension popup.
-const popupViewport = { width: 680, height: 600 };
 const visibleProblems = 9;
 const acknowledgedProblems = 2;
 const stateTimeoutSeconds = 60;
@@ -29,45 +22,14 @@ let context;
 let extensionId;
 let options;
 
-/**
- * A copy of the extension that already holds the permissions for the test Zabbix and for notifications,
- * because the permission prompt of Chromium is browser UI that Playwright cannot answer.
- */
-function prepareExtension() {
-  const folder = mkdtempSync(join(tmpdir(), "problemon-extension-"));
-  cpSync(join(root, "extension"), folder, { recursive: true });
-  const manifestPath = join(folder, "manifest.json");
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  const url = new URL(zabbixUrl);
-  manifest.host_permissions = [`${url.protocol}//${url.hostname}/*`];
-  manifest.permissions = [...manifest.permissions, "notifications"];
-  writeFileSync(manifestPath, JSON.stringify(manifest));
-  return folder;
-}
-
 async function launch(language) {
-  const extensionFolder = prepareExtension();
-  const browser = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "problemon-profile-")), {
-    // Only the new headless mode of Chromium runs extensions; branded Chrome ignores --load-extension.
-    channel: "chromium",
-    headless: true,
-    viewport: pageViewport,
-    locale: language,
-    timezoneId: "Europe/Berlin",
-    args: [`--disable-extensions-except=${extensionFolder}`, `--load-extension=${extensionFolder}`, `--lang=${language}`],
-    env: { ...process.env, LANGUAGE: language.replace("-", "_") },
-  });
-  browsers.push(browser);
-  const isExtension = (worker) => worker.url().startsWith("chrome-extension://");
-  const worker = browser.serviceWorkers().find(isExtension) ?? (await browser.waitForEvent("serviceworker", { predicate: isExtension }));
-  return { browser, id: new URL(worker.url()).host };
+  const launched = await launchExtension(language);
+  browsers.push(launched.browser);
+  return launched;
 }
 
-async function openPage(path, viewport = pageViewport, browser = context, id = extensionId) {
-  const page = await browser.newPage();
-  await page.setViewportSize(viewport);
-  await page.goto(`chrome-extension://${id}/pages/${path}`);
-  return page;
+function openPage(path, viewport = pageViewport, browser = context, id = extensionId) {
+  return openExtensionPage(browser, id, path, viewport);
 }
 
 function screenshot(locatorOrPage, name) {
