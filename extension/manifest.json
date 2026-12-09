@@ -4,7 +4,7 @@
   "name": "__MSG_extName__",
   "short_name": "Problemon",
   "description": "__MSG_extDescription__",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "minimum_chrome_version": "123",
   "homepage_url": "https://github.com/TripleT3005/Problemon",
   "icons": {
