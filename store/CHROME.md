@@ -112,16 +112,15 @@ Nichts davon verlässt den Browser außer zum eigenen Zabbix-Server. Die drei Be
 
 **Datenschutzerklärung (URL):** https://ckass.de/problemon/en/#privacy
 
-## Hinweise für die Prüfung (falls abgefragt)
+## Testanweisungen (Zugriff → Testanweisungen)
+- Nutzername und Passwort: leer lassen, es gibt keinen öffentlichen Testzugang
+- Zusätzliche Anweisungen (höchstens 500 Zeichen):
 ```
-Problemon needs a self-hosted Zabbix 8.0 server and an API token; there is no public demo server. Without a server, the toolbar icon shows "?" and the popup asks to open the settings.
-
-To test with a server, the repository contains a test environment with Zabbix 8.0 in Docker and a script that creates hosts, problems of every severity and an API token (see "Test environment" in https://github.com/TripleT3005/Problemon#test-environment):
+No public test server: Problemon needs a self-hosted Zabbix 8.0 and an API token. Without one, the icon shows "?" and the popup links to the settings.
+Test setup from github.com/TripleT3005/Problemon (README, "Test environment"):
 1. docker compose -f tests/zabbix/compose.yaml up -d --wait
 2. node tests/zabbix/seed.mjs
-3. In the settings of the extension, enter http://localhost:8090 and the token from tests/zabbix/output/api-token.txt, then click "Save and connect" and allow the access.
-
-The extension only sends requests to the Zabbix address entered by the user. It collects no data and has no telemetry.
+3. In the settings enter http://localhost:8090 and the token from tests/zabbix/output/api-token.txt, click "Save and connect" and allow the access.
 ```
 
 ## Verteilung
