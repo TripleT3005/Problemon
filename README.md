@@ -54,7 +54,7 @@ The settings are saved automatically:
 | Show symptoms | Also problems that Zabbix marked as symptoms of a cause |
 | Host groups | *Show* limits the problems to the marked groups, *Hide* always leaves groups out; nested groups follow their parent group, as in Zabbix |
 | Check every | 30 seconds to 15 minutes |
-| Number on the icon | All or only unacknowledged problems |
+| Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
 | Desktop notification | For new problems from the chosen severity; clicking it opens the event in Zabbix |
 | Theme and language | Automatic follows the browser |
 
@@ -175,7 +175,7 @@ Die Einstellungen werden automatisch gespeichert:
 | Symptome zeigen | Auch Probleme, die Zabbix als Symptom einer Ursache markiert hat |
 | Hostgruppen | *Zeigen* beschränkt die Probleme auf die markierten Gruppen, *Ausblenden* lässt Gruppen immer weg; verschachtelte Gruppen folgen wie in Zabbix ihrer übergeordneten Gruppe |
 | Prüfen alle | 30 Sekunden bis 15 Minuten |
-| Zahl am Symbol | Alle oder nur unbestätigte Probleme |
+| Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
 | Desktop-Benachrichtigung | Für neue Probleme ab dem gewählten Schweregrad; ein Klick öffnet das Ereignis in Zabbix |
 | Design und Sprache | Automatisch folgt dem Browser |
 

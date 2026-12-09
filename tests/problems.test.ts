@@ -43,11 +43,23 @@ describe("summarize", () => {
 
 describe("badge", () => {
   test("counts all or only unacknowledged problems", () => {
-    assert.equal(badgeProblems(problems, "all").length, 4);
+    assert.equal(badgeProblems(problems, "all", 0).length, 4);
     assert.deepEqual(
-      badgeProblems(problems, "unacknowledged").map((item) => item.eventid),
+      badgeProblems(problems, "unacknowledged", 0).map((item) => item.eventid),
       ["1", "3", "4"],
     );
+  });
+
+  test("counts only problems from the chosen severity", () => {
+    assert.deepEqual(
+      badgeProblems(problems, "all", 4).map((item) => item.eventid),
+      ["2", "4"],
+    );
+    assert.deepEqual(
+      badgeProblems(problems, "unacknowledged", 4).map((item) => item.eventid),
+      ["4"],
+    );
+    assert.equal(badgeProblems(problems, "all", 5).length, 1);
   });
 
   test("shows nothing for zero and caps large numbers", () => {

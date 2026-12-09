@@ -17,6 +17,8 @@ export interface Settings {
   readonly includeGroupIds: readonly string[];
   readonly excludeGroupIds: readonly string[];
   readonly badgeCount: BadgeCount;
+  /** Only problems from this severity count on the icon; 0 counts all. */
+  readonly badgeSeverity: SeverityLevel;
   readonly notifications: boolean;
   readonly notificationSeverity: SeverityLevel;
   readonly theme: ThemePreference;
@@ -41,6 +43,7 @@ export const defaultSettings: Settings = {
   includeGroupIds: [],
   excludeGroupIds: [],
   badgeCount: "all",
+  badgeSeverity: 0,
   notifications: true,
   notificationSeverity: 3,
   theme: "auto",
@@ -62,6 +65,7 @@ export function normalizeSettings(value: unknown): Settings {
     includeGroupIds: ids(stored["includeGroupIds"]),
     excludeGroupIds: ids(stored["excludeGroupIds"]),
     badgeCount: choice(stored["badgeCount"], badgeCountChoices, defaultSettings.badgeCount),
+    badgeSeverity: toSeverityLevel(stored["badgeSeverity"], defaultSettings.badgeSeverity),
     notifications: flag(stored["notifications"], defaultSettings.notifications),
     notificationSeverity: toSeverityLevel(stored["notificationSeverity"], defaultSettings.notificationSeverity),
     theme: choice(stored["theme"], themeChoices, defaultSettings.theme),

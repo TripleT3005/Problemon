@@ -13,7 +13,7 @@ import {
 describe("normalizeSettings", () => {
   test("uses the defaults for missing or invalid values", () => {
     assert.deepEqual(normalizeSettings(undefined), defaultSettings);
-    assert.deepEqual(normalizeSettings({ refreshSeconds: 5, theme: "pink", acknowledgement: 1, notifications: "yes" }), defaultSettings);
+    assert.deepEqual(normalizeSettings({ refreshSeconds: 5, theme: "pink", acknowledgement: 1, badgeSeverity: 9, notifications: "yes" }), defaultSettings);
   });
 
   test("keeps valid values", () => {
@@ -23,6 +23,7 @@ describe("normalizeSettings", () => {
       refreshSeconds: 300,
       severities: [5, 3, 3, 9, "4"],
       acknowledgement: "all",
+      badgeSeverity: 4,
       includeGroupIds: ["2", "2", "abc", 7],
       theme: "dark",
       language: "de",
@@ -32,6 +33,7 @@ describe("normalizeSettings", () => {
     assert.equal(settings.refreshSeconds, 300);
     assert.deepEqual(settings.severities, [3, 5]);
     assert.equal(settings.acknowledgement, "all");
+    assert.equal(settings.badgeSeverity, 4);
     assert.deepEqual(settings.includeGroupIds, ["2"]);
     assert.equal(settings.theme, "dark");
     assert.equal(settings.language, "de");

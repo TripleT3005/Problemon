@@ -203,6 +203,15 @@ test("shows the problems like the problem view of Zabbix", async () => {
   await popup.close();
 });
 
+test("counts only problems from the chosen severity on the icon", async () => {
+  assert.deepEqual(await options.locator("#badge-severity option").allTextContents(), ["All", "Information", "Warning", "Average", "High", "Disaster"]);
+  await options.selectOption("#badge-severity", "4");
+  await waitFor("the number of high problems", async () => (await badge()).text === "4", stateTimeoutSeconds);
+  await screenshot(options.locator(".card", { has: options.locator("#badge-severity") }), "options-updates-en");
+  await options.selectOption("#badge-severity", "0");
+  await waitFor("the number of all problems", async () => (await badge()).text === String(visibleProblems), stateTimeoutSeconds);
+});
+
 test("filters by severity and search in the popup", async () => {
   const popup = await openPage("popup.html", popupViewport);
   await rows(popup)
