@@ -103,7 +103,7 @@ options.hostGroups.include = Zeigen
 options.hostGroups.exclude = Ausblenden
 options.hostGroups.connectFirst = Verbinde dich mit dem Zabbix-Server, um Hostgruppen auszuwählen.
 options.hostGroups.all = Probleme aller Hostgruppen werden angezeigt.
-options.hostGroups.selected = Gezeigt: {included} Gruppen, ausgeblendet: {excluded} Gruppen.
+options.hostGroups.selected = Gruppen gezeigt: {included}, ausgeblendet: {excluded}.
 
 options.updates = Abfrage und Benachrichtigungen
 options.refresh = Prüfen alle
