@@ -27,6 +27,11 @@ describe("manifest", () => {
     assert.match(body, /^### Deutsch$/m);
   });
 
+  test("asks for notifications only when they are switched on", () => {
+    assert.ok(!(manifest["permissions"] as string[]).includes("notifications"));
+    assert.deepEqual(manifest["optional_permissions"], ["notifications"]);
+  });
+
   test("names files that exist", () => {
     const action = manifest["action"] as Record<string, unknown>;
     const options = manifest["options_ui"] as Record<string, unknown>;

@@ -10,8 +10,10 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 
 #### Added
 - The number on the icon can count only problems from a chosen severity.
+- *Send test notification* in the settings shows whether your system displays notifications.
 
 #### Changed
+- Desktop notifications stay off until you switch them on; only then does the browser ask for the permission. Problemon can therefore also be installed where a policy blocks notifications. After an update, notifications that were on stay on.
 - The acknowledgement status shows only unacknowledged problems by default; "All" moved to the end of the list.
 
 #### Fixed
@@ -22,8 +24,10 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 
 #### Neu
 - Die Zahl am Symbol kann nur Probleme ab einem gewählten Schweregrad zählen.
+- *Testbenachrichtigung senden* in den Einstellungen zeigt, ob dein System Benachrichtigungen anzeigt.
 
 #### Geändert
+- Desktop-Benachrichtigungen bleiben aus, bis du sie einschaltest; erst dann fragt der Browser nach der Berechtigung. Dadurch lässt sich Problemon auch installieren, wo eine Richtlinie Benachrichtigungen sperrt. Nach einem Update bleiben eingeschaltete Benachrichtigungen an.
 - Der Bestätigungsstatus zeigt standardmäßig nur unbestätigte Probleme; „Alle“ steht jetzt am Ende der Liste.
 
 #### Behoben

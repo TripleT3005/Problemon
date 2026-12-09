@@ -96,9 +96,14 @@
           <select id="badge-severity"></select>
         </div>
         <label class="check"><input id="notifications" type="checkbox" /> <span data-text="options.notifications">Desktop notification for new problems</span></label>
+        <p class="hint check-hint" data-text="options.notifications.hint"></p>
         <div class="field">
           <label for="notification-severity" data-text="options.notificationSeverity">Notify from severity</label>
           <select id="notification-severity"></select>
+        </div>
+        <div class="actions">
+          <button type="button" id="test-notification" class="button-alt" data-text="options.notifications.test">Send test notification</button>
+          <output id="notification-status" class="status"></output>
         </div>
       </section>
 

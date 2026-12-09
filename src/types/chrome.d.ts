@@ -25,26 +25,30 @@ declare namespace chrome {
     function getUILanguage(): string;
   }
 
-  namespace notifications {
-    interface NotificationOptions {
-      type: "basic";
-      iconUrl: string;
-      title: string;
-      message: string;
-      contextMessage?: string;
-      priority?: number;
-    }
-    function create(id: string, options: NotificationOptions): Promise<string>;
-    function clear(id: string): Promise<boolean>;
-    const onClicked: ChromeEvent<(id: string) => void>;
+  interface NotificationOptions {
+    type: "basic";
+    iconUrl: string;
+    title: string;
+    message: string;
+    contextMessage?: string;
+    priority?: number;
   }
+  interface NotificationsApi {
+    create(id: string, options: NotificationOptions): Promise<string>;
+    clear(id: string): Promise<boolean>;
+    readonly onClicked: ChromeEvent<(id: string) => void>;
+  }
+  /** An optional permission: the browser only provides the API while it is granted. */
+  const notifications: NotificationsApi | undefined;
 
   namespace permissions {
     interface Permissions {
       origins?: string[];
+      permissions?: string[];
     }
     function contains(permissions: Permissions): Promise<boolean>;
     function request(permissions: Permissions): Promise<boolean>;
+    function remove(permissions: Permissions): Promise<boolean>;
     const onAdded: ChromeEvent<(permissions: Permissions) => void>;
     const onRemoved: ChromeEvent<(permissions: Permissions) => void>;
   }

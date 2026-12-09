@@ -28,6 +28,7 @@ badge.problems = Problems: {count}
 badge.unacknowledged = Unacknowledged problems: {count}
 
 notification.summary = New problems: {count}
+notification.test = Desktop notifications work.
 
 error.notConfigured = Enter the address of your Zabbix server and an API token in the settings.
 error.permission = Problemon may not access {detail} yet. Open the settings and connect again.
@@ -110,6 +111,10 @@ options.badgeCount.unacknowledged = Unacknowledged problems
 options.badgeSeverity = Count from severity
 options.badgeSeverity.all = All
 options.notifications = Desktop notification for new problems
+options.notifications.hint = When you switch them on, the browser asks for permission.
+options.notifications.denied = The browser did not allow notifications. If you declined, switch them on again; a policy of your organisation can also block them.
+options.notifications.test = Send test notification
+options.notifications.testSent = Test notification sent. If none appears, check the notification settings of your system for the browser, for example Do not disturb.
 options.notificationSeverity = Notify from severity
 
 options.appearance = Appearance

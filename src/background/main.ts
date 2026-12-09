@@ -2,7 +2,7 @@ import { t } from "../shared/i18n.ts";
 import { loadTexts } from "../shared/localization.ts";
 import { isRefreshMessage } from "../shared/messages.ts";
 import { badgeProblems, badgeText, hostNames, newProblems, summarize } from "../shared/problems.ts";
-import { isConfigured, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
+import { isConfigured, notificationPermission, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
 import { loadSettings, loadState, type PollState, type StateError, saveState } from "../shared/storage.ts";
 import { errorText, severityName } from "../shared/texts.ts";
@@ -24,6 +24,7 @@ const okBadgeColor = "#34AF67";
 // State
 let runningPoll: Promise<void> | null = null;
 let pollRequested = false;
+let listensToNotificationClicks = false;
 
 // Scheduling
 async function schedule(): Promise<void> {
@@ -148,12 +149,13 @@ async function notifyNewProblems(settings: Settings, problems: readonly Problem[
   const stored = await chrome.storage.session.get([knownEventsKey, filterKeyKey]);
   const knownIds = stored[filterKeyKey] === filterKey && Array.isArray(stored[knownEventsKey]) ? new Set(stored[knownEventsKey] as string[]) : null;
   await chrome.storage.session.set({ [knownEventsKey]: problems.map((problem) => problem.eventid), [filterKeyKey]: filterKey });
-  if (!settings.notifications) {
+  const notifications = chrome.notifications;
+  if (!settings.notifications || notifications === undefined || !(await chrome.permissions.contains(notificationPermission))) {
     return;
   }
   const fresh = newProblems(problems, knownIds, settings.notificationSeverity);
   if (fresh.length > maxSingleNotifications) {
-    await chrome.notifications.create(summaryNotificationId, {
+    await notifications.create(summaryNotificationId, {
       type: "basic",
       iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
       title: t("notification.summary", { count: fresh.length }),
@@ -166,7 +168,7 @@ async function notifyNewProblems(settings: Settings, problems: readonly Problem[
     return;
   }
   for (const problem of fresh) {
-    await chrome.notifications.create(`${notificationPrefix}${problem.triggerid}:${problem.eventid}`, {
+    await notifications.create(`${notificationPrefix}${problem.triggerid}:${problem.eventid}`, {
       type: "basic",
       iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
       title: `${severityName(styles, problem.severity)}: ${hostNames(problem)}`,
@@ -188,7 +190,18 @@ async function openNotification(id: string): Promise<void> {
     const [triggerid = "", eventid = ""] = id.slice(notificationPrefix.length).split(":");
     await chrome.tabs.create({ url: eventUrl(settings.serverUrl, { triggerid, eventid }) });
   }
-  await chrome.notifications.clear(id);
+  await chrome.notifications?.clear(id);
+}
+
+/** The notifications API only exists while its optional permission is granted, so the listener is added once it is. */
+function listenToNotificationClicks(): void {
+  if (listensToNotificationClicks || chrome.notifications === undefined) {
+    return;
+  }
+  chrome.notifications.onClicked.addListener((id) => {
+    void openNotification(id);
+  });
+  listensToNotificationClicks = true;
 }
 
 // Events
@@ -218,6 +231,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 chrome.permissions.onAdded.addListener(() => {
+  listenToNotificationClicks();
   void poll();
 });
 
@@ -225,9 +239,7 @@ chrome.permissions.onRemoved.addListener(() => {
   void poll();
 });
 
-chrome.notifications.onClicked.addListener((id) => {
-  void openNotification(id);
-});
+listenToNotificationClicks();
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!isRefreshMessage(message)) {

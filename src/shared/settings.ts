@@ -44,7 +44,7 @@ export const defaultSettings: Settings = {
   excludeGroupIds: [],
   badgeCount: "all",
   badgeSeverity: 0,
-  notifications: true,
+  notifications: false,
   notificationSeverity: 3,
   theme: "auto",
   language: "",
@@ -84,6 +84,10 @@ function flag(value: unknown, fallback: boolean): boolean {
 function ids(value: unknown): string[] {
   return [...new Set(stringArray(value).filter((id) => /^\d+$/.test(id)))];
 }
+
+// Permissions
+/** Requested when notifications are switched on, so that a policy blocking it does not block the whole extension. */
+export const notificationPermission: chrome.permissions.Permissions = { permissions: ["notifications"] };
 
 // Server address
 /** Trims the address and removes a trailing slash or a page such as /zabbix.php that was pasted with it. */
