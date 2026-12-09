@@ -16,10 +16,19 @@ describe("normalizeSettings", () => {
   test("uses the defaults for missing or invalid values", () => {
     assert.deepEqual(normalizeSettings(undefined), defaultSettings);
     assert.deepEqual(
-      normalizeSettings({ refreshSeconds: 5, theme: "pink", acknowledgement: 1, badgeSeverity: 9, notifications: "yes", severityTiles: "tiny" }),
+      normalizeSettings({
+        refreshSeconds: 5,
+        theme: "pink",
+        acknowledgement: 1,
+        badgeSeverity: 9,
+        notifications: "yes",
+        severityTiles: "tiny",
+        blinkNewProblems: 1,
+      }),
       defaultSettings,
     );
     assert.equal(defaultSettings.severityTiles, "large");
+    assert.equal(defaultSettings.blinkNewProblems, true);
   });
 
   test("keeps valid values", () => {
@@ -32,6 +41,7 @@ describe("normalizeSettings", () => {
       badgeSeverity: 4,
       includeGroupIds: ["2", "2", "abc", 7],
       severityTiles: "slim",
+      blinkNewProblems: false,
       theme: "dark",
       language: "de",
     });
@@ -43,6 +53,7 @@ describe("normalizeSettings", () => {
     assert.equal(settings.badgeSeverity, 4);
     assert.deepEqual(settings.includeGroupIds, ["2"]);
     assert.equal(settings.severityTiles, "slim");
+    assert.equal(settings.blinkNewProblems, false);
     assert.equal(settings.theme, "dark");
     assert.equal(settings.language, "de");
   });

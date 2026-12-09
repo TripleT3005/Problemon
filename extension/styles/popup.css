@@ -157,6 +157,24 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* New problems blink like in the frontend of Zabbix, for as long as its blink period lasts. */
+@keyframes problem-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.is-new > td {
+  animation: problem-blink 1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-new > td {
+    animation: none;
+    font-weight: 600;
+  }
+}
+
 .problem-cell a {
   color: inherit;
 }

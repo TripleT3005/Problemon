@@ -24,6 +24,8 @@ export interface Settings {
   readonly notificationSeverity: SeverityLevel;
   /** How the popup shows the number of problems per severity, which also filter the list on a click. */
   readonly severityTiles: SeverityTiles;
+  /** New problems blink in the popup for the blink period of Zabbix. */
+  readonly blinkNewProblems: boolean;
   readonly theme: ThemePreference;
   /** Language code chosen in the settings, empty to follow the browser. */
   readonly language: string;
@@ -51,6 +53,7 @@ export const defaultSettings: Settings = {
   notifications: false,
   notificationSeverity: 3,
   severityTiles: "large",
+  blinkNewProblems: true,
   theme: "auto",
   language: "",
 };
@@ -74,6 +77,7 @@ export function normalizeSettings(value: unknown): Settings {
     notifications: flag(stored["notifications"], defaultSettings.notifications),
     notificationSeverity: toSeverityLevel(stored["notificationSeverity"], defaultSettings.notificationSeverity),
     severityTiles: choice(stored["severityTiles"], severityTilesChoices, defaultSettings.severityTiles),
+    blinkNewProblems: flag(stored["blinkNewProblems"], defaultSettings.blinkNewProblems),
     theme: choice(stored["theme"], themeChoices, defaultSettings.theme),
     language: typeof stored["language"] === "string" ? stored["language"].trim() : defaultSettings.language,
   };

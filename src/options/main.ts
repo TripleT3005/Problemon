@@ -1,3 +1,4 @@
+import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { element, externalLink } from "../shared/dom.ts";
 import { t, translatePage } from "../shared/i18n.ts";
 import { languages } from "../shared/languages.ts";
@@ -20,7 +21,7 @@ import { defaultSeverityStyles, type SeverityStyle, severityLevels, severityStyl
 import { loadSettings, loadState, onSettingsChanged, saveSettings } from "../shared/storage.ts";
 import { durationText, errorText, severityName } from "../shared/texts.ts";
 import { applyTheme } from "../shared/theme.ts";
-import { getHostGroups, getSeverityStyles, getVersion, type HostGroup, majorVersion, ZabbixError } from "../shared/zabbix.ts";
+import { getDisplaySettings, getHostGroups, getVersion, type HostGroup, majorVersion, ZabbixError } from "../shared/zabbix.ts";
 
 // Types
 type GroupChoice = "" | "include" | "exclude";
@@ -55,6 +56,8 @@ const testNotificationButton = element<HTMLButtonElement>("test-notification");
 const notificationStatus = element<HTMLOutputElement>("notification-status");
 const themeSelect = element<HTMLSelectElement>("theme");
 const severityTilesSelect = element<HTMLSelectElement>("severity-tiles");
+const blinkInput = element<HTMLInputElement>("blink-new-problems");
+const blinkHint = element<HTMLElement>("blink-hint");
 const languageSelect = element<HTMLSelectElement>("language");
 const versionText = element<HTMLElement>("version");
 const projectLink = element<HTMLElement>("project-link");
@@ -62,6 +65,7 @@ const projectLink = element<HTMLElement>("project-link");
 // State
 let settings: Settings;
 let severityStyles: readonly SeverityStyle[] = defaultSeverityStyles;
+let blinkSeconds = defaultBlinkSeconds;
 let hostGroups: readonly HostGroup[] | null = null;
 let groupError = "";
 let appliedLanguage: string | null = null;
@@ -70,7 +74,9 @@ let notificationsGranted = false;
 // Start
 async function start(): Promise<void> {
   settings = await loadSettings();
-  severityStyles = (await loadState())?.severityStyles ?? defaultSeverityStyles;
+  const state = await loadState();
+  severityStyles = state?.severityStyles ?? defaultSeverityStyles;
+  blinkSeconds = state?.blinkSeconds ?? defaultBlinkSeconds;
   notificationsGranted = await chrome.permissions.contains(notificationPermission);
   serverUrlInput.value = settings.serverUrl;
   apiTokenInput.value = settings.apiToken;
@@ -109,6 +115,7 @@ async function applyAppearance(): Promise<void> {
 /** Creates the choices; only a new language, new severity names or new host groups need this, so that a change keeps the focus. */
 function buildControls(): void {
   renderSeverityChoices();
+  blinkHint.textContent = blinkSeconds > 0 ? t("options.blink.hint", { duration: durationText(blinkSeconds) }) : t("options.blink.off");
   fillSelect(
     refreshSelect,
     refreshChoices.map((seconds) => [String(seconds), durationText(seconds)]),
@@ -145,6 +152,7 @@ function showSettings(): void {
   testNotificationButton.disabled = !notificationsOn;
   themeSelect.value = settings.theme;
   severityTilesSelect.value = settings.severityTiles;
+  blinkInput.checked = settings.blinkNewProblems;
   languageSelect.value = settings.language;
   showGroupChoices();
 }
@@ -225,6 +233,7 @@ function bindEvents(): void {
   );
   themeSelect.addEventListener("change", () => void saveSettings({ theme: themeSelect.value as ThemePreference }));
   severityTilesSelect.addEventListener("change", () => void saveSettings({ severityTiles: severityTilesSelect.value as SeverityTiles }));
+  blinkInput.addEventListener("change", () => void saveSettings({ blinkNewProblems: blinkInput.checked }));
   languageSelect.addEventListener("change", () => void saveSettings({ language: languageSelect.value }));
   groupSearchInput.addEventListener("input", renderGroups);
   resetGroupsButton.addEventListener("click", () => void saveSettings({ includeGroupIds: [], excludeGroupIds: [] }));
@@ -281,9 +290,10 @@ async function finishConnect(serverUrl: string, apiToken: string, permission: Pr
 async function loadServerData(): Promise<void> {
   const connection = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
   try {
-    const [groups, styles] = await Promise.all([getHostGroups(connection), getSeverityStyles(connection)]);
+    const [groups, display] = await Promise.all([getHostGroups(connection), getDisplaySettings(connection)]);
     hostGroups = groups;
-    severityStyles = styles;
+    severityStyles = display.severityStyles;
+    blinkSeconds = display.blinkSeconds;
     groupError = "";
   } catch (error) {
     hostGroups = null;

@@ -1,3 +1,4 @@
+import { parseBlinkPeriod } from "./blink.ts";
 import { isRecord, type JsonRecord, numberField, records, stringField } from "./json.ts";
 import type { AcknowledgementFilter } from "./settings.ts";
 import { parseSeveritySettings, type SeverityLevel, type SeverityStyle, toSeverityLevel } from "./severity.ts";
@@ -37,6 +38,13 @@ export interface HostGroup {
 export interface Host {
   readonly hostid: string;
   readonly name: string;
+}
+
+/** How the frontend of Zabbix shows problems, set under Administration → General. */
+export interface DisplaySettings {
+  readonly severityStyles: SeverityStyle[];
+  /** How long problems blink after they start; 0 lets none blink. */
+  readonly blinkSeconds: number;
 }
 
 export interface Problem {
@@ -139,16 +147,17 @@ export function majorVersion(version: string): number {
   return Number.isFinite(major) ? major : 0;
 }
 
-/** The severity names and colours set under Administration → General; a role without access to settings.get keeps the defaults. */
-export async function getSeverityStyles(connection: Connection, options: CallOptions = {}): Promise<SeverityStyle[]> {
+/** The severity names and colours and the blink period; a role without access to settings.get keeps the defaults. */
+export async function getDisplaySettings(connection: Connection, options: CallOptions = {}): Promise<DisplaySettings> {
+  let result: unknown = null;
   try {
-    return parseSeveritySettings(await callApi(connection, "settings.get", { output: "extend" }, options));
+    result = await callApi(connection, "settings.get", { output: "extend" }, options);
   } catch (error) {
-    if (error instanceof ZabbixError && error.kind === "api") {
-      return parseSeveritySettings(null);
+    if (!(error instanceof ZabbixError && error.kind === "api")) {
+      throw error;
     }
-    throw error;
   }
+  return { severityStyles: parseSeveritySettings(result), blinkSeconds: parseBlinkPeriod(isRecord(result) ? result["blink_period"] : undefined) };
 }
 
 // Host groups

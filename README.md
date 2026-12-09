@@ -60,6 +60,7 @@ The settings are saved automatically:
 | Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
 | Desktop notification | Off until you switch it on; the browser then asks for permission. For new problems from the chosen severity, a click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
 | Severity tiles in the popup | Large (default), slim with only the numbers, or off; a click on a tile shows only its problems |
+| Let new problems blink | On by default: new problems blink in the popup for as long as Zabbix lets them blink (*Administration → General → Trigger displaying options*, 2 minutes by default); if the system reduces motion, they are bold instead |
 | Theme and language | Automatic follows the browser |
 
 The operating system can still hold notifications back, for example with Do not disturb or with its notification settings for the browser, in companies also through a policy. Problemon cannot detect this; the test notification shows whether they get through. If a policy blocks the permission itself, Problemon works without notifications.
@@ -77,7 +78,7 @@ The texts are in [`extension/lang`](extension/lang) as `key = text` files, so th
 Problemon only connects to the Zabbix server you enter, and only after you have allowed the browser to access its address. It sends JSON-RPC requests to `api_jsonrpc.php` with your API token in the `Authorization` header and without cookies:
 
 - `apiinfo.version` when you connect, to show the version
-- `settings.get` for the names and colours of the severities
+- `settings.get` for the names and colours of the severities and the blink period
 - `hostgroup.get` for the list of host groups and the group filter, `host.get` if you hide host groups
 - `problem.get` and `trigger.get` for the problems
 
@@ -198,6 +199,7 @@ Die Einstellungen werden automatisch gespeichert:
 | Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
 | Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Für neue Probleme ab dem gewählten Schweregrad, ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
 | Schweregrad-Kacheln im Popup | Groß (Standard), schmal nur mit den Zahlen oder aus; ein Klick auf eine Kachel zeigt nur ihre Probleme |
+| Neue Probleme blinken lassen | Standardmäßig an: Neue Probleme blinken im Popup so lange, wie Zabbix sie blinken lässt (*Administration → Allgemein*, standardmäßig 2 Minuten); reduziert das System Bewegungen, sind sie stattdessen fett |
 | Design und Sprache | Automatisch folgt dem Browser |
 
 Das Betriebssystem kann Benachrichtigungen trotzdem zurückhalten, etwa mit „Nicht stören“ oder über seine Benachrichtigungseinstellungen für den Browser, in Unternehmen auch per Richtlinie. Das kann Problemon nicht erkennen; die Testbenachrichtigung zeigt, ob sie ankommen. Sperrt eine Richtlinie die Berechtigung selbst, funktioniert Problemon ohne Benachrichtigungen.
@@ -215,7 +217,7 @@ Die Texte liegen in [`extension/lang`](extension/lang) als Dateien im Format `Sc
 Problemon verbindet sich nur mit dem Zabbix-Server, den du einträgst, und erst, nachdem du dem Browser den Zugriff auf dessen Adresse erlaubt hast. Es sendet JSON-RPC-Anfragen an `api_jsonrpc.php`, mit deinem API-Token im Header `Authorization` und ohne Cookies:
 
 - `apiinfo.version` beim Verbinden, um die Version anzuzeigen
-- `settings.get` für Namen und Farben der Schweregrade
+- `settings.get` für Namen und Farben der Schweregrade und die Blinkdauer
 - `hostgroup.get` für die Liste der Hostgruppen und den Gruppenfilter, `host.get`, wenn du Hostgruppen ausblendest
 - `problem.get` und `trigger.get` für die Probleme
 

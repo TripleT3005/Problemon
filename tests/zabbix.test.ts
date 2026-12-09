@@ -4,8 +4,8 @@ import {
   callApi,
   eventUrl,
   type FetchFunction,
+  getDisplaySettings,
   getProblems,
-  getSeverityStyles,
   getVersion,
   hostProblemsUrl,
   type ProblemQuery,
@@ -109,11 +109,19 @@ describe("callApi", () => {
   });
 });
 
-describe("getSeverityStyles", () => {
+describe("getDisplaySettings", () => {
+  test("reads the severity colours and the blink period", async () => {
+    const server = fakeServer({ "settings.get": () => ({ severity_color_5: "FF0000", blink_period: "30s" }) });
+    const display = await getDisplaySettings(connection, { fetch: server.fetch });
+    assert.equal(display.severityStyles[5]?.color, "#FF0000");
+    assert.equal(display.blinkSeconds, 30);
+  });
+
   test("keeps the defaults when the role may not read the settings", async () => {
     const server = fakeServer({});
-    const styles = await getSeverityStyles(connection, { fetch: server.fetch });
-    assert.equal(styles[5]?.color, "#E45959");
+    const display = await getDisplaySettings(connection, { fetch: server.fetch });
+    assert.equal(display.severityStyles[5]?.color, "#E45959");
+    assert.equal(display.blinkSeconds, 120);
   });
 });
 
