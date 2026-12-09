@@ -77,7 +77,7 @@ Problemon only connects to the Zabbix server you enter, and only after you have 
 - `hostgroup.get` for the list of host groups and the group filter, `host.get` if you hide host groups
 - `problem.get` and `trigger.get` for the problems
 
-With an `https` address the requests are encrypted; with `http` the token travels through the network in plain text, so use `http` only in a network you trust. Problemon does not follow redirects, so that the token only goes to the address you entered.
+With an `https` address the requests are encrypted; with `http` the token travels through the network in plain text, which the settings point out below the address, so use `http` only in a network you trust. Problemon does not follow redirects, so that the token only goes to the address you entered.
 
 The address, the token and the settings are stored in the local storage of the extension in your browser profile and are not synced. The problems are kept in the session storage of the browser until it is closed. There are no other network accesses, no telemetry and no update check; updates come through the browser's extension store.
 
@@ -202,7 +202,7 @@ Problemon verbindet sich nur mit dem Zabbix-Server, den du einträgst, und erst,
 - `hostgroup.get` für die Liste der Hostgruppen und den Gruppenfilter, `host.get`, wenn du Hostgruppen ausblendest
 - `problem.get` und `trigger.get` für die Probleme
 
-Mit einer `https`-Adresse sind die Anfragen verschlüsselt; mit `http` geht das Token im Klartext durchs Netz, nutze `http` daher nur in einem Netz, dem du vertraust. Problemon folgt keinen Weiterleitungen, damit das Token nur an die eingetragene Adresse geht.
+Mit einer `https`-Adresse sind die Anfragen verschlüsselt; mit `http` geht das Token im Klartext durchs Netz, worauf die Einstellungen unter der Adresse hinweisen, nutze `http` daher nur in einem Netz, dem du vertraust. Problemon folgt keinen Weiterleitungen, damit das Token nur an die eingetragene Adresse geht.
 
 Adresse, Token und Einstellungen liegen im lokalen Speicher der Erweiterung in deinem Browserprofil und werden nicht synchronisiert. Die Probleme bleiben im Sitzungsspeicher des Browsers, bis er geschlossen wird. Weitere Netzwerkzugriffe, Telemetrie oder eine Update-Prüfung gibt es nicht; Updates kommen über den Erweiterungs-Store des Browsers.
 

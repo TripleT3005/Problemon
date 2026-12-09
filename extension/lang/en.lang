@@ -71,6 +71,7 @@ options.connection = Connection
 options.serverUrl = Zabbix address
 options.serverUrl.hint = The address you open Zabbix with, for example https://zabbix.example.com or http://zabbix.example.com:8080/zabbix.
 options.serverUrl.invalid = Enter the address with http:// or https:// at the beginning.
+options.serverUrl.plainText = With http, the API token travels through the network unencrypted. Use https if your Zabbix offers it.
 options.apiToken = API token
 options.apiToken.hint = Create a token in Zabbix under User settings → API tokens. It is stored only in this browser profile and is not synced.
 options.apiToken.missing = Enter an API token.

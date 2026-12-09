@@ -9,6 +9,7 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 ### English
 
 #### Added
+- The settings warn below the address when it uses http, because the API token then travels through the network unencrypted.
 - The number on the icon can count only problems from a chosen severity.
 - *Send test notification* in the settings shows whether your system displays notifications.
 
@@ -27,6 +28,7 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 ### Deutsch
 
 #### Neu
+- Die Einstellungen warnen unter der Adresse, wenn sie http nutzt, weil das API-Token dann unverschlüsselt durchs Netz geht.
 - Die Zahl am Symbol kann nur Probleme ab einem gewählten Schweregrad zählen.
 - *Testbenachrichtigung senden* in den Einstellungen zeigt, ob dein System Benachrichtigungen anzeigt.
 

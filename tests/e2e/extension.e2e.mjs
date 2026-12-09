@@ -152,6 +152,19 @@ test("asks for the configuration first", async () => {
   await popup.close();
 });
 
+test("warns about an address with http while typing", async () => {
+  const warning = options.locator("#plain-text-warning");
+  assert.equal(await warning.isVisible(), false, "no warning without an address");
+  await options.fill("#server-url", "https://zabbix.example.com");
+  assert.equal(await warning.isVisible(), false, "no warning with https");
+  await options.fill("#server-url", "http://zabbix.example.com");
+  assert.match(await warning.textContent(), /unencrypted/);
+  await screenshot(options.locator(".card", { has: options.locator("#server-url") }), "options-plain-text-en");
+  await options.fill("#server-url", "http://localhost:8080");
+  assert.equal(await warning.isVisible(), false, "no warning for the own computer");
+  await options.fill("#server-url", "");
+});
+
 test("connects to Zabbix 8.0 and lists the host groups", async () => {
   const status = await connect(zabbixUrl, token);
   assert.equal(await status.getAttribute("data-kind"), "ok", await status.textContent());
@@ -303,6 +316,7 @@ test("follows the colour scheme of the browser and the theme setting", async () 
   await options.emulateMedia({ colorScheme: "light" });
   await options.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   await screenshot(options, "options-dark-en");
+  await screenshot(options.locator(".card", { has: options.locator("#server-url") }), "options-connection-dark-en");
   await options.selectOption("#theme", "auto");
   await popup.close();
 });

@@ -12,6 +12,7 @@ import {
   originPattern,
   refreshChoices,
   type Settings,
+  sendsTokenInPlainText,
   type ThemePreference,
 } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityLevels, severityStyle, toSeverityLevel } from "../shared/severity.ts";
@@ -32,6 +33,7 @@ const testNotificationId = "test";
 const connectionForm = element<HTMLFormElement>("connection-form");
 const serverUrlInput = element<HTMLInputElement>("server-url");
 const apiTokenInput = element<HTMLInputElement>("api-token");
+const plainTextWarning = element<HTMLParagraphElement>("plain-text-warning");
 const toggleTokenButton = element<HTMLButtonElement>("toggle-token");
 const connectButton = element<HTMLButtonElement>("connect");
 const connectionStatus = element<HTMLOutputElement>("connection-status");
@@ -70,6 +72,7 @@ async function start(): Promise<void> {
   notificationsGranted = await chrome.permissions.contains(notificationPermission);
   serverUrlInput.value = settings.serverUrl;
   apiTokenInput.value = settings.apiToken;
+  showPlainTextWarning();
   await applyAppearance();
   bindEvents();
   onSettingsChanged((next) => {
@@ -189,6 +192,7 @@ function bindEvents(): void {
     event.preventDefault();
     connect();
   });
+  serverUrlInput.addEventListener("input", showPlainTextWarning);
   toggleTokenButton.addEventListener("click", () => {
     const show = apiTokenInput.type === "password";
     apiTokenInput.type = show ? "text" : "password";
@@ -239,6 +243,10 @@ function connect(): void {
   // The browser only asks for a permission during a click, so the request has to start before anything is awaited.
   const permission = chrome.permissions.request({ origins: [originPattern(serverUrl)] });
   void finishConnect(serverUrl, apiToken, permission);
+}
+
+function showPlainTextWarning(): void {
+  plainTextWarning.hidden = !sendsTokenInPlainText(normalizeServerUrl(serverUrlInput.value));
 }
 
 async function finishConnect(serverUrl: string, apiToken: string, permission: Promise<boolean>): Promise<void> {
