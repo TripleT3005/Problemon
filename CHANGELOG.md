@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to Problemon for Zabbix, grouped by version in the style of [Keep a Changelog](https://keepachangelog.com/). The section of each version is used as its release notes (tag `v<version>`). Changes on `dev` that are not released yet are collected under [Unreleased] and move into the section of the next version.
+
+Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im Stil von [Keep a Changelog](https://keepachangelog.com/de/). Der Abschnitt einer Version wird als ihre Release-Notizen verwendet (Tag `v<Version>`). Änderungen auf `dev`, die noch nicht veröffentlicht sind, stehen unter [Unreleased] und wandern mit der nächsten Version in deren Abschnitt.
+
+## [0.1.0] - 2026-12-09
+
+### English
+
+#### Added
+- The toolbar icon shows the number of current problems in your Zabbix 8.0 in the colour of the most severe one, `?` until Problemon is set up and `!` if Zabbix cannot be reached.
+- The popup lists the problems like the problem view of Zabbix, with time, host, operational data, duration and acknowledgement status. Tiles per severity filter the list, and a search finds hosts and problems.
+- Links open the event, the problems of a host or the problem view in Zabbix.
+- Problems hidden by dependencies and problems of disabled hosts and triggers are left out as in Zabbix; suppressed problems and symptoms only on request.
+- Settings for the Zabbix address and API token, severities, acknowledgement status, host groups to show or hide (nested groups included), check interval and the number on the icon.
+- Desktop notifications for new problems from a chosen severity.
+- Severity names and colours come from your Zabbix. Light and dark mode use the colours of the Zabbix themes and follow the browser or your choice.
+- English and German, following the browser or your choice.
+
+### Deutsch
+
+#### Neu
+- Das Symbol in der Symbolleiste zeigt die Zahl der aktuellen Probleme deines Zabbix 8.0 in der Farbe des schwersten, `?`, solange Problemon nicht eingerichtet ist, und `!`, wenn Zabbix nicht erreichbar ist.
+- Das Popup listet die Probleme wie die Problemansicht von Zabbix auf, mit Zeit, Host, Betriebsdaten, Dauer und Bestätigungsstatus. Kacheln je Schweregrad filtern die Liste, eine Suche findet Hosts und Probleme.
+- Links öffnen das Ereignis, die Probleme eines Hosts oder die Problemansicht in Zabbix.
+- Durch Abhängigkeiten verdeckte Probleme und Probleme deaktivierter Hosts und Trigger fehlen wie in Zabbix; unterdrückte Probleme und Symptome nur auf Wunsch.
+- Einstellungen für Zabbix-Adresse und API-Token, Schweregrade, Bestätigungsstatus, ein- oder auszublendende Hostgruppen (auch verschachtelte), Prüfabstand und die Zahl am Symbol.
+- Desktop-Benachrichtigungen für neue Probleme ab einem gewählten Schweregrad.
+- Namen und Farben der Schweregrade kommen aus deinem Zabbix. Heller und dunkler Modus nutzen die Farben der Zabbix-Designs und folgen dem Browser oder deiner Wahl.
+- Englisch und Deutsch, passend zum Browser oder nach deiner Wahl.

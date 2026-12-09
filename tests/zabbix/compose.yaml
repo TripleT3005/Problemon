@@ -59,7 +59,7 @@ services:
 
   e2e:
     profiles: ["e2e"]
-    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    image: node:lts-bookworm
     container_name: problemon-test-e2e
     <<: *labels
     working_dir: /work
@@ -68,9 +68,12 @@ services:
     volumes:
       - ../..:/work
       - e2e-node-modules:/work/node_modules
+      - e2e-browsers:/ms-playwright
     environment:
       ZABBIX_URL: http://web:8080
-    command: ["bash", "-c", "npm ci --no-audit --no-fund && npm run build && npm run test:e2e"]
+      # Chromium comes from the Playwright version in package-lock.json, so Dependabot updates stay in step.
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npm run build && npm run test:e2e"]
     depends_on:
       web:
         condition: service_healthy
@@ -78,3 +81,4 @@ services:
 volumes:
   database:
   e2e-node-modules:
+  e2e-browsers:

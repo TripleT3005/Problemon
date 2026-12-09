@@ -28,13 +28,15 @@ Problemon is a browser extension for Chrome and Edge that shows the current prob
 
 ### Installation
 
-Problemon will be offered free of charge in the Chrome Web Store and in Edge Add-ons. Until then you can load it from the source code:
+Problemon will be offered free of charge in the Chrome Web Store and in Edge Add-ons. Until then you can load it as an unpacked extension:
 
-1. Build it as described under [Building](#building).
+1. Download `problemon-<version>.zip` from [Releases](../../releases) and extract it to a folder that stays in place, because the browser loads the extension from there.
 2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge) and switch on developer mode.
-3. Click "Load unpacked" and choose the `extension` folder.
+3. Click "Load unpacked" and choose the extracted folder.
 
-Problemon needs Chrome or Edge 123 or newer.
+Instead of the ZIP you can also build Problemon as described under [Building](#building) and choose the `extension` folder. Problemon needs Chrome or Edge 123 or newer.
+
+Versions 0.x are published as pre-releases. Each ZIP has a `.sha256` file to verify the download, and the release notes link a VirusTotal scan. Changes are listed in the [changelog](CHANGELOG.md).
 
 ### Usage
 
@@ -133,13 +135,15 @@ Problemon ist eine Browser-Erweiterung für Chrome und Edge, die die aktuellen P
 
 ### Installation
 
-Problemon wird kostenlos im Chrome Web Store und bei Edge-Add-ons angeboten. Bis dahin kannst du es aus dem Quellcode laden:
+Problemon wird kostenlos im Chrome Web Store und bei Edge-Add-ons angeboten. Bis dahin kannst du es als entpackte Erweiterung laden:
 
-1. Baue es wie unter [Bauen](#bauen) beschrieben.
+1. Lade `problemon-<Version>.zip` unter [Releases](../../releases) herunter und entpacke es in einen Ordner, der bestehen bleibt, denn der Browser lädt die Erweiterung von dort.
 2. Öffne `chrome://extensions` (Chrome) oder `edge://extensions` (Edge) und schalte den Entwicklermodus ein.
-3. Klicke auf „Entpackte Erweiterung laden“ und wähle den Ordner `extension`.
+3. Klicke auf „Entpackte Erweiterung laden“ und wähle den entpackten Ordner.
 
-Problemon braucht Chrome oder Edge 123 oder neuer.
+Statt der ZIP kannst du Problemon auch wie unter [Bauen](#bauen) beschrieben selbst bauen und den Ordner `extension` wählen. Problemon braucht Chrome oder Edge 123 oder neuer.
+
+Versionen 0.x erscheinen als Vorabversionen. Zu jeder ZIP gibt es eine `.sha256`-Datei zum Prüfen des Downloads, und die Release-Notizen verlinken einen VirusTotal-Scan. Die Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ### Bedienung
 

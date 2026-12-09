@@ -9,9 +9,22 @@ function messages(locale: string): Record<string, unknown> {
   return JSON.parse(readFileSync(new URL(`_locales/${locale}/messages.json`, extension), "utf8")) as Record<string, unknown>;
 }
 
+const changelog = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8");
+
 describe("manifest", () => {
   test("has a release version", () => {
     assert.ok(/^\d+\.\d+\.\d+$/.test(String(manifest["version"])), String(manifest["version"]));
+  });
+
+  test("the newest changelog section belongs to the version and has both languages", () => {
+    const sections = [...changelog.matchAll(/^## \[(?<version>[^\]]+)\](?: - (?<date>\S+))?$/gm)];
+    const newest = sections.find((section) => section.groups?.["version"] !== "Unreleased");
+    assert.equal(newest?.groups?.["version"], manifest["version"]);
+    assert.match(newest?.groups?.["date"] ?? "", /^\d{4}-\d{2}-\d{2}$/);
+    const next = sections[sections.indexOf(newest as RegExpExecArray) + 1];
+    const body = changelog.slice(newest?.index, next?.index);
+    assert.match(body, /^### English$/m);
+    assert.match(body, /^### Deutsch$/m);
   });
 
   test("names files that exist", () => {
