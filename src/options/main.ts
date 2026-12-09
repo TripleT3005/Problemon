@@ -43,6 +43,7 @@ const groupStatus = element<HTMLElement>("group-status");
 const groupRows = element<HTMLTableSectionElement>("groups");
 const refreshSelect = element<HTMLSelectElement>("refresh-seconds");
 const badgeCountSelect = element<HTMLSelectElement>("badge-count");
+const badgeSeveritySelect = element<HTMLSelectElement>("badge-severity");
 const notificationsInput = element<HTMLInputElement>("notifications");
 const notificationSeveritySelect = element<HTMLSelectElement>("notification-severity");
 const themeSelect = element<HTMLSelectElement>("theme");
@@ -100,6 +101,10 @@ function renderControls(): void {
     refreshSelect,
     refreshChoices.map((seconds) => [String(seconds), durationText(seconds)]),
   );
+  fillSelect(badgeSeveritySelect, [
+    ["0", t("options.badgeSeverity.all")],
+    ...severityLevels.filter((level) => level > 0).map((level) => [String(level), severityName(severityStyles, level)] as [string, string]),
+  ]);
   fillSelect(
     notificationSeveritySelect,
     [...severityLevels].map((level) => [String(level), severityName(severityStyles, level)]),
@@ -113,6 +118,7 @@ function renderControls(): void {
   showSymptomsInput.checked = settings.showSymptoms;
   refreshSelect.value = String(settings.refreshSeconds);
   badgeCountSelect.value = settings.badgeCount;
+  badgeSeveritySelect.value = String(settings.badgeSeverity);
   notificationsInput.checked = settings.notifications;
   notificationSeveritySelect.value = String(settings.notificationSeverity);
   notificationSeveritySelect.disabled = !settings.notifications;
@@ -175,6 +181,7 @@ function bindEvents(): void {
   showSymptomsInput.addEventListener("change", () => void saveSettings({ showSymptoms: showSymptomsInput.checked }));
   refreshSelect.addEventListener("change", () => void saveSettings({ refreshSeconds: Number(refreshSelect.value) }));
   badgeCountSelect.addEventListener("change", () => void saveSettings({ badgeCount: badgeCountSelect.value as BadgeCount }));
+  badgeSeveritySelect.addEventListener("change", () => void saveSettings({ badgeSeverity: toSeverityLevel(badgeSeveritySelect.value, 0) }));
   notificationsInput.addEventListener("change", () => void saveSettings({ notifications: notificationsInput.checked }));
   notificationSeveritySelect.addEventListener(
     "change",

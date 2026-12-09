@@ -8,6 +8,9 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 
 ### English
 
+#### Added
+- The number on the icon can count only problems from a chosen severity.
+
 #### Changed
 - The acknowledgement status shows only unacknowledged problems by default; "All" moved to the end of the list.
 
@@ -16,6 +19,9 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 - Edge no longer shows its own reveal button in the API token field next to the Show button.
 
 ### Deutsch
+
+#### Neu
+- Die Zahl am Symbol kann nur Probleme ab einem gewählten Schweregrad zählen.
 
 #### Geändert
 - Der Bestätigungsstatus zeigt standardmäßig nur unbestätigte Probleme; „Alle“ steht jetzt am Ende der Liste.

@@ -107,6 +107,8 @@ options.refresh = Check every
 options.badgeCount = Number on the icon
 options.badgeCount.all = All problems
 options.badgeCount.unacknowledged = Unacknowledged problems
+options.badgeSeverity = Count from severity
+options.badgeSeverity.all = All
 options.notifications = Desktop notification for new problems
 options.notificationSeverity = Notify from severity
 

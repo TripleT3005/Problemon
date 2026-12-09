@@ -117,7 +117,7 @@ async function updateBadge(settings: Settings, state: PollState): Promise<void> 
     await setBadge(text, errorBadgeColor, errorBadgeTextColor, `${t("app.name")}: ${errorText(state.error)}`);
     return;
   }
-  const counted = badgeProblems(state.problems, settings.badgeCount);
+  const counted = badgeProblems(state.problems, settings.badgeCount, settings.badgeSeverity);
   const summary = summarize(counted);
   if (summary.highestSeverity === null) {
     await setBadge("", okBadgeColor, errorBadgeTextColor, `${t("app.name")}: ${t("badge.none")}`);

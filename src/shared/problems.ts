@@ -36,8 +36,8 @@ export function summarize(problems: readonly Problem[]): ProblemSummary {
   };
 }
 
-export function badgeProblems(problems: readonly Problem[], badgeCount: BadgeCount): Problem[] {
-  return badgeCount === "unacknowledged" ? problems.filter((problem) => !problem.acknowledged) : [...problems];
+export function badgeProblems(problems: readonly Problem[], badgeCount: BadgeCount, minimumSeverity: SeverityLevel): Problem[] {
+  return problems.filter((problem) => problem.severity >= minimumSeverity && (badgeCount === "all" || !problem.acknowledged));
 }
 
 export function badgeText(count: number): string {
