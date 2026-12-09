@@ -57,7 +57,7 @@ services:
       timeout: 5s
       retries: 30
 
-  e2e:
+  e2e: &browser
     profiles: ["e2e"]
     image: node:lts-bookworm
     container_name: problemon-test-e2e
@@ -77,6 +77,13 @@ services:
     depends_on:
       web:
         condition: service_healthy
+
+  # Takes the pictures for the extension stores in store/images with the same browser as the end-to-end tests.
+  store:
+    <<: *browser
+    profiles: ["store"]
+    container_name: problemon-test-store
+    command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npm run build && node store/screenshots.mjs"]
 
 volumes:
   database:
