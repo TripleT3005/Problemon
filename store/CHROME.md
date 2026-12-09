@@ -106,6 +106,7 @@ Zabbix is self-hosted, so the address of the user's server is only known when th
 
 **Datennutzung (Data usage) – ankreuzen:**
 - Authentication information: das API-Token für den Zabbix-Server, lokal gespeichert und nur an diesen Server gesendet
+- Personal communications: nur die optionale Nachricht, die man beim Bestätigen eines Problems schreibt; sie geht nur an den eigenen Zabbix-Server
 - Website content: Namen von Problemen, Hosts und Hostgruppen aus dem eigenen Zabbix, im Sitzungsspeicher des Browsers für das Popup
 
 Nichts davon verlässt den Browser außer zum eigenen Zabbix-Server. Die drei Bestätigungen am Ende ankreuzen (kein Verkauf an Dritte, keine Nutzung für andere Zwecke, keine Bonitätsprüfung).

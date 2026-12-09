@@ -74,7 +74,7 @@ Source code: the uploaded source archive is the GitHub release of this version. 
 
 Acknowledging: a click on "No" in the Ack column of the popup opens a dialog; "Acknowledge" sends event.acknowledge with the optional message to the same server.
 
-The extension only sends requests to the Zabbix address entered by the user. data_collection_permissions declares authenticationInfo because the API token is sent to this server; nothing is sent to the developer or to third parties.
+The extension only sends requests to the Zabbix address entered by the user. data_collection_permissions declares authenticationInfo because the API token is sent to this server, and personalCommunications for the optional message the user writes when acknowledging a problem, which goes to the same server; nothing is sent to the developer or to third parties.
 ```
 
 ## 5. Bilder (nach dem Einreichen unter „Produktseite bearbeiten“ → Medien)

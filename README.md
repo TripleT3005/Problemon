@@ -91,7 +91,7 @@ The address, the token and the settings are stored in the local storage of the e
 
 Permissions: `storage` for the settings and the last result, `alarms` for the regular check, `notifications` for the desktop notifications, requested only when you switch them on, and access to the address of your Zabbix server, which the browser asks for when you connect.
 
-When you install Problemon, Firefox shows that it transmits authentication information: this is the API token, which only goes to the Zabbix server you enter.
+When you install Problemon, Firefox shows that it transmits authentication information and personal communications: these are the API token and the optional message you write when you acknowledge a problem, and both only go to the Zabbix server you enter.
 
 <!-- web:skip -->
 
@@ -233,7 +233,7 @@ Adresse, Token und Einstellungen liegen im lokalen Speicher der Erweiterung in d
 
 Berechtigungen: `storage` für die Einstellungen und das letzte Ergebnis, `alarms` für die regelmäßige Prüfung, `notifications` für die Desktop-Benachrichtigungen, erst angefragt, wenn du sie einschaltest, und Zugriff auf die Adresse deines Zabbix-Servers, nach dem der Browser beim Verbinden fragt.
 
-Bei der Installation zeigt Firefox an, dass Problemon Authentifizierungsdaten überträgt: Das ist das API-Token, das nur an den Zabbix-Server geht, den du einträgst.
+Bei der Installation zeigt Firefox an, dass Problemon Authentifizierungsdaten und persönliche Kommunikation überträgt: Das sind das API-Token und die optionale Nachricht, die du beim Bestätigen eines Problems schreibst, und beides geht nur an den Zabbix-Server, den du einträgst.
 
 <!-- web:skip -->
 
