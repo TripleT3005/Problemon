@@ -677,21 +677,17 @@ test("lets a new problem blink for the blink period of Zabbix", async () => {
     const fresh = rows(popup).filter({ hasText: "High memory utilization" });
     await fresh.waitFor();
     assert.equal(await popup.locator("#problems tr.is-new").count(), 1, "only the new problem blinks");
-    const animation = () =>
-      fresh
-        .locator("td")
-        .first()
-        .evaluate((cell) => getComputedStyle(cell).animationName);
-    assert.equal(await animation(), "problem-blink");
+    // The popup renders the list anew when its own check on opening is done, so the cell is looked up and read in one
+    // step; a cell found before and read after the new rendering would no longer be part of the page.
+    const newCellStyle = (property) =>
+      popup.evaluate((name) => {
+        const cell = document.querySelector("#problems tr.is-new td");
+        return cell === null ? null : getComputedStyle(cell)[name];
+      }, property);
+    assert.equal(await newCellStyle("animationName"), "problem-blink");
     await popup.emulateMedia({ reducedMotion: "reduce" });
-    assert.equal(await animation(), "none", "no blinking with reduced motion");
-    assert.equal(
-      await fresh
-        .locator("td")
-        .first()
-        .evaluate((cell) => getComputedStyle(cell).fontWeight),
-      "600",
-    );
+    assert.equal(await newCellStyle("animationName"), "none", "no blinking with reduced motion");
+    assert.equal(await newCellStyle("fontWeight"), "600");
     await screenshot(popup.locator("body"), "popup-new-problem-en");
     await options.uncheck("#blink-new-problems");
     await popup.locator("#problems tr.is-new").waitFor({ state: "detached" });
