@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["src/**", "tests/**", "extension/**", "*.json", "*.jsonc"]
+    "includes": ["src/**", "tests/**", "store/**/*.mjs", "extension/**", "*.json", "*.jsonc"]
   },
   "formatter": {
     "indentStyle": "space",
