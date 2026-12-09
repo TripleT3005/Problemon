@@ -55,8 +55,10 @@ The settings are saved automatically:
 | Host groups | *Show* limits the problems to the marked groups, *Hide* always leaves groups out; nested groups follow their parent group, as in Zabbix |
 | Check every | 30 seconds to 15 minutes |
 | Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
-| Desktop notification | For new problems from the chosen severity; clicking it opens the event in Zabbix |
+| Desktop notification | Off until you switch it on; the browser then asks for permission. For new problems from the chosen severity, a click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
 | Theme and language | Automatic follows the browser |
+
+The operating system can still hold notifications back, for example with Do not disturb or with its notification settings for Chrome or Edge, in companies also through a policy. Problemon cannot detect this; the test notification shows whether they get through. If a policy blocks the permission itself, Problemon works without notifications.
 
 Click the icon to open the popup. A click on a severity tile shows only the problems of this severity, a click on a problem opens the event, a click on a host its problems in Zabbix.
 
@@ -77,7 +79,7 @@ Problemon only connects to the Zabbix server you enter, and only after you have 
 
 The address, the token and the settings are stored in the local storage of the extension in your browser profile and are not synced. The problems are kept in the session storage of the browser until it is closed. There are no other network accesses, no telemetry and no update check; updates come through the browser's extension store.
 
-Permissions: `storage` for the settings and the last result, `alarms` for the regular check, `notifications` for the desktop notifications and access to the address of your Zabbix server, which the browser asks for when you connect.
+Permissions: `storage` for the settings and the last result, `alarms` for the regular check, `notifications` for the desktop notifications, requested only when you switch them on, and access to the address of your Zabbix server, which the browser asks for when you connect.
 
 <!-- web:skip -->
 
@@ -176,8 +178,10 @@ Die Einstellungen werden automatisch gespeichert:
 | Hostgruppen | *Zeigen* beschränkt die Probleme auf die markierten Gruppen, *Ausblenden* lässt Gruppen immer weg; verschachtelte Gruppen folgen wie in Zabbix ihrer übergeordneten Gruppe |
 | Prüfen alle | 30 Sekunden bis 15 Minuten |
 | Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
-| Desktop-Benachrichtigung | Für neue Probleme ab dem gewählten Schweregrad; ein Klick öffnet das Ereignis in Zabbix |
+| Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Für neue Probleme ab dem gewählten Schweregrad, ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
 | Design und Sprache | Automatisch folgt dem Browser |
+
+Das Betriebssystem kann Benachrichtigungen trotzdem zurückhalten, etwa mit „Nicht stören“ oder über seine Benachrichtigungseinstellungen für Chrome oder Edge, in Unternehmen auch per Richtlinie. Das kann Problemon nicht erkennen; die Testbenachrichtigung zeigt, ob sie ankommen. Sperrt eine Richtlinie die Berechtigung selbst, funktioniert Problemon ohne Benachrichtigungen.
 
 Ein Klick auf das Symbol öffnet das Popup. Ein Klick auf eine Schweregrad-Kachel zeigt nur die Probleme dieses Schweregrads, ein Klick auf ein Problem öffnet das Ereignis, ein Klick auf einen Host seine Probleme in Zabbix.
 
@@ -198,7 +202,7 @@ Problemon verbindet sich nur mit dem Zabbix-Server, den du einträgst, und erst,
 
 Adresse, Token und Einstellungen liegen im lokalen Speicher der Erweiterung in deinem Browserprofil und werden nicht synchronisiert. Die Probleme bleiben im Sitzungsspeicher des Browsers, bis er geschlossen wird. Weitere Netzwerkzugriffe, Telemetrie oder eine Update-Prüfung gibt es nicht; Updates kommen über den Erweiterungs-Store des Browsers.
 
-Berechtigungen: `storage` für die Einstellungen und das letzte Ergebnis, `alarms` für die regelmäßige Prüfung, `notifications` für die Desktop-Benachrichtigungen und Zugriff auf die Adresse deines Zabbix-Servers, nach dem der Browser beim Verbinden fragt.
+Berechtigungen: `storage` für die Einstellungen und das letzte Ergebnis, `alarms` für die regelmäßige Prüfung, `notifications` für die Desktop-Benachrichtigungen, erst angefragt, wenn du sie einschaltest, und Zugriff auf die Adresse deines Zabbix-Servers, nach dem der Browser beim Verbinden fragt.
 
 <!-- web:skip -->
 

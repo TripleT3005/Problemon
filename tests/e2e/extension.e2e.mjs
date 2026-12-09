@@ -30,7 +30,7 @@ let extensionId;
 let options;
 
 /**
- * A copy of the extension that already holds the permission for the test Zabbix,
+ * A copy of the extension that already holds the permissions for the test Zabbix and for notifications,
  * because the permission prompt of Chromium is browser UI that Playwright cannot answer.
  */
 function prepareExtension() {
@@ -40,6 +40,7 @@ function prepareExtension() {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const url = new URL(zabbixUrl);
   manifest.host_permissions = [`${url.protocol}//${url.hostname}/*`];
+  manifest.permissions = [...manifest.permissions, "notifications"];
   writeFileSync(manifestPath, JSON.stringify(manifest));
   return folder;
 }
@@ -328,6 +329,34 @@ test("links to the event and the host in Zabbix", async () => {
   await screenshot(zabbix, "zabbix-host-problems");
   await zabbix.close();
   await popup.close();
+});
+
+test("explains a declined notification permission", async () => {
+  // Stands in for a click on "Deny" or a policy that blocks the permission.
+  await options.evaluate(() => {
+    Object.defineProperty(chrome.permissions, "request", { value: async () => false });
+  });
+  try {
+    await options.click("#notifications");
+    await options.locator("#notification-status").getByText("did not allow notifications").waitFor();
+    assert.equal(await options.isChecked("#notifications"), false);
+    assert.equal(await options.isDisabled("#test-notification"), true);
+  } finally {
+    await options.reload();
+    await options.locator("#notifications").waitFor();
+  }
+});
+
+test("sends notifications only after they are switched on", async () => {
+  assert.equal(await options.isChecked("#notifications"), false);
+  assert.equal(await options.isDisabled("#test-notification"), true);
+  await options.check("#notifications");
+  await options.waitForFunction(() => !document.querySelector("#test-notification").disabled);
+  assert.equal(await options.isDisabled("#notification-severity"), false);
+  await options.click("#test-notification");
+  await options.locator("#notification-status").getByText("Test notification sent").waitFor();
+  assert.ok("test" in (await options.evaluate(() => chrome.notifications.getAll())));
+  await screenshot(options.locator(".card", { has: options.locator("#notifications") }), "options-notifications-en");
 });
 
 test("notifies about a new problem", async () => {

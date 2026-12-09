@@ -8,6 +8,7 @@ import {
   isConfigured,
   isValidServerUrl,
   normalizeServerUrl,
+  notificationPermission,
   originPattern,
   refreshChoices,
   type Settings,
@@ -25,6 +26,7 @@ type StatusKind = "" | "busy" | "ok" | "error";
 
 // Constants
 const supportedMajorVersion = 8;
+const testNotificationId = "test";
 
 // Elements
 const connectionForm = element<HTMLFormElement>("connection-form");
@@ -46,6 +48,8 @@ const badgeCountSelect = element<HTMLSelectElement>("badge-count");
 const badgeSeveritySelect = element<HTMLSelectElement>("badge-severity");
 const notificationsInput = element<HTMLInputElement>("notifications");
 const notificationSeveritySelect = element<HTMLSelectElement>("notification-severity");
+const testNotificationButton = element<HTMLButtonElement>("test-notification");
+const notificationStatus = element<HTMLOutputElement>("notification-status");
 const themeSelect = element<HTMLSelectElement>("theme");
 const languageSelect = element<HTMLSelectElement>("language");
 const versionText = element<HTMLElement>("version");
@@ -57,11 +61,13 @@ let severityStyles: readonly SeverityStyle[] = defaultSeverityStyles;
 let hostGroups: readonly HostGroup[] | null = null;
 let groupError = "";
 let appliedLanguage: string | null = null;
+let notificationsGranted = false;
 
 // Start
 async function start(): Promise<void> {
   settings = await loadSettings();
   severityStyles = (await loadState())?.severityStyles ?? defaultSeverityStyles;
+  notificationsGranted = await chrome.permissions.contains(notificationPermission);
   serverUrlInput.value = settings.serverUrl;
   apiTokenInput.value = settings.apiToken;
   await applyAppearance();
@@ -83,7 +89,8 @@ async function applyAppearance(): Promise<void> {
   if (appliedLanguage !== settings.language) {
     if (appliedLanguage !== null) {
       // The status was written in the previous language and only reports on the last click.
-      clearStatus();
+      clearStatus(connectionStatus);
+      clearStatus(notificationStatus);
     }
     applyLanguage(await loadTexts(settings.language));
     appliedLanguage = settings.language;
@@ -119,9 +126,11 @@ function renderControls(): void {
   refreshSelect.value = String(settings.refreshSeconds);
   badgeCountSelect.value = settings.badgeCount;
   badgeSeveritySelect.value = String(settings.badgeSeverity);
-  notificationsInput.checked = settings.notifications;
+  const notificationsOn = settings.notifications && notificationsGranted;
+  notificationsInput.checked = notificationsOn;
   notificationSeveritySelect.value = String(settings.notificationSeverity);
-  notificationSeveritySelect.disabled = !settings.notifications;
+  notificationSeveritySelect.disabled = !notificationsOn;
+  testNotificationButton.disabled = !notificationsOn;
   themeSelect.value = settings.theme;
   languageSelect.value = settings.language;
   renderGroups();
@@ -182,7 +191,17 @@ function bindEvents(): void {
   refreshSelect.addEventListener("change", () => void saveSettings({ refreshSeconds: Number(refreshSelect.value) }));
   badgeCountSelect.addEventListener("change", () => void saveSettings({ badgeCount: badgeCountSelect.value as BadgeCount }));
   badgeSeveritySelect.addEventListener("change", () => void saveSettings({ badgeSeverity: toSeverityLevel(badgeSeveritySelect.value, 0) }));
-  notificationsInput.addEventListener("change", () => void saveSettings({ notifications: notificationsInput.checked }));
+  notificationsInput.addEventListener("change", () => {
+    if (notificationsInput.checked) {
+      // The browser only asks for a permission during a click, so the request has to start before anything is awaited.
+      void enableNotifications(chrome.permissions.request(notificationPermission));
+    } else {
+      void disableNotifications();
+    }
+  });
+  testNotificationButton.addEventListener("click", () => void sendTestNotification());
+  chrome.permissions.onAdded.addListener(() => void updateNotificationPermission());
+  chrome.permissions.onRemoved.addListener(() => void updateNotificationPermission());
   notificationSeveritySelect.addEventListener(
     "change",
     () => void saveSettings({ notificationSeverity: toSeverityLevel(notificationSeveritySelect.value, 3) }),
@@ -255,14 +274,60 @@ function zabbixErrorText(error: unknown): string {
   return error instanceof ZabbixError ? errorText({ kind: error.kind, detail: error.detail }) : String(error);
 }
 
-function showStatus(kind: StatusKind, text: string): void {
-  connectionStatus.dataset["kind"] = kind;
-  connectionStatus.textContent = text;
+function showStatus(kind: StatusKind, text: string, output = connectionStatus): void {
+  output.dataset["kind"] = kind;
+  output.textContent = text;
 }
 
-function clearStatus(): void {
-  delete connectionStatus.dataset["kind"];
-  connectionStatus.textContent = "";
+function clearStatus(output: HTMLOutputElement): void {
+  delete output.dataset["kind"];
+  output.textContent = "";
+}
+
+// Notifications
+async function enableNotifications(request: Promise<boolean>): Promise<void> {
+  clearStatus(notificationStatus);
+  try {
+    notificationsGranted = await request;
+  } catch {
+    notificationsGranted = false;
+  }
+  if (!notificationsGranted) {
+    showStatus("error", t("options.notifications.denied"), notificationStatus);
+    renderControls();
+    return;
+  }
+  settings = await saveSettings({ notifications: true });
+  renderControls();
+}
+
+async function disableNotifications(): Promise<void> {
+  clearStatus(notificationStatus);
+  settings = await saveSettings({ notifications: false });
+  try {
+    await chrome.permissions.remove(notificationPermission);
+  } catch {
+    // A permission that the manifest requires cannot be removed; the setting alone turns the notifications off.
+  }
+  await updateNotificationPermission();
+}
+
+async function updateNotificationPermission(): Promise<void> {
+  notificationsGranted = await chrome.permissions.contains(notificationPermission);
+  renderControls();
+}
+
+async function sendTestNotification(): Promise<void> {
+  if (chrome.notifications === undefined) {
+    return;
+  }
+  await chrome.notifications.create(testNotificationId, {
+    type: "basic",
+    iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
+    title: t("app.name"),
+    message: t("notification.test"),
+  });
+  showStatus("", t("options.notifications.testSent"), notificationStatus);
 }
 
 // Host groups

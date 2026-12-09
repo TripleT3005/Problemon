@@ -87,6 +87,10 @@ input::-ms-reveal {
   margin: 6px 0;
 }
 
+.check-hint {
+  margin: 0 0 12px 26px;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
