@@ -90,6 +90,10 @@ function waitForState(description, predicate) {
   );
 }
 
+function storedSettings() {
+  return options.evaluate(async () => (await chrome.storage.local.get("settings")).settings);
+}
+
 function badge() {
   return options.evaluate(async () => ({ text: await chrome.action.getBadgeText({}), color: await chrome.action.getBadgeBackgroundColor({}) }));
 }
@@ -169,6 +173,43 @@ test("keeps clicks beside a setting on the card", async () => {
   const row = await checkRow.boundingBox();
   await options.mouse.click(card.x + card.width - 40, row.y + row.height / 2);
   assert.equal(await options.isChecked("#notifications"), checked);
+});
+
+test("keeps quick changes in a row and the focus", async () => {
+  // Two changes in the same task, faster than any storage event, so that neither may start from the old settings.
+  await options.evaluate(() => {
+    for (const input of [...document.querySelectorAll(".severity-choice input")].slice(0, 2)) {
+      input.click();
+    }
+  });
+  await waitFor("both severities off", async () => (await storedSettings()).severities.join() === "2,3,4,5", stateTimeoutSeconds);
+
+  const warning = options.locator(".severity-choice input").nth(2);
+  await warning.focus();
+  await options.keyboard.press("Space");
+  await waitFor("warning off", async () => (await storedSettings()).severities.join() === "3,4,5", stateTimeoutSeconds);
+  assert.ok(await warning.evaluate((input) => input === document.activeElement), "the severity keeps the focus");
+
+  const office = options.getByRole("combobox", { name: "Office", exact: true });
+  await office.focus();
+  await office.selectOption("exclude");
+  await waitFor("the hidden group", async () => (await storedSettings()).excludeGroupIds.length === 1, stateTimeoutSeconds);
+  assert.ok(await office.evaluate((select) => select === document.activeElement), "the group keeps the focus");
+  assert.equal(await options.locator('tr[data-choice="exclude"]').count(), 1);
+
+  // Taken before the changes: the check they start can finish before the last of them is stored.
+  const restoredAt = Date.now();
+  await options.click("#reset-groups");
+  await options.evaluate(() => {
+    for (const input of [...document.querySelectorAll(".severity-choice input")].slice(0, 3)) {
+      input.click();
+    }
+  });
+  await waitFor("all severities", async () => (await storedSettings()).severities.length === 6, stateTimeoutSeconds);
+  await waitForState(
+    "the problems of all severities",
+    (next) => next.updatedAt > restoredAt && next.problems.length === visibleProblems - acknowledgedProblems,
+  );
 });
 
 test("shows the unacknowledged problems by default", async () => {

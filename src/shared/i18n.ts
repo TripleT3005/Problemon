@@ -24,7 +24,11 @@ let texts: ReadonlyMap<string, string> = new Map();
 // Texts
 export function t(key: string, values: TextValues = {}): string {
   const text = texts.get(key) ?? key;
-  return Object.entries(values).reduce((result, [name, value]) => result.replaceAll(`{${name}}`, String(value)), text);
+  // One pass, so that a value with braces, such as a message from Zabbix, is not read as another placeholder.
+  return text.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
+    const value = values[name];
+    return value === undefined ? placeholder : String(value);
+  });
 }
 
 export function setTexts(entries: Iterable<readonly [string, string]>): void {
@@ -33,7 +37,7 @@ export function setTexts(entries: Iterable<readonly [string, string]>): void {
 
 export function parseLanguageFile(content: string): Map<string, string> {
   const entries = new Map<string, string>();
-  for (const line of content.replace(/^﻿/, "").split(/\r?\n/)) {
+  for (const line of content.replace(/^\uFEFF/, "").split(/\r?\n/)) {
     const trimmed = line.trim();
     const separator = trimmed.indexOf("=");
     if (trimmed === "" || trimmed.startsWith("#") || separator < 0) {

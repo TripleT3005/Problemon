@@ -3,7 +3,7 @@ import type { AcknowledgementFilter } from "./settings.ts";
 import { parseSeveritySettings, type SeverityLevel, type SeverityStyle, toSeverityLevel } from "./severity.ts";
 
 // Types
-export type ZabbixErrorKind = "network" | "timeout" | "http" | "response" | "api";
+export type ZabbixErrorKind = "network" | "timeout" | "redirect" | "http" | "response" | "api";
 
 export class ZabbixError extends Error {
   readonly kind: ZabbixErrorKind;
@@ -92,11 +92,16 @@ export async function callApi(
       // The session cookie of a Zabbix tab must not decide which user the extension acts as.
       credentials: "omit",
       cache: "no-store",
+      // A redirect, for example from http to https, would lose the token and the request; the address has to be the one Zabbix answers on.
+      redirect: "manual",
       signal: AbortSignal.timeout(options.timeoutMs ?? defaultTimeoutMs),
     });
   } catch (error) {
     const isTimeout = error instanceof Error && error.name === "TimeoutError";
     throw new ZabbixError(isTimeout ? "timeout" : "network", error instanceof Error ? error.message : String(error));
+  }
+  if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+    throw new ZabbixError("redirect");
   }
   if (!response.ok) {
     throw new ZabbixError("http", `${response.status} ${response.statusText}`.trim());
@@ -191,7 +196,7 @@ export async function getProblems(connection: Connection, query: ProblemQuery, o
       }
     }
     const lastEventid = stringField(page.at(-1) ?? {}, "eventid");
-    if (problems.length >= query.limit || page.length < query.limit || lastEventid === "") {
+    if (problems.length >= query.limit || page.length < query.limit || !/^\d+$/.test(lastEventid)) {
       break;
     }
     eventidTill = String(BigInt(lastEventid) - 1n);

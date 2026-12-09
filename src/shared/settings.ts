@@ -120,6 +120,11 @@ export function isConfigured(settings: Settings): boolean {
   return isValidServerUrl(settings.serverUrl) && settings.apiToken !== "";
 }
 
+/** Settings that only change how the last result is shown need no new request to Zabbix. */
+export function needsNewCheck(previous: Settings, next: Settings): boolean {
+  return problemFilterKey(previous) !== problemFilterKey(next) || previous.refreshSeconds !== next.refreshSeconds;
+}
+
 /** Changes to these settings change which problems are shown, so they start a new baseline for notifications. */
 export function problemFilterKey(settings: Settings): string {
   return JSON.stringify([

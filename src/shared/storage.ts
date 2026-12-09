@@ -11,6 +11,9 @@ export interface StateError {
   readonly detail: string;
 }
 
+/** The changed settings, or a function that derives them from the stored settings. */
+export type SettingsChanges = Partial<Settings> | ((current: Settings) => Partial<Settings>);
+
 export interface PollState {
   readonly updatedAt: number;
   readonly problems: readonly Problem[];
@@ -23,28 +26,37 @@ const settingsKey = "settings";
 const stateKey = "state";
 const stateVersion = 1;
 
+// State
+let pendingSave: Promise<unknown> = Promise.resolve();
+
 // Settings
 export async function loadSettings(): Promise<Settings> {
   const stored = await chrome.storage.local.get(settingsKey);
   return normalizeSettings(stored[settingsKey]);
 }
 
-export async function saveSettings(changes: Partial<Settings>): Promise<Settings> {
-  const settings = normalizeSettings({ ...(await loadSettings()), ...changes });
-  await chrome.storage.local.set({ [settingsKey]: settings });
-  return settings;
+/** Saves one change after the other on top of the stored settings, so that quick changes in a row do not undo each other. */
+export function saveSettings(changes: SettingsChanges): Promise<Settings> {
+  const save = pendingSave.then(async () => {
+    const current = await loadSettings();
+    const settings = normalizeSettings({ ...current, ...(typeof changes === "function" ? changes(current) : changes) });
+    await chrome.storage.local.set({ [settingsKey]: settings });
+    return settings;
+  });
+  pendingSave = save.catch(() => undefined);
+  return save;
 }
 
-export function onSettingsChanged(listener: (settings: Settings) => void): void {
+export function onSettingsChanged(listener: (settings: Settings, previous: Settings) => void): void {
   chrome.storage.onChanged.addListener((changes, areaName) => {
     const change = changes[settingsKey];
     if (areaName === "local" && change !== undefined) {
-      listener(normalizeSettings(change.newValue));
+      listener(normalizeSettings(change.newValue), normalizeSettings(change.oldValue));
     }
   });
 }
 
-// State
+// Poll state
 // The state lives in the session storage: it is only a cache of the last check and the next check rebuilds it.
 export async function loadState(): Promise<PollState | null> {
   const stored = await chrome.storage.session.get(stateKey);

@@ -4,6 +4,7 @@ import {
   defaultSettings,
   isConfigured,
   isValidServerUrl,
+  needsNewCheck,
   normalizeServerUrl,
   normalizeSettings,
   originPattern,
@@ -66,6 +67,15 @@ describe("server address", () => {
   test("counts as configured with an address and a token", () => {
     assert.equal(isConfigured(normalizeSettings({ serverUrl: "https://zabbix.example.com" })), false);
     assert.equal(isConfigured(normalizeSettings({ serverUrl: "https://zabbix.example.com", apiToken: "token" })), true);
+  });
+});
+
+describe("needsNewCheck", () => {
+  test("asks Zabbix again only for settings that change the problems or the interval", () => {
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, theme: "dark", language: "de", badgeSeverity: 4, notifications: true }), false);
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, refreshSeconds: 300 }), true);
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, severities: [5] }), true);
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, apiToken: "other" }), true);
   });
 });
 

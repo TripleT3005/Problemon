@@ -78,8 +78,6 @@ async function start(): Promise<void> {
   });
   if (isConfigured(settings) && (await chrome.permissions.contains({ origins: [originPattern(settings.serverUrl)] }))) {
     void loadServerData();
-  } else {
-    renderGroups();
   }
 }
 
@@ -98,11 +96,13 @@ async function applyAppearance(): Promise<void> {
     const manifest = chrome.runtime.getManifest();
     versionText.textContent = t("options.version", { version: manifest.version });
     projectLink.replaceChildren(externalLink(manifest.homepage_url ?? "", t("options.project")));
+    buildControls();
   }
-  renderControls();
+  showSettings();
 }
 
-function renderControls(): void {
+/** Creates the choices; only a new language, new severity names or new host groups need this, so that a change keeps the focus. */
+function buildControls(): void {
   renderSeverityChoices();
   fillSelect(
     refreshSelect,
@@ -120,6 +120,13 @@ function renderControls(): void {
     ["", t("options.language.automatic", { language: languageName(automaticLanguage()) })],
     ...languages.map((language) => [language.code, language.name] as [string, string]),
   ]);
+  renderGroups();
+}
+
+function showSettings(): void {
+  for (const input of severityChoices.querySelectorAll<HTMLInputElement>("input[data-level]")) {
+    input.checked = settings.severities.includes(toSeverityLevel(input.dataset["level"], 0));
+  }
   acknowledgementSelect.value = settings.acknowledgement;
   showSuppressedInput.checked = settings.showSuppressed;
   showSymptomsInput.checked = settings.showSymptoms;
@@ -133,7 +140,7 @@ function renderControls(): void {
   testNotificationButton.disabled = !notificationsOn;
   themeSelect.value = settings.theme;
   languageSelect.value = settings.language;
-  renderGroups();
+  showGroupChoices();
 }
 
 function renderSeverityChoices(): void {
@@ -145,10 +152,13 @@ function renderSeverityChoices(): void {
     label.style.setProperty("--severity-text", style.textColor);
     const input = document.createElement("input");
     input.type = "checkbox";
-    input.checked = settings.severities.includes(level);
+    input.dataset["level"] = String(level);
     input.addEventListener("change", () => {
-      const severities = severityLevels.filter((item) => (item === level ? input.checked : settings.severities.includes(item)));
-      void saveSettings({ severities });
+      // Read now: until this change is saved, an earlier one can show the stored state again.
+      const shown = input.checked;
+      void saveSettings((current) => ({
+        severities: severityLevels.filter((item) => (item === level ? shown : current.severities.includes(item))),
+      }));
     });
     const name = document.createElement("span");
     name.textContent = severityName(severityStyles, level);
@@ -267,7 +277,8 @@ async function loadServerData(): Promise<void> {
     hostGroups = null;
     groupError = zabbixErrorText(error);
   }
-  renderControls();
+  buildControls();
+  showSettings();
 }
 
 function zabbixErrorText(error: unknown): string {
@@ -294,11 +305,11 @@ async function enableNotifications(request: Promise<boolean>): Promise<void> {
   }
   if (!notificationsGranted) {
     showStatus("error", t("options.notifications.denied"), notificationStatus);
-    renderControls();
+    showSettings();
     return;
   }
   settings = await saveSettings({ notifications: true });
-  renderControls();
+  showSettings();
 }
 
 async function disableNotifications(): Promise<void> {
@@ -314,7 +325,7 @@ async function disableNotifications(): Promise<void> {
 
 async function updateNotificationPermission(): Promise<void> {
   notificationsGranted = await chrome.permissions.contains(notificationPermission);
-  renderControls();
+  showSettings();
 }
 
 async function sendTestNotification(): Promise<void> {
@@ -331,20 +342,31 @@ async function sendTestNotification(): Promise<void> {
 }
 
 // Host groups
+/** Creates the rows of the groups that match the search; showGroupChoices fills in the stored choices. */
 function renderGroups(): void {
+  if (hostGroups === null) {
+    groupRows.replaceChildren();
+  } else {
+    const search = groupSearchInput.value.trim().toLocaleLowerCase();
+    groupRows.replaceChildren(...hostGroups.filter((group) => search === "" || group.name.toLocaleLowerCase().includes(search)).map(groupRow));
+  }
+  showGroupChoices();
+}
+
+function showGroupChoices(): void {
   const included = new Set(settings.includeGroupIds);
   const excluded = new Set(settings.excludeGroupIds);
   groupStatus.textContent = groupSummary(included.size, excluded.size);
   resetGroupsButton.disabled = included.size === 0 && excluded.size === 0;
-  if (hostGroups === null) {
-    groupRows.replaceChildren();
-    return;
+  for (const row of groupRows.rows) {
+    const groupid = row.dataset["groupid"] ?? "";
+    const choice: GroupChoice = included.has(groupid) ? "include" : excluded.has(groupid) ? "exclude" : "";
+    row.dataset["choice"] = choice;
+    const select = row.querySelector("select");
+    if (select !== null) {
+      select.value = choice;
+    }
   }
-  const search = groupSearchInput.value.trim().toLocaleLowerCase();
-  const rows = hostGroups
-    .filter((group) => search === "" || group.name.toLocaleLowerCase().includes(search))
-    .map((group) => groupRow(group, included.has(group.groupid) ? "include" : excluded.has(group.groupid) ? "exclude" : ""));
-  groupRows.replaceChildren(...rows);
 }
 
 function groupSummary(includedCount: number, excludedCount: number): string {
@@ -357,9 +379,9 @@ function groupSummary(includedCount: number, excludedCount: number): string {
   return t("options.hostGroups.selected", { included: includedCount, excluded: excludedCount });
 }
 
-function groupRow(group: HostGroup, choice: GroupChoice): HTMLTableRowElement {
+function groupRow(group: HostGroup): HTMLTableRowElement {
   const row = document.createElement("tr");
-  row.dataset["choice"] = choice;
+  row.dataset["groupid"] = group.groupid;
   const name = document.createElement("td");
   name.textContent = group.name;
   const choiceCell = document.createElement("td");
@@ -370,22 +392,17 @@ function groupRow(group: HostGroup, choice: GroupChoice): HTMLTableRowElement {
     ["include", t("options.hostGroups.include")],
     ["exclude", t("options.hostGroups.exclude")],
   ]);
-  select.value = choice;
   select.addEventListener("change", () => void saveGroupChoice(group.groupid, select.value as GroupChoice));
   choiceCell.append(select);
   row.append(name, choiceCell);
   return row;
 }
 
-async function saveGroupChoice(groupid: string, choice: GroupChoice): Promise<void> {
-  const includeGroupIds = settings.includeGroupIds.filter((id) => id !== groupid);
-  const excludeGroupIds = settings.excludeGroupIds.filter((id) => id !== groupid);
-  if (choice === "include") {
-    includeGroupIds.push(groupid);
-  } else if (choice === "exclude") {
-    excludeGroupIds.push(groupid);
-  }
-  await saveSettings({ includeGroupIds, excludeGroupIds });
+function saveGroupChoice(groupid: string, choice: GroupChoice): Promise<Settings> {
+  return saveSettings((current) => ({
+    includeGroupIds: [...current.includeGroupIds.filter((id) => id !== groupid), ...(choice === "include" ? [groupid] : [])],
+    excludeGroupIds: [...current.excludeGroupIds.filter((id) => id !== groupid), ...(choice === "exclude" ? [groupid] : [])],
+  }));
 }
 
 void start();

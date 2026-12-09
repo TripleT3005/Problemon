@@ -34,6 +34,7 @@ error.notConfigured = Enter the address of your Zabbix server and an API token i
 error.permission = Problemon may not access {detail} yet. Open the settings and connect again.
 error.network = The Zabbix server cannot be reached. Check the address and, for HTTPS, the certificate. ({detail})
 error.timeout = The Zabbix server did not answer within 15 seconds.
+error.redirect = The server redirects to another address, for example from http to https. Enter the address that the browser shows when Zabbix is open.
 error.http = The server answered with HTTP {detail}. Check the address.
 error.response = The answer does not come from the Zabbix API. Check the address.
 error.api = Zabbix reports: {detail}

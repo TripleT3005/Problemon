@@ -15,8 +15,12 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 #### Changed
 - Desktop notifications stay off until you switch them on; only then does the browser ask for the permission. Problemon can therefore also be installed where a policy blocks notifications. After an update, notifications that were on stay on.
 - The acknowledgement status shows only unacknowledged problems by default; "All" moved to the end of the list.
+- Settings that only change how the problems are shown, such as the number on the icon, theme, language or notifications, take effect at once without asking Zabbix again.
 
 #### Fixed
+- Quick changes in a row in the settings, such as two severities clicked one after the other, are no longer lost.
+- Switching a severity or a host group in the settings keeps the keyboard focus.
+- If the server redirects to another address, for example from http to https, Problemon says so instead of reporting that the server cannot be reached.
 - A click on the card beside a setting no longer opens its list again or switches the desktop notification.
 - Edge no longer shows its own reveal button in the API token field next to the Show button.
 
@@ -29,8 +33,12 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 #### Geändert
 - Desktop-Benachrichtigungen bleiben aus, bis du sie einschaltest; erst dann fragt der Browser nach der Berechtigung. Dadurch lässt sich Problemon auch installieren, wo eine Richtlinie Benachrichtigungen sperrt. Nach einem Update bleiben eingeschaltete Benachrichtigungen an.
 - Der Bestätigungsstatus zeigt standardmäßig nur unbestätigte Probleme; „Alle“ steht jetzt am Ende der Liste.
+- Einstellungen, die nur die Darstellung ändern, etwa Zahl am Symbol, Design, Sprache oder Benachrichtigungen, wirken sofort, ohne Zabbix erneut abzufragen.
 
 #### Behoben
+- Schnelle Änderungen hintereinander in den Einstellungen, etwa zwei direkt nacheinander angeklickte Schweregrade, gehen nicht mehr verloren.
+- Beim Umschalten eines Schweregrads oder einer Hostgruppe in den Einstellungen bleibt der Tastaturfokus erhalten.
+- Leitet der Server auf eine andere Adresse um, zum Beispiel von http auf https, meldet Problemon das, statt den Server als nicht erreichbar zu melden.
 - Ein Klick auf die Karte neben einer Einstellung öffnet deren Liste nicht mehr erneut und schaltet die Desktop-Benachrichtigung nicht mehr um.
 - Edge zeigt im Feld für das API-Token nicht mehr zusätzlich zum Knopf „Zeigen“ sein eigenes Auge an.
 
