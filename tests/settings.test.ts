@@ -22,7 +22,7 @@ describe("normalizeSettings", () => {
       apiToken: " secret ",
       refreshSeconds: 300,
       severities: [5, 3, 3, 9, "4"],
-      acknowledgement: "unacknowledged",
+      acknowledgement: "all",
       includeGroupIds: ["2", "2", "abc", 7],
       theme: "dark",
       language: "de",
@@ -31,7 +31,7 @@ describe("normalizeSettings", () => {
     assert.equal(settings.apiToken, "secret");
     assert.equal(settings.refreshSeconds, 300);
     assert.deepEqual(settings.severities, [3, 5]);
-    assert.equal(settings.acknowledgement, "unacknowledged");
+    assert.equal(settings.acknowledgement, "all");
     assert.deepEqual(settings.includeGroupIds, ["2"]);
     assert.equal(settings.theme, "dark");
     assert.equal(settings.language, "de");

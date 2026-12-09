@@ -27,7 +27,7 @@ export interface Settings {
 // Constants
 export const refreshChoices: readonly number[] = [30, 60, 120, 300, 600, 900];
 export const themeChoices: readonly ThemePreference[] = ["auto", "light", "dark"];
-export const acknowledgementChoices: readonly AcknowledgementFilter[] = ["all", "unacknowledged", "acknowledged"];
+export const acknowledgementChoices: readonly AcknowledgementFilter[] = ["unacknowledged", "acknowledged", "all"];
 export const badgeCountChoices: readonly BadgeCount[] = ["all", "unacknowledged"];
 
 export const defaultSettings: Settings = {
@@ -35,7 +35,7 @@ export const defaultSettings: Settings = {
   apiToken: "",
   refreshSeconds: 60,
   severities: severityLevels,
-  acknowledgement: "all",
+  acknowledgement: "unacknowledged",
   showSuppressed: false,
   showSymptoms: false,
   includeGroupIds: [],
