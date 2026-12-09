@@ -28,7 +28,7 @@ Die Tabellen unten werden aus den Köpfen der Dateien in [`extension/lang`](exte
 
 | Code | Language | Name in the language list | Reviewed by |
 |---|---|---|---|
-| `de` | German | Deutsch | – |
-| `en` | English | English | – |
+| `de` | German | Deutsch | [@TripleT3005](https://github.com/TripleT3005) |
+| `en` | English | English | [@TripleT3005](https://github.com/TripleT3005) |
 
 <!-- languages:end -->

@@ -27,16 +27,18 @@ Problemon is a browser extension for Chrome and Edge that shows the current prob
 - Severity names and colours from your Zabbix, light and dark mode in the colours of the Zabbix themes, English and German
 
 ### Installation
+- **Chrome:** Chrome Web Store (coming soon)
+- **Edge:** Edge Add-ons (coming soon)
 
-Problemon will be offered free of charge in the Chrome Web Store and in Edge Add-ons. Until then you can load it as an unpacked extension:
+Requires Chrome or Edge 123 or later.
 
-1. Download `problemon-<version>.zip` from [Releases](../../releases) and extract it to a folder that stays in place, because the browser loads the extension from there.
-2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge) and switch on developer mode.
-3. Click "Load unpacked" and choose the extracted folder.
+Manual install from ZIP:
+1. Download the latest ZIP from [Releases](../../releases) and extract it to a folder that stays in place, because the browser loads the extension from there
+2. Open `chrome://extensions` (Edge: `edge://extensions`)
+3. Enable "Developer mode"
+4. Click "Load unpacked" and select the extracted folder
 
-Instead of the ZIP you can also build Problemon as described under [Building](#building) and choose the `extension` folder. Problemon needs Chrome or Edge 123 or newer.
-
-Versions 0.x are published as pre-releases. Each ZIP has a `.sha256` file to verify the download, and the release notes link a VirusTotal scan. Changes are listed in the [changelog](CHANGELOG.md).
+Versions 0.x are published as pre-releases. Changes are listed in the [changelog](CHANGELOG.md).
 
 ### Usage
 
@@ -75,6 +77,10 @@ Problemon only connects to the Zabbix server you enter, and only after you have 
 
 The address, the token and the settings are stored in the local storage of the extension in your browser profile and are not synced. The problems are kept in the session storage of the browser until it is closed. There are no other network accesses, no telemetry and no update check; updates come through the browser's extension store.
 
+Permissions: `storage` for the settings and the last result, `alarms` for the regular check, `notifications` for the desktop notifications and access to the address of your Zabbix server, which the browser asks for when you connect.
+
+<!-- web:skip -->
+
 ### Building
 
 You need [Node.js](https://nodejs.org) 22 or newer.
@@ -103,11 +109,19 @@ The end-to-end tests load the extension into Chromium with [Playwright](https://
 docker compose -f tests/zabbix/compose.yaml --profile e2e run --rm e2e
 ```
 
-`docker compose -f tests/zabbix/compose.yaml down -v` removes the test environment again.
+`docker compose -f tests/zabbix/compose.yaml down -v` removes the test environment again. The CI runs the same end-to-end tests on every pull request.
+
+#### Releases
+
+A release is created automatically when a new version in [`extension/manifest.json`](extension/manifest.json) reaches `main`. Each version needs a section with English and German notes in [CHANGELOG.md](CHANGELOG.md), which becomes the release notes; the release workflow checks it, also in its dry run in pull requests. The release ZIP contains the `extension` folder with the compiled scripts and the `LICENSE`. It comes with a `.sha256` file, a VirusTotal scan link in the release notes and a build provenance attestation, which `gh attestation verify problemon-<version>.zip --repo TripleT3005/Problemon` checks.
+
+<!-- /web:skip -->
 
 ### License
 
 [MIT](LICENSE)
+
+The extension contains no third-party code; TypeScript (build), Biome (formatting and lint) and Playwright (end-to-end tests) are only used during development, and no package from `node_modules` is shipped.
 
 Zabbix is a registered trademark of Zabbix LLC. Problemon is not affiliated with or endorsed by Zabbix LLC.
 
@@ -134,16 +148,18 @@ Problemon ist eine Browser-Erweiterung für Chrome und Edge, die die aktuellen P
 - Namen und Farben der Schweregrade aus deinem Zabbix, heller und dunkler Modus in den Farben der Zabbix-Designs, Englisch und Deutsch
 
 ### Installation
+- **Chrome:** Chrome Web Store (bald verfügbar)
+- **Edge:** Edge-Add-ons (bald verfügbar)
 
-Problemon wird kostenlos im Chrome Web Store und bei Edge-Add-ons angeboten. Bis dahin kannst du es als entpackte Erweiterung laden:
+Voraussetzung: Chrome oder Edge ab Version 123.
 
-1. Lade `problemon-<Version>.zip` unter [Releases](../../releases) herunter und entpacke es in einen Ordner, der bestehen bleibt, denn der Browser lädt die Erweiterung von dort.
-2. Öffne `chrome://extensions` (Chrome) oder `edge://extensions` (Edge) und schalte den Entwicklermodus ein.
-3. Klicke auf „Entpackte Erweiterung laden“ und wähle den entpackten Ordner.
+Manuelle Installation aus der ZIP-Datei:
+1. Die neueste ZIP-Datei unter [Releases](../../releases) herunterladen und in einen Ordner entpacken, der bestehen bleibt, denn der Browser lädt die Erweiterung von dort
+2. `chrome://extensions` öffnen (Edge: `edge://extensions`)
+3. „Entwicklermodus“ aktivieren
+4. „Entpackte Erweiterung laden“ und den entpackten Ordner auswählen
 
-Statt der ZIP kannst du Problemon auch wie unter [Bauen](#bauen) beschrieben selbst bauen und den Ordner `extension` wählen. Problemon braucht Chrome oder Edge 123 oder neuer.
-
-Versionen 0.x erscheinen als Vorabversionen. Zu jeder ZIP gibt es eine `.sha256`-Datei zum Prüfen des Downloads, und die Release-Notizen verlinken einen VirusTotal-Scan. Die Änderungen stehen im [Changelog](CHANGELOG.md).
+Versionen 0.x erscheinen als Vorabversionen. Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ### Bedienung
 
@@ -182,6 +198,10 @@ Problemon verbindet sich nur mit dem Zabbix-Server, den du einträgst, und erst,
 
 Adresse, Token und Einstellungen liegen im lokalen Speicher der Erweiterung in deinem Browserprofil und werden nicht synchronisiert. Die Probleme bleiben im Sitzungsspeicher des Browsers, bis er geschlossen wird. Weitere Netzwerkzugriffe, Telemetrie oder eine Update-Prüfung gibt es nicht; Updates kommen über den Erweiterungs-Store des Browsers.
 
+Berechtigungen: `storage` für die Einstellungen und das letzte Ergebnis, `alarms` für die regelmäßige Prüfung, `notifications` für die Desktop-Benachrichtigungen und Zugriff auf die Adresse deines Zabbix-Servers, nach dem der Browser beim Verbinden fragt.
+
+<!-- web:skip -->
+
 ### Bauen
 
 Du brauchst [Node.js](https://nodejs.org) 22 oder neuer.
@@ -210,10 +230,18 @@ Die End-to-End-Tests laden die Erweiterung mit [Playwright](https://playwright.d
 docker compose -f tests/zabbix/compose.yaml --profile e2e run --rm e2e
 ```
 
-`docker compose -f tests/zabbix/compose.yaml down -v` entfernt die Testumgebung wieder.
+`docker compose -f tests/zabbix/compose.yaml down -v` entfernt die Testumgebung wieder. Die CI führt dieselben End-to-End-Tests bei jedem Pull Request aus.
+
+#### Releases
+
+Ein Release entsteht automatisch, sobald eine neue Version in [`extension/manifest.json`](extension/manifest.json) auf `main` landet. Jede Version braucht einen Abschnitt mit englischen und deutschen Notizen in [CHANGELOG.md](CHANGELOG.md), der zu den Release-Notizen wird; der Release-Workflow prüft ihn, auch in seinem Probelauf in Pull Requests. Die Release-ZIP enthält den Ordner `extension` mit den übersetzten Skripten und die `LICENSE`. Dazu gibt es eine `.sha256`-Datei, einen VirusTotal-Link in den Release-Notizen und einen Herkunftsnachweis, den `gh attestation verify problemon-<Version>.zip --repo TripleT3005/Problemon` prüft.
+
+<!-- /web:skip -->
 
 ### Lizenz
 
 [MIT](LICENSE)
+
+Die Erweiterung enthält keinen fremden Code; TypeScript (Bauen), Biome (Formatierung und Lint) und Playwright (End-to-End-Tests) dienen nur der Entwicklung, kein Paket aus `node_modules` wird mitgeliefert.
 
 Zabbix ist eine eingetragene Marke der Zabbix LLC. Problemon steht in keiner Verbindung zur Zabbix LLC und wird von ihr nicht unterstützt.
