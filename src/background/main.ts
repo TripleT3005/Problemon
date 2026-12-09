@@ -2,9 +2,9 @@ import { t } from "../shared/i18n.ts";
 import { loadTexts } from "../shared/localization.ts";
 import { isRefreshMessage } from "../shared/messages.ts";
 import { badgeProblems, badgeText, hostNames, newProblems, summarize } from "../shared/problems.ts";
-import { isConfigured, notificationPermission, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
+import { isConfigured, needsNewCheck, notificationPermission, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
-import { loadSettings, loadState, type PollState, type StateError, saveState } from "../shared/storage.ts";
+import { loadSettings, loadState, onSettingsChanged, type PollState, type StateError, saveState } from "../shared/storage.ts";
 import { errorText, severityName } from "../shared/texts.ts";
 import { eventUrl, getProblems, getSeverityStyles, type Problem, problemViewUrl, ZabbixError } from "../shared/zabbix.ts";
 
@@ -134,6 +134,18 @@ async function updateBadge(settings: Settings, state: PollState): Promise<void> 
   await setBadge(badgeText(summary.total), style.color, style.textColor, title);
 }
 
+/** Shows the last result again for settings that only change how it is shown, without asking Zabbix. */
+async function refreshBadge(): Promise<void> {
+  // A running check would show its result with the settings it started with.
+  await runningPoll;
+  const settings = await loadSettings();
+  await loadTexts(settings.language);
+  const state = await loadState();
+  if (state !== null) {
+    await updateBadge(settings, state);
+  }
+}
+
 async function setBadge(text: string, color: string, textColor: string, title: string): Promise<void> {
   await Promise.all([
     chrome.action.setBadgeText({ text }),
@@ -224,10 +236,8 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   }
 });
 
-chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === "local" && "settings" in changes) {
-    void schedule();
-  }
+onSettingsChanged((settings, previous) => {
+  void (needsNewCheck(previous, settings) ? schedule() : refreshBadge());
 });
 
 chrome.permissions.onAdded.addListener(() => {

@@ -96,6 +96,17 @@ describe("callApi", () => {
       kind("network"),
     );
   });
+
+  test("reports a redirect instead of following it", async () => {
+    let redirect: RequestRedirect | undefined;
+    const redirected: FetchFunction = async (_url, init) => {
+      redirect = init.redirect;
+      // What fetch returns for a redirect with redirect: "manual".
+      return { type: "opaqueredirect", ok: false, status: 0, statusText: "" } as Response;
+    };
+    await assert.rejects(callApi(connection, "problem.get", {}, { fetch: redirected }), (error) => error instanceof ZabbixError && error.kind === "redirect");
+    assert.equal(redirect, "manual");
+  });
 });
 
 describe("getSeverityStyles", () => {
@@ -191,6 +202,18 @@ describe("getProblems", () => {
       ["20", "18"],
     );
     assert.equal(server.calls.filter((call) => call.method === "problem.get")[1]?.params["eventid_till"], "18");
+  });
+
+  test("stops reading pages at an event id that is not a number", async () => {
+    const server = fakeServer({
+      "problem.get": () => [rawProblem("20", "200"), rawProblem("abc", "201")],
+      "trigger.get": () => [{ triggerid: "200", hosts: [] }],
+    });
+    const problems = await getProblems(connection, { ...query, limit: 2 }, { fetch: server.fetch });
+    assert.deepEqual(
+      problems.map((problem) => problem.eventid),
+      ["20"],
+    );
   });
 });
 

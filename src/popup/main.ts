@@ -74,6 +74,8 @@ async function refresh(): Promise<void> {
   refreshButton.classList.add("is-loading");
   try {
     await chrome.runtime.sendMessage(refreshMessage);
+  } catch {
+    // Without an answer the popup keeps the last result until the next scheduled check.
   } finally {
     refreshButton.classList.remove("is-loading");
   }

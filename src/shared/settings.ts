@@ -110,6 +110,15 @@ export function isValidServerUrl(url: string): boolean {
   }
 }
 
+/** Whether the token would travel through the network in plain text; a loopback address never leaves the computer. */
+export function sendsTokenInPlainText(url: string): boolean {
+  if (!isValidServerUrl(url)) {
+    return false;
+  }
+  const { protocol, hostname } = new URL(url);
+  return protocol === "http:" && hostname !== "localhost" && hostname !== "[::1]" && !/^127\./.test(hostname);
+}
+
 /** Match pattern for the host permission; patterns cannot name a port, so it covers every port of the host. */
 export function originPattern(url: string): string {
   const parsed = new URL(url);
@@ -118,6 +127,11 @@ export function originPattern(url: string): string {
 
 export function isConfigured(settings: Settings): boolean {
   return isValidServerUrl(settings.serverUrl) && settings.apiToken !== "";
+}
+
+/** Settings that only change how the last result is shown need no new request to Zabbix. */
+export function needsNewCheck(previous: Settings, next: Settings): boolean {
+  return problemFilterKey(previous) !== problemFilterKey(next) || previous.refreshSeconds !== next.refreshSeconds;
 }
 
 /** Changes to these settings change which problems are shown, so they start a new baseline for notifications. */

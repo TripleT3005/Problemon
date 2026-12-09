@@ -15,6 +15,7 @@
   --input-border: light-dark(#acbbc2, #4f4f4f);
   --red: light-dark(#e33734, #e45959);
   --green: light-dark(#429e47, #59db8f);
+  --orange: light-dark(#e07b00, #ffa059);
   --status-red: #d64e4e;
   --status-green: #34af67;
   --hover: color-mix(in srgb, var(--link) 8%, var(--surface));

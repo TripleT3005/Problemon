@@ -4,10 +4,12 @@ import {
   defaultSettings,
   isConfigured,
   isValidServerUrl,
+  needsNewCheck,
   normalizeServerUrl,
   normalizeSettings,
   originPattern,
   problemFilterKey,
+  sendsTokenInPlainText,
 } from "../src/shared/settings.ts";
 
 describe("normalizeSettings", () => {
@@ -66,6 +68,27 @@ describe("server address", () => {
   test("counts as configured with an address and a token", () => {
     assert.equal(isConfigured(normalizeSettings({ serverUrl: "https://zabbix.example.com" })), false);
     assert.equal(isConfigured(normalizeSettings({ serverUrl: "https://zabbix.example.com", apiToken: "token" })), true);
+  });
+});
+
+describe("sendsTokenInPlainText", () => {
+  test("warns about http addresses that leave the computer", () => {
+    assert.equal(sendsTokenInPlainText("http://zabbix.example.com:8080/zabbix"), true);
+    assert.equal(sendsTokenInPlainText("HTTP://192.0.2.10"), true);
+    assert.equal(sendsTokenInPlainText("https://zabbix.example.com"), false);
+    assert.equal(sendsTokenInPlainText("http://localhost:8080"), false);
+    assert.equal(sendsTokenInPlainText("http://127.0.0.1"), false);
+    assert.equal(sendsTokenInPlainText("http://[::1]:8080"), false);
+    assert.equal(sendsTokenInPlainText("zabbix.example.com"), false);
+  });
+});
+
+describe("needsNewCheck", () => {
+  test("asks Zabbix again only for settings that change the problems or the interval", () => {
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, theme: "dark", language: "de", badgeSeverity: 4, notifications: true }), false);
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, refreshSeconds: 300 }), true);
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, severities: [5] }), true);
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, apiToken: "other" }), true);
   });
 });
 

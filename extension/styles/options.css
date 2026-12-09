@@ -87,6 +87,14 @@ input::-ms-reveal {
   margin: 6px 0;
 }
 
+.warning {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--orange);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--orange) 12%, var(--surface));
+}
+
 .check-hint {
   margin: 0 0 12px 26px;
 }
