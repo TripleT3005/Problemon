@@ -195,6 +195,43 @@ test("acknowledges a problem with a message", async () => {
   );
 });
 
+test("opens the popup for a new problem from Firefox 149", async () => {
+  const version = Number((await driver.getCapabilities()).getBrowserVersion().split(".")[0]);
+  const supported = version >= 149;
+  assert.equal(await (await find(driver, "#auto-popup")).isEnabled(), supported);
+  assert.match(await textOf(driver, "#auto-popup-hint"), supported ? /as if you had clicked the icon/ : /Firefox 149 or later/);
+  if (!supported) {
+    return;
+  }
+  await choose(driver, "#auto-popup", "new");
+  const [item] = await callZabbix(zabbixUrl, "item.get", { output: ["itemid"], filter: { key_: "vm.memory.utilization" } }, token);
+  const clock = Math.floor(Date.now() / 1000);
+  await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "96.3", clock }], token);
+  try {
+    await waitFor(
+      "the new problem",
+      async () => {
+        await refresh();
+        return (await readState())?.problems.some((problem) => problem.name === "High memory utilization");
+      },
+      stateTimeoutSeconds,
+    );
+    // The popup takes the request of the background script when it opens.
+    await waitFor("the popup", async () => !(await run(driver, `return "popupRequest" in (await chrome.storage.session.get("popupRequest"));`)), 10);
+  } finally {
+    await choose(driver, "#auto-popup", "off");
+    await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
+  }
+  await waitFor(
+    "the resolved problem",
+    async () => {
+      await refresh();
+      return !(await readState())?.problems.some((problem) => problem.name === "High memory utilization");
+    },
+    stateTimeoutSeconds,
+  );
+});
+
 test("switches to German in the settings", async () => {
   await choose(driver, "#language", "de");
   await waitUntil(driver, "the German settings", async () => (await textOf(driver, 'label[for="language"]')) === "Sprache");

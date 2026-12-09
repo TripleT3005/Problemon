@@ -7,7 +7,7 @@ import { type AcknowledgeResult, acknowledgeMessage, parseAcknowledgeResult, ref
 import { hostNames, matchesSearch, sortProblems, summarize } from "../shared/problems.ts";
 import { defaultSettings, isConfigured, type Settings } from "../shared/settings.ts";
 import { severityLevels, severityStyle } from "../shared/severity.ts";
-import { loadSettings, loadState, onSettingsChanged, onStateChanged, type PollState } from "../shared/storage.ts";
+import { loadSettings, loadState, onSettingsChanged, onStateChanged, type PollState, takePopupRequest } from "../shared/storage.ts";
 import { durationText, errorText, severityName } from "../shared/texts.ts";
 import { applyTheme } from "../shared/theme.ts";
 import { eventUrl, hostProblemsUrl, type Problem, problemViewUrl } from "../shared/zabbix.ts";
@@ -29,6 +29,8 @@ const problemRows = element<HTMLTableSectionElement>("problems");
 const emptyText = element<HTMLElement>("empty");
 const updatedText = element<HTMLElement>("updated");
 const shownText = element<HTMLElement>("shown");
+const newOnlyNotice = element<HTMLElement>("new-only");
+const showAllButton = element<HTMLButtonElement>("show-all");
 const acknowledgeDialog = element<HTMLDialogElement>("acknowledge-dialog");
 const acknowledgeForm = element<HTMLFormElement>("acknowledge-form");
 const acknowledgeProblemText = element<HTMLElement>("acknowledge-problem");
@@ -46,10 +48,16 @@ let blinkEndTimer: ReturnType<typeof setTimeout> | undefined;
 /** The event of the problem in the acknowledge dialog, null while the dialog is closed. */
 let acknowledgingEventid: string | null = null;
 let acknowledgeBusy = false;
+/** The problems that made the background script open the popup; they stay highlighted while it is open. */
+let announcedEventids: ReadonlySet<string> = new Set();
+let showOnlyAnnounced = false;
 
 // Start
 async function start(): Promise<void> {
   settings = await loadSettings();
+  const request = await takePopupRequest(Date.now());
+  announcedEventids = new Set(request?.eventids ?? []);
+  showOnlyAnnounced = request?.mode === "new";
   await applySettings();
   bindEvents();
   state = await loadState();
@@ -80,6 +88,10 @@ function bindEvents(): void {
   openZabbixButton.addEventListener("click", () => void chrome.tabs.create({ url: problemViewUrl(settings.serverUrl) }));
   messageAction.addEventListener("click", () => void chrome.runtime.openOptionsPage());
   searchInput.addEventListener("input", render);
+  showAllButton.addEventListener("click", () => {
+    showOnlyAnnounced = false;
+    render();
+  });
   acknowledgeForm.addEventListener("submit", (event) => {
     event.preventDefault();
     void submitAcknowledge();
@@ -121,6 +133,7 @@ function render(): void {
     selectedSeverities.clear();
   }
   severityTiles.hidden = !hasData || settings.severityTiles === "off";
+  newOnlyNotice.hidden = !hasData || !showOnlyAnnounced;
   problemList.hidden = !hasData;
   renderTiles(problems);
   renderProblems(problems);
@@ -179,11 +192,16 @@ function renderTiles(problems: readonly Problem[]): void {
 
 function renderProblems(problems: readonly Problem[]): void {
   const search = searchInput.value.trim();
-  const shown = problems.filter((problem) => (selectedSeverities.size === 0 || selectedSeverities.has(problem.severity)) && matchesSearch(problem, search));
+  const shown = problems.filter(
+    (problem) =>
+      (!showOnlyAnnounced || announcedEventids.has(problem.eventid)) &&
+      (selectedSeverities.size === 0 || selectedSeverities.has(problem.severity)) &&
+      matchesSearch(problem, search),
+  );
   const nowSeconds = Date.now() / 1000;
   const blinkSeconds = settings.blinkNewProblems ? (state?.blinkSeconds ?? 0) : 0;
   const blinkLeft = shown.map((problem) => blinkSecondsLeft(problem, nowSeconds, blinkSeconds));
-  problemRows.replaceChildren(...shown.map((problem, index) => problemRow(problem, (blinkLeft[index] ?? 0) > 0)));
+  problemRows.replaceChildren(...shown.map((problem, index) => problemRow(problem, (blinkLeft[index] ?? 0) > 0 || announcedEventids.has(problem.eventid))));
   scheduleBlinkEnd(blinkLeft);
   emptyText.hidden = shown.length > 0;
   emptyText.textContent = problems.length > 0 ? t("popup.noMatches") : t("popup.noProblems");

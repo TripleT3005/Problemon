@@ -1,3 +1,4 @@
+import { canOpenPopupAutomatically } from "../shared/autoPopup.ts";
 import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { t } from "../shared/i18n.ts";
 import { loadTexts } from "../shared/localization.ts";
@@ -5,7 +6,7 @@ import { type AcknowledgeMessage, type AcknowledgeResult, isAcknowledgeMessage, 
 import { badgeProblems, badgeText, hostNames, newProblems, summarize } from "../shared/problems.ts";
 import { isConfigured, needsNewCheck, notificationPermission, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
-import { loadSettings, loadState, onSettingsChanged, type PollState, type StateError, saveState } from "../shared/storage.ts";
+import { loadSettings, loadState, onSettingsChanged, type PollState, type StateError, savePopupRequest, saveState } from "../shared/storage.ts";
 import { errorText, severityName } from "../shared/texts.ts";
 import {
   acknowledgeProblem,
@@ -101,10 +102,10 @@ async function checkProblems(): Promise<void> {
   }
   await finish(settings, { updatedAt: Date.now(), problems, ...display, error: null });
   try {
-    await notifyNewProblems(settings, problems, display.severityStyles);
+    await announceNewProblems(settings, problems, display.severityStyles);
   } catch (error) {
-    // A missing notification must not turn a successful check into an error.
-    console.warn("Problemon: the notification failed", error);
+    // A missing notification or popup must not turn a successful check into an error.
+    console.warn("Problemon: announcing new problems failed", error);
   }
 }
 
@@ -174,17 +175,30 @@ async function setBadge(text: string, color: string, textColor: string, title: s
   ]);
 }
 
-// Notifications
-async function notifyNewProblems(settings: Settings, problems: readonly Problem[], styles: readonly SeverityStyle[]): Promise<void> {
+// New problems
+async function announceNewProblems(settings: Settings, problems: readonly Problem[], styles: readonly SeverityStyle[]): Promise<void> {
   const filterKey = problemFilterKey(settings);
   const stored = await chrome.storage.session.get([knownEventsKey, filterKeyKey]);
   const knownIds = stored[filterKeyKey] === filterKey && Array.isArray(stored[knownEventsKey]) ? new Set(stored[knownEventsKey] as string[]) : null;
   await chrome.storage.session.set({ [knownEventsKey]: problems.map((problem) => problem.eventid), [filterKeyKey]: filterKey });
+  const fresh = newProblems(problems, knownIds, settings.newProblemSeverity);
+  if (fresh.length === 0) {
+    return;
+  }
+  const results = await Promise.allSettled([notify(settings, fresh, styles), openPopup(settings, fresh)]);
+  for (const result of results) {
+    if (result.status === "rejected") {
+      console.warn("Problemon: announcing new problems failed", result.reason);
+    }
+  }
+}
+
+// Notifications
+async function notify(settings: Settings, fresh: readonly Problem[], styles: readonly SeverityStyle[]): Promise<void> {
   const notifications = chrome.notifications;
   if (!settings.notifications || notifications === undefined || !(await chrome.permissions.contains(notificationPermission))) {
     return;
   }
-  const fresh = newProblems(problems, knownIds, settings.notificationSeverity);
   if (fresh.length > maxSingleNotifications) {
     await notifications.create(summaryNotificationId, {
       type: "basic",
@@ -207,6 +221,20 @@ async function notifyNewProblems(settings: Settings, problems: readonly Problem[
       contextMessage: t("app.name"),
       priority: problem.severity >= 4 ? 2 : 1,
     });
+  }
+}
+
+// Popup
+async function openPopup(settings: Settings, fresh: readonly Problem[]): Promise<void> {
+  if (settings.autoPopup === "off" || !canOpenPopupAutomatically(navigator.userAgent)) {
+    return;
+  }
+  await savePopupRequest({ mode: settings.autoPopup, eventids: fresh.map((problem) => problem.eventid), createdAt: Date.now() });
+  try {
+    await chrome.action.openPopup();
+  } catch (error) {
+    // The browser can refuse, for example without a window to open it in; the number on the icon and the notification remain.
+    console.info("Problemon: the popup could not be opened", error);
   }
 }
 
