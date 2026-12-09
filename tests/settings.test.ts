@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import {
+  defaultSettings,
+  isConfigured,
+  isValidServerUrl,
+  normalizeServerUrl,
+  normalizeSettings,
+  originPattern,
+  problemFilterKey,
+} from "../src/shared/settings.ts";
+
+describe("normalizeSettings", () => {
+  test("uses the defaults for missing or invalid values", () => {
+    assert.deepEqual(normalizeSettings(undefined), defaultSettings);
+    assert.deepEqual(normalizeSettings({ refreshSeconds: 5, theme: "pink", acknowledgement: 1, notifications: "yes" }), defaultSettings);
+  });
+
+  test("keeps valid values", () => {
+    const settings = normalizeSettings({
+      serverUrl: " https://zabbix.example.com/zabbix/ ",
+      apiToken: " secret ",
+      refreshSeconds: 300,
+      severities: [5, 3, 3, 9, "4"],
+      acknowledgement: "unacknowledged",
+      includeGroupIds: ["2", "2", "abc", 7],
+      theme: "dark",
+      language: "de",
+    });
+    assert.equal(settings.serverUrl, "https://zabbix.example.com/zabbix");
+    assert.equal(settings.apiToken, "secret");
+    assert.equal(settings.refreshSeconds, 300);
+    assert.deepEqual(settings.severities, [3, 5]);
+    assert.equal(settings.acknowledgement, "unacknowledged");
+    assert.deepEqual(settings.includeGroupIds, ["2"]);
+    assert.equal(settings.theme, "dark");
+    assert.equal(settings.language, "de");
+  });
+
+  test("allows to show no severity at all", () => {
+    assert.deepEqual(normalizeSettings({ severities: [] }).severities, []);
+  });
+});
+
+describe("server address", () => {
+  test("removes pages and trailing slashes that were pasted with the address", () => {
+    assert.equal(normalizeServerUrl("https://zabbix.example.com/zabbix.php?action=dashboard.view"), "https://zabbix.example.com");
+    assert.equal(normalizeServerUrl("http://zabbix.example.com:8080/zabbix/api_jsonrpc.php"), "http://zabbix.example.com:8080/zabbix");
+    assert.equal(normalizeServerUrl("https://zabbix.example.com///"), "https://zabbix.example.com");
+  });
+
+  test("needs http or https and a host", () => {
+    assert.equal(isValidServerUrl("https://zabbix.example.com"), true);
+    assert.equal(isValidServerUrl("http://zabbix.example.com:8080/zabbix"), true);
+    assert.equal(isValidServerUrl("zabbix.example.com"), false);
+    assert.equal(isValidServerUrl("ftp://zabbix.example.com"), false);
+    assert.equal(isValidServerUrl("https://user:password@zabbix.example.com"), false);
+  });
+
+  test("asks for the host without the port, as match patterns cannot name one", () => {
+    assert.equal(originPattern("http://zabbix.example.com:8080/zabbix"), "http://zabbix.example.com/*");
+  });
+
+  test("counts as configured with an address and a token", () => {
+    assert.equal(isConfigured(normalizeSettings({ serverUrl: "https://zabbix.example.com" })), false);
+    assert.equal(isConfigured(normalizeSettings({ serverUrl: "https://zabbix.example.com", apiToken: "token" })), true);
+  });
+});
+
+describe("problemFilterKey", () => {
+  test("changes with the filter but not with the appearance", () => {
+    const key = problemFilterKey(defaultSettings);
+    assert.equal(problemFilterKey({ ...defaultSettings, theme: "dark", language: "de", refreshSeconds: 600 }), key);
+    assert.notEqual(problemFilterKey({ ...defaultSettings, excludeGroupIds: ["4"] }), key);
+  });
+});

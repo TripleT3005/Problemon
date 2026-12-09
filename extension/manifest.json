@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "short_name": "Problemon",
+  "description": "__MSG_extDescription__",
+  "version": "0.1.0",
+  "minimum_chrome_version": "123",
+  "homepage_url": "https://github.com/TripleT3005/Problemon",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "64": "icons/icon-64.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "__MSG_extName__",
+    "default_popup": "pages/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "scripts/background/main.js",
+    "type": "module"
+  },
+  "options_ui": {
+    "page": "pages/options.html",
+    "open_in_tab": true
+  },
+  "permissions": ["alarms", "notifications", "storage"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"]
+}

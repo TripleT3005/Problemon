@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output
+extension/scripts/
+dist/
+
+# Test output
+test-results/
+tests/zabbix/output/
+tests/e2e/output/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

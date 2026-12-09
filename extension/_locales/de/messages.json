@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "Problemon for Zabbix"
+  },
+  "extDescription": {
+    "message": "Zeigt aktuelle Probleme deines selbst gehosteten Zabbix in der Symbolleiste des Browsers."
+  }
+}
