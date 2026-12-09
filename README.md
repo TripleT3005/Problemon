@@ -21,6 +21,7 @@ Problemon is a browser extension for Chrome, Edge and Firefox that shows the cur
 - Number of problems on the icon, in the colour of the most severe problem; `?` until Problemon is set up and `!` if Zabbix cannot be reached
 - Popup with tiles per severity (click to filter), a search and the problems with time, host, operational data, duration and acknowledgement status
 - Links to the event, to the problems of a host and to the problem view in Zabbix
+- Acknowledge problems from the popup, with an optional message
 - The same problems as the problem view of Zabbix 8.0: without problems of disabled hosts and triggers, without problems hidden by dependencies and, if you want, without suppressed problems and symptoms
 - Filters for severities, acknowledgement status and host groups, including nested groups, and wildcard filters for hosts, problems and tags
 - Desktop notifications for new problems from a chosen severity
@@ -45,7 +46,7 @@ Versions 0.x are published as pre-releases. Changes are listed in the [changelog
 
 ### Usage
 
-After the installation the settings open. Enter the address you open Zabbix with, for example `https://zabbix.example.com` or `http://zabbix.example.com:8080/zabbix`, and an API token. You create the token in Zabbix under *User settings → API tokens*; the user of the token needs read access to the hosts whose problems you want to see. When you click *Save and connect*, the browser asks for access to the address of your Zabbix server. Problemon only works with this permission.
+After the installation the settings open. Enter the address you open Zabbix with, for example `https://zabbix.example.com` or `http://zabbix.example.com:8080/zabbix`, and an API token. You create the token in Zabbix under *User settings → API tokens*; the user of the token needs read access to the hosts whose problems you want to see, and to acknowledge problems in the popup a role that allows *Acknowledge problems* and, for a message, *Add problem comments*. When you click *Save and connect*, the browser asks for access to the address of your Zabbix server. Problemon only works with this permission.
 
 The settings are saved automatically:
 
@@ -66,11 +67,11 @@ The settings are saved automatically:
 
 The operating system can still hold notifications back, for example with Do not disturb or with its notification settings for the browser, in companies also through a policy. Problemon cannot detect this; the test notification shows whether they get through. If a policy blocks the permission itself, Problemon works without notifications.
 
-Click the icon to open the popup. A click on a severity tile shows only the problems of this severity, a click on a problem opens the event, a click on a host its problems in Zabbix.
+Click the icon to open the popup. A click on a severity tile shows only the problems of this severity, a click on a problem opens the event, a click on a host its problems in Zabbix. A click on *No* in the *Ack* column acknowledges the problem in Zabbix, optionally with a message.
 
 ### How it works
 
-Problemon is a Manifest V3 extension without libraries. A background script (in Chrome and Edge a service worker) asks the [Zabbix API](https://www.zabbix.com/documentation/8.0/en/manual/api) at the chosen interval with the same parameters the problem view of Zabbix 8.0 uses (`problem.get` and `trigger.get`), keeps the result for the popup and updates the icon. The popup and the settings page only read this result; the popup asks for a new check when it opens.
+Problemon is a Manifest V3 extension without libraries. A background script (in Chrome and Edge a service worker) asks the [Zabbix API](https://www.zabbix.com/documentation/8.0/en/manual/api) at the chosen interval with the same parameters the problem view of Zabbix 8.0 uses (`problem.get` and `trigger.get`), keeps the result for the popup and updates the icon. The popup and the settings page only read this result; the popup asks for a new check when it opens. When you acknowledge a problem, the popup hands it to the background script, which sends it to Zabbix (`event.acknowledge`) and checks again.
 
 The texts are in [`extension/lang`](extension/lang) as `key = text` files, so that anyone can translate them; see [LANGUAGES.md](LANGUAGES.md).
 
@@ -82,6 +83,7 @@ Problemon only connects to the Zabbix server you enter, and only after you have 
 - `settings.get` for the names and colours of the severities and the blink period
 - `hostgroup.get` for the list of host groups and the group filter, `host.get` if you hide host groups
 - `problem.get` and `trigger.get` for the problems, with their tags if you filter by tags; the filters for hosts, problems and tags work in the browser and are not sent
+- `event.acknowledge` only when you acknowledge a problem in the popup, with the message you write
 
 With an `https` address the requests are encrypted; with `http` the token travels through the network in plain text, which the settings point out below the address, so use `http` only in a network you trust. Problemon does not follow redirects, so that the token only goes to the address you entered.
 
@@ -161,6 +163,7 @@ Problemon ist eine Browser-Erweiterung für Chrome, Edge und Firefox, die die ak
 - Zahl der Probleme am Symbol, in der Farbe des schwersten Problems; `?`, solange Problemon nicht eingerichtet ist, und `!`, wenn Zabbix nicht erreichbar ist
 - Popup mit Kacheln je Schweregrad (zum Filtern anklicken), einer Suche und den Problemen mit Zeit, Host, Betriebsdaten, Dauer und Bestätigungsstatus
 - Links zum Ereignis, zu den Problemen eines Hosts und zur Problemansicht in Zabbix
+- Probleme im Popup bestätigen, auf Wunsch mit Nachricht
 - Dieselben Probleme wie in der Problemansicht von Zabbix 8.0: ohne Probleme deaktivierter Hosts und Trigger, ohne durch Abhängigkeiten verdeckte Probleme und auf Wunsch ohne unterdrückte Probleme und Symptome
 - Filter für Schweregrade, Bestätigungsstatus und Hostgruppen, auch verschachtelte Gruppen, sowie Platzhalter-Filter für Hosts, Probleme und Tags
 - Desktop-Benachrichtigungen für neue Probleme ab einem gewählten Schweregrad
@@ -185,7 +188,7 @@ Versionen 0.x erscheinen als Vorabversionen. Änderungen stehen im [Changelog](C
 
 ### Bedienung
 
-Nach der Installation öffnen sich die Einstellungen. Trag die Adresse ein, mit der du Zabbix öffnest, zum Beispiel `https://zabbix.example.com` oder `http://zabbix.example.com:8080/zabbix`, und ein API-Token. Das Token legst du in Zabbix unter *Benutzereinstellungen → API-Token* an; der Benutzer des Tokens braucht Lesezugriff auf die Hosts, deren Probleme du sehen willst. Wenn du auf *Speichern und verbinden* klickst, fragt der Browser nach dem Zugriff auf die Adresse deines Zabbix-Servers. Ohne diese Berechtigung funktioniert Problemon nicht.
+Nach der Installation öffnen sich die Einstellungen. Trag die Adresse ein, mit der du Zabbix öffnest, zum Beispiel `https://zabbix.example.com` oder `http://zabbix.example.com:8080/zabbix`, und ein API-Token. Das Token legst du in Zabbix unter *Benutzereinstellungen → API-Token* an; der Benutzer des Tokens braucht Lesezugriff auf die Hosts, deren Probleme du sehen willst, und zum Bestätigen im Popup eine Rolle, die Probleme bestätigen und, für eine Nachricht, kommentieren darf (*Acknowledge problems* und *Add problem comments*). Wenn du auf *Speichern und verbinden* klickst, fragt der Browser nach dem Zugriff auf die Adresse deines Zabbix-Servers. Ohne diese Berechtigung funktioniert Problemon nicht.
 
 Die Einstellungen werden automatisch gespeichert:
 
@@ -206,11 +209,11 @@ Die Einstellungen werden automatisch gespeichert:
 
 Das Betriebssystem kann Benachrichtigungen trotzdem zurückhalten, etwa mit „Nicht stören“ oder über seine Benachrichtigungseinstellungen für den Browser, in Unternehmen auch per Richtlinie. Das kann Problemon nicht erkennen; die Testbenachrichtigung zeigt, ob sie ankommen. Sperrt eine Richtlinie die Berechtigung selbst, funktioniert Problemon ohne Benachrichtigungen.
 
-Ein Klick auf das Symbol öffnet das Popup. Ein Klick auf eine Schweregrad-Kachel zeigt nur die Probleme dieses Schweregrads, ein Klick auf ein Problem öffnet das Ereignis, ein Klick auf einen Host seine Probleme in Zabbix.
+Ein Klick auf das Symbol öffnet das Popup. Ein Klick auf eine Schweregrad-Kachel zeigt nur die Probleme dieses Schweregrads, ein Klick auf ein Problem öffnet das Ereignis, ein Klick auf einen Host seine Probleme in Zabbix. Ein Klick auf *Nein* in der Spalte *Best.* bestätigt das Problem in Zabbix, auf Wunsch mit einer Nachricht.
 
 ### Funktionsweise
 
-Problemon ist eine Erweiterung nach Manifest V3 ohne Bibliotheken. Ein Hintergrundskript (in Chrome und Edge ein Service Worker) fragt die [Zabbix-API](https://www.zabbix.com/documentation/8.0/en/manual/api) im gewählten Abstand mit denselben Parametern ab, die die Problemansicht von Zabbix 8.0 nutzt (`problem.get` und `trigger.get`), hält das Ergebnis für das Popup bereit und aktualisiert das Symbol. Popup und Einstellungsseite lesen nur dieses Ergebnis; das Popup fordert beim Öffnen eine neue Prüfung an.
+Problemon ist eine Erweiterung nach Manifest V3 ohne Bibliotheken. Ein Hintergrundskript (in Chrome und Edge ein Service Worker) fragt die [Zabbix-API](https://www.zabbix.com/documentation/8.0/en/manual/api) im gewählten Abstand mit denselben Parametern ab, die die Problemansicht von Zabbix 8.0 nutzt (`problem.get` und `trigger.get`), hält das Ergebnis für das Popup bereit und aktualisiert das Symbol. Popup und Einstellungsseite lesen nur dieses Ergebnis; das Popup fordert beim Öffnen eine neue Prüfung an. Bestätigst du ein Problem, gibt das Popup es an das Hintergrundskript weiter, das es an Zabbix sendet (`event.acknowledge`) und neu prüft.
 
 Die Texte liegen in [`extension/lang`](extension/lang) als Dateien im Format `Schlüssel = Text`, damit jede und jeder sie übersetzen kann; siehe [LANGUAGES.md](LANGUAGES.md).
 
@@ -222,6 +225,7 @@ Problemon verbindet sich nur mit dem Zabbix-Server, den du einträgst, und erst,
 - `settings.get` für Namen und Farben der Schweregrade und die Blinkdauer
 - `hostgroup.get` für die Liste der Hostgruppen und den Gruppenfilter, `host.get`, wenn du Hostgruppen ausblendest
 - `problem.get` und `trigger.get` für die Probleme, mit ihren Tags, wenn du nach Tags filterst; die Filter für Hosts, Probleme und Tags wirken im Browser und werden nicht gesendet
+- `event.acknowledge` nur, wenn du im Popup ein Problem bestätigst, mit der Nachricht, die du schreibst
 
 Mit einer `https`-Adresse sind die Anfragen verschlüsselt; mit `http` geht das Token im Klartext durchs Netz, worauf die Einstellungen unter der Adresse hinweisen, nutze `http` daher nur in einem Netz, dem du vertraust. Problemon folgt keinen Weiterleitungen, damit das Token nur an die eingetragene Adresse geht.
 

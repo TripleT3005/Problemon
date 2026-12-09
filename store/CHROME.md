@@ -79,7 +79,7 @@ Zabbix ist eine eingetragene Marke der Zabbix LLC. Problemon steht in keiner Ver
 
 **Single purpose:**
 ```
-Shows the current problems of the user's own self-hosted Zabbix monitoring server in the browser: as a number on the toolbar icon, as a list in the popup and, if the user switches them on, as desktop notifications for new problems. All settings (severities, acknowledgement status, host groups, interval, theme, language) only serve this view.
+Shows the current problems of the user's own self-hosted Zabbix monitoring server in the browser: as a number on the toolbar icon, as a list in the popup and, if the user switches them on, as desktop notifications for new problems. From the list the user can acknowledge a problem in Zabbix, optionally with a message. All settings (severities, acknowledgement status, host groups, filters, interval, theme, language) only serve this view.
 ```
 
 **Begründung `alarms`:**

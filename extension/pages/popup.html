@@ -62,5 +62,19 @@
       <span id="updated"></span>
       <span id="shown"></span>
     </footer>
+
+    <dialog id="acknowledge-dialog" class="dialog" aria-labelledby="acknowledge-title">
+      <form id="acknowledge-form">
+        <h2 id="acknowledge-title" data-text="popup.acknowledge">Acknowledge problem</h2>
+        <p id="acknowledge-problem" class="dialog-problem"></p>
+        <label for="acknowledge-message" data-text="popup.acknowledge.message">Message (optional)</label>
+        <textarea id="acknowledge-message" rows="3" maxlength="2048"></textarea>
+        <p id="acknowledge-status" class="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button type="button" id="acknowledge-cancel" class="button-alt" data-text="popup.acknowledge.cancel">Cancel</button>
+          <button type="submit" id="acknowledge-confirm" data-text="popup.acknowledge.confirm">Acknowledge</button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

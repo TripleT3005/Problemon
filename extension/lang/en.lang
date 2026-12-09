@@ -54,6 +54,11 @@ popup.countFiltered = Shown: {shown} of {count}
 popup.suppressed = suppressed
 popup.yes = Yes
 popup.no = No
+popup.acknowledge = Acknowledge problem
+popup.acknowledge.message = Message (optional)
+popup.acknowledge.confirm = Acknowledge
+popup.acknowledge.cancel = Cancel
+popup.acknowledge.busy = Acknowledging …
 
 column.time = Time
 column.host = Host

@@ -43,7 +43,7 @@ Zeigt die aktuellen Probleme deines selbst gehosteten Zabbix 8.0 in der Symbolle
 
 English:
 ```
-Problemon only connects to the Zabbix server whose address you enter, and only after you have allowed Firefox to access this address. It sends JSON-RPC requests to the Zabbix API of this server with your API token in the Authorization header and without cookies, and receives the problems, hosts, host groups and severity settings it shows.
+Problemon only connects to the Zabbix server whose address you enter, and only after you have allowed Firefox to access this address. It sends JSON-RPC requests to the Zabbix API of this server with your API token in the Authorization header and without cookies, and receives the problems, hosts, host groups and severity settings it shows. When you acknowledge a problem in the popup, it sends the acknowledgement and the message you write to this server.
 
 The address, the API token and the settings are stored in the local storage of the add-on in your Firefox profile and are not synced. The last result of a check is kept in the session storage until Firefox is closed.
 
@@ -52,7 +52,7 @@ Nothing is sent to the developer or to third parties. There is no telemetry, no 
 
 Deutsch:
 ```
-Problemon verbindet sich nur mit dem Zabbix-Server, dessen Adresse du einträgst, und erst, nachdem du Firefox den Zugriff auf diese Adresse erlaubt hast. Es sendet JSON-RPC-Anfragen an die Zabbix-API dieses Servers, mit deinem API-Token im Header Authorization und ohne Cookies, und empfängt die Probleme, Hosts, Hostgruppen und Schweregrad-Einstellungen, die es anzeigt.
+Problemon verbindet sich nur mit dem Zabbix-Server, dessen Adresse du einträgst, und erst, nachdem du Firefox den Zugriff auf diese Adresse erlaubt hast. Es sendet JSON-RPC-Anfragen an die Zabbix-API dieses Servers, mit deinem API-Token im Header Authorization und ohne Cookies, und empfängt die Probleme, Hosts, Hostgruppen und Schweregrad-Einstellungen, die es anzeigt. Wenn du im Popup ein Problem bestätigst, sendet es die Bestätigung und die Nachricht, die du schreibst, an diesen Server.
 
 Adresse, API-Token und Einstellungen liegen im lokalen Speicher des Add-ons in deinem Firefox-Profil und werden nicht synchronisiert. Das letzte Ergebnis einer Prüfung bleibt im Sitzungsspeicher, bis Firefox geschlossen wird.
 
@@ -71,6 +71,8 @@ To test with a server, the repository contains a test environment with Zabbix 8.
 3. In the settings of the extension, enter http://localhost:8090 and the token from tests/zabbix/output/api-token.txt, then click "Save and connect" and allow the access.
 
 Source code: the uploaded source archive is the GitHub release of this version. The scripts in extension/scripts are compiled from src/ with the TypeScript compiler (tsc, without bundler or minifier); all other files in the folder extension are used as they are. To build, install Node.js 22 or newer and run "npm ci" and "npm run build" in the top folder of the archive. The folder extension then holds the add-on; the uploaded ZIP contains its content plus the LICENSE.
+
+Acknowledging: a click on "No" in the Ack column of the popup opens a dialog; "Acknowledge" sends event.acknowledge with the optional message to the same server.
 
 The extension only sends requests to the Zabbix address entered by the user. data_collection_permissions declares authenticationInfo because the API token is sent to this server; nothing is sent to the developer or to third parties.
 ```

@@ -160,6 +160,41 @@ test("sends a test notification and notifies about a new problem", async () => {
   );
 });
 
+test("acknowledges a problem with a message", async () => {
+  const name = "High CPU load";
+  const [event] = await callZabbix(zabbixUrl, "problem.get", { output: ["eventid"], source: 0, object: 0, search: { name } }, token);
+  try {
+    await withPopup(async () => {
+      await waitUntil(driver, "the problem list", async () => (await driver.findElements({ css: "#problems tr" })).length === visibleProblems);
+      const row = await driver.findElement({ xpath: `//tr[.//a[starts-with(., "${name}")]]` });
+      await (await row.findElement({ css: ".ack-button" })).click();
+      await waitUntil(driver, "the dialog", async () => (await find(driver, "#acknowledge-dialog")).isDisplayed());
+      await fill(driver, "#acknowledge-message", "Looking into it.");
+      await screenshot("popup-acknowledge");
+      await (await find(driver, "#acknowledge-confirm")).click();
+      await waitUntil(driver, "the closed dialog", async () => !(await (await find(driver, "#acknowledge-dialog")).isDisplayed()));
+    });
+    const [problem] = await callZabbix(
+      zabbixUrl,
+      "problem.get",
+      { output: ["acknowledged"], eventids: [event.eventid], selectAcknowledges: ["action", "message"] },
+      token,
+    );
+    assert.equal(problem.acknowledged, "1");
+    assert.deepEqual([problem.acknowledges[0].action, problem.acknowledges[0].message], ["6", "Looking into it."]);
+  } finally {
+    await callZabbix(zabbixUrl, "event.acknowledge", { eventids: [event.eventid], action: 16 }, token);
+  }
+  await waitFor(
+    "the problem unacknowledged again",
+    async () => {
+      await refresh();
+      return (await readState())?.problems.some((item) => item.name === name && !item.acknowledged);
+    },
+    stateTimeoutSeconds,
+  );
+});
+
 test("switches to German in the settings", async () => {
   await choose(driver, "#language", "de");
   await waitUntil(driver, "the German settings", async () => (await textOf(driver, 'label[for="language"]')) === "Sprache");

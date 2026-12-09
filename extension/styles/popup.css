@@ -148,6 +148,22 @@ body {
   white-space: nowrap;
 }
 
+/* Looks like the "No" link in the problem view of Zabbix. */
+.ack-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.ack-button:hover:not(:disabled) {
+  border: 0;
+  background: none;
+  text-decoration-style: solid;
+}
+
 .host-cell {
   max-width: 150px;
   overflow-wrap: anywhere;
@@ -192,6 +208,66 @@ body {
   padding: 24px 8px;
   color: var(--muted);
   text-align: center;
+}
+
+/* Acknowledge dialog */
+body.has-dialog {
+  min-height: 300px;
+}
+
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 12px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+
+.dialog form {
+  display: grid;
+  gap: 6px;
+}
+
+.dialog h2 {
+  font-size: 14px;
+}
+
+.dialog-problem {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.dialog label {
+  font-weight: 600;
+}
+
+.dialog textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.dialog .status {
+  min-height: 1.4em;
+  margin: 0;
+}
+
+.dialog .status[data-kind="busy"] {
+  color: var(--muted);
+}
+
+.dialog .status[data-kind="error"] {
+  color: var(--red);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 /* Status bar */

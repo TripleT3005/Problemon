@@ -315,6 +315,19 @@ function toProblem(record: JsonRecord, hosts: readonly Host[]): Problem {
   };
 }
 
+// Acknowledging
+/** Actions of event.acknowledge, combined as bits. */
+const acknowledgeAction = 2;
+const addMessageAction = 4;
+
+/** Acknowledges a problem like the update dialog of Zabbix, with the message if one was written. */
+export async function acknowledgeProblem(connection: Connection, eventid: string, message: string, options: CallOptions = {}): Promise<void> {
+  const text = message.trim();
+  const params =
+    text === "" ? { eventids: [eventid], action: acknowledgeAction } : { eventids: [eventid], action: acknowledgeAction | addMessageAction, message: text };
+  await callApi(connection, "event.acknowledge", params, options);
+}
+
 // Frontend links
 export function eventUrl(serverUrl: string, problem: Pick<Problem, "eventid" | "triggerid">): string {
   const params = new URLSearchParams({ triggerid: problem.triggerid, eventid: problem.eventid });
