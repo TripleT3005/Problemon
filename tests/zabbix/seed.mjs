@@ -274,7 +274,15 @@ async function createData(token) {
 
   // The server takes the new items from its configuration cache a few seconds after they were created.
   await waitFor("the server to accept the values", () => pushValues(zabbixUrl, values, token));
-  await waitFor("the problems", async () => (await call("problem.get", { countOutput: true, source: 0, object: 0 }, token)) >= expectedProblems);
+  // The server accepts a value as soon as it knows the item, but a trigger created right after it may still be missing from its cache.
+  // Sending the values again lets such triggers fire; triggers that already fired keep their problem and create no second one.
+  await waitFor("the problems", async () => {
+    if ((await call("problem.get", { countOutput: true, source: 0, object: 0 }, token)) >= expectedProblems) {
+      return true;
+    }
+    await pushValues(zabbixUrl, values, token);
+    return false;
+  });
   // The same values again with the current time, as monitoring would send them; operational data shows the last value only if it is recent.
   await pushValues(
     zabbixUrl,
