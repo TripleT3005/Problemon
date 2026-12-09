@@ -226,8 +226,7 @@ async function createData(token) {
     groupIds.set(name, result.groupids[0]);
   }
 
-  const values = [];
-  let expectedProblems = 0;
+  const checks = [];
   const acknowledgements = [];
   for (const definition of hosts) {
     const { hostids } = await call("host.create", { host: definition.host, groups: definition.groups.map((name) => ({ groupid: groupIds.get(name) })) }, token);
@@ -251,8 +250,13 @@ async function createData(token) {
       }
       const { triggerids } = await call("trigger.create", trigger, token);
       triggerIds.set(check.key, triggerids[0]);
-      values.push({ itemid: itemids[0], value: String(check.value), clock: now - check.age });
-      expectedProblems += check.startsOk ? 0 : 1;
+      checks.push({
+        value: { itemid: itemids[0], value: String(check.value), clock: now - check.age },
+        triggerid: triggerids[0],
+        trigger: check.trigger,
+        startsProblem: !check.startsOk,
+        dependent: check.dependsOn !== undefined,
+      });
       if (check.acknowledge) {
         acknowledgements.push({ triggerid: triggerids[0], message: check.acknowledge });
       }
@@ -272,21 +276,21 @@ async function createData(token) {
     }
   }
 
-  // The server takes the new items from its configuration cache a few seconds after they were created.
-  await waitFor("the server to accept the values", () => pushValues(zabbixUrl, values, token));
-  // The server accepts a value as soon as it knows the item, but a trigger created right after it may still be missing from its cache.
-  // Sending the values again lets such triggers fire; triggers that already fired keep their problem and create no second one.
-  await waitFor("the problems", async () => {
-    if ((await call("problem.get", { countOutput: true, source: 0, object: 0 }, token)) >= expectedProblems) {
-      return true;
-    }
-    await pushValues(zabbixUrl, values, token);
-    return false;
-  });
+  // A trigger does not fire while a trigger it depends on has a problem, so the dependent triggers get their values first.
+  await sendUntilProblems(
+    "the problems of dependent triggers",
+    checks.filter((check) => check.dependent),
+    token,
+  );
+  await sendUntilProblems(
+    "the problems",
+    checks.filter((check) => !check.dependent),
+    token,
+  );
   // The same values again with the current time, as monitoring would send them; operational data shows the last value only if it is recent.
   await pushValues(
     zabbixUrl,
-    values.map((value) => ({ ...value, clock: now })),
+    checks.map((check) => ({ ...check.value, clock: now })),
     token,
   );
 
@@ -294,6 +298,25 @@ async function createData(token) {
     const [problem] = await call("problem.get", { output: ["eventid"], objectids: [acknowledgement.triggerid] }, token);
     await call("event.acknowledge", { eventids: [problem.eventid], action: 2 | 4, message: acknowledgement.message }, token);
   }
+}
+
+/** Sends the values of the checks until each check that starts with a problem has one. */
+async function sendUntilProblems(description, checks, token) {
+  const values = checks.map((check) => check.value);
+  const expected = checks.filter((check) => check.startsProblem);
+  // The server takes the new items from its configuration cache a few seconds after they were created.
+  await waitFor("the server to accept the values", () => pushValues(zabbixUrl, values, token));
+  await waitFor(description, async () => {
+    const problems = await call("problem.get", { output: ["objectid"], source: 0, object: 0, objectids: expected.map((check) => check.triggerid) }, token);
+    const missing = expected.filter((check) => !problems.some((problem) => problem.objectid === check.triggerid));
+    if (missing.length === 0) {
+      return true;
+    }
+    // A trigger created right after its item can still be missing from the configuration cache when the first value arrives.
+    // Sending the values again lets it fire; triggers that already fired keep their problem and create no second one.
+    await pushValues(zabbixUrl, values, token);
+    throw new Error(`no problem yet for ${missing.map((check) => `"${check.trigger}"`).join(", ")}`);
+  });
 }
 
 // Default host
