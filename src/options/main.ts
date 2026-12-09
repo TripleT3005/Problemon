@@ -12,6 +12,7 @@ import {
   originPattern,
   refreshChoices,
   type Settings,
+  type SeverityTiles,
   sendsTokenInPlainText,
   type ThemePreference,
 } from "../shared/settings.ts";
@@ -53,6 +54,7 @@ const notificationSeveritySelect = element<HTMLSelectElement>("notification-seve
 const testNotificationButton = element<HTMLButtonElement>("test-notification");
 const notificationStatus = element<HTMLOutputElement>("notification-status");
 const themeSelect = element<HTMLSelectElement>("theme");
+const severityTilesSelect = element<HTMLSelectElement>("severity-tiles");
 const languageSelect = element<HTMLSelectElement>("language");
 const versionText = element<HTMLElement>("version");
 const projectLink = element<HTMLElement>("project-link");
@@ -142,6 +144,7 @@ function showSettings(): void {
   notificationSeveritySelect.disabled = !notificationsOn;
   testNotificationButton.disabled = !notificationsOn;
   themeSelect.value = settings.theme;
+  severityTilesSelect.value = settings.severityTiles;
   languageSelect.value = settings.language;
   showGroupChoices();
 }
@@ -221,6 +224,7 @@ function bindEvents(): void {
     () => void saveSettings({ notificationSeverity: toSeverityLevel(notificationSeveritySelect.value, 3) }),
   );
   themeSelect.addEventListener("change", () => void saveSettings({ theme: themeSelect.value as ThemePreference }));
+  severityTilesSelect.addEventListener("change", () => void saveSettings({ severityTiles: severityTilesSelect.value as SeverityTiles }));
   languageSelect.addEventListener("change", () => void saveSettings({ language: languageSelect.value }));
   groupSearchInput.addEventListener("input", renderGroups);
   resetGroupsButton.addEventListener("click", () => void saveSettings({ includeGroupIds: [], excludeGroupIds: [] }));

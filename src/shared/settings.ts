@@ -5,6 +5,7 @@ import { isSeverityLevel, type SeverityLevel, severityLevels, toSeverityLevel } 
 export type ThemePreference = "auto" | "light" | "dark";
 export type AcknowledgementFilter = "all" | "unacknowledged" | "acknowledged";
 export type BadgeCount = "all" | "unacknowledged";
+export type SeverityTiles = "large" | "slim" | "off";
 
 export interface Settings {
   readonly serverUrl: string;
@@ -21,6 +22,8 @@ export interface Settings {
   readonly badgeSeverity: SeverityLevel;
   readonly notifications: boolean;
   readonly notificationSeverity: SeverityLevel;
+  /** How the popup shows the number of problems per severity, which also filter the list on a click. */
+  readonly severityTiles: SeverityTiles;
   readonly theme: ThemePreference;
   /** Language code chosen in the settings, empty to follow the browser. */
   readonly language: string;
@@ -31,6 +34,7 @@ export const refreshChoices: readonly number[] = [30, 60, 120, 300, 600, 900];
 export const themeChoices: readonly ThemePreference[] = ["auto", "light", "dark"];
 export const acknowledgementChoices: readonly AcknowledgementFilter[] = ["unacknowledged", "acknowledged", "all"];
 export const badgeCountChoices: readonly BadgeCount[] = ["all", "unacknowledged"];
+export const severityTilesChoices: readonly SeverityTiles[] = ["large", "slim", "off"];
 
 export const defaultSettings: Settings = {
   serverUrl: "",
@@ -46,6 +50,7 @@ export const defaultSettings: Settings = {
   badgeSeverity: 0,
   notifications: false,
   notificationSeverity: 3,
+  severityTiles: "large",
   theme: "auto",
   language: "",
 };
@@ -68,6 +73,7 @@ export function normalizeSettings(value: unknown): Settings {
     badgeSeverity: toSeverityLevel(stored["badgeSeverity"], defaultSettings.badgeSeverity),
     notifications: flag(stored["notifications"], defaultSettings.notifications),
     notificationSeverity: toSeverityLevel(stored["notificationSeverity"], defaultSettings.notificationSeverity),
+    severityTiles: choice(stored["severityTiles"], severityTilesChoices, defaultSettings.severityTiles),
     theme: choice(stored["theme"], themeChoices, defaultSettings.theme),
     language: typeof stored["language"] === "string" ? stored["language"].trim() : defaultSettings.language,
   };
