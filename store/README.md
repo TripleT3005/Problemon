@@ -1,11 +1,12 @@
 # Store-Unterlagen
 
-Unterlagen für den Chrome Web Store und Microsoft Edge Add-ons. Der Ordner gehört nicht zur Erweiterung und ist nicht Teil der Release-ZIP.
+Unterlagen für den Chrome Web Store, Microsoft Edge Add-ons und Firefox-Add-ons. Der Ordner gehört nicht zur Erweiterung und ist nicht Teil der Release-ZIP.
 
 | Datei | Inhalt |
 |---|---|
 | `CHROME.md` | Eintrag, Texte und Datenschutz-Angaben für den Chrome Web Store |
 | `EDGE.md` | Eintrag, Suchbegriffe und Prüfhinweis für Edge Add-ons |
+| `FIREFOX.md` | Eintrag, Quellcode, Datenschutzrichtlinie und Prüfhinweis für Firefox-Add-ons |
 | `screenshots.mjs` | Erzeugt alle Bilder in `images/` aus dem Test-Zabbix |
 | `images/en/`, `images/de/` | Screenshots mit Bildunterschrift auf Englisch und Deutsch |
 | `images/promo-small-440x280.png` | Kleine Werbekachel |
@@ -16,6 +17,7 @@ Unterlagen für den Chrome Web Store und Microsoft Edge Add-ons. Der Ordner geh�
 - Kleine Werbekachel: 440 × 280, ebenfalls ohne Alpha
 - Chrome: bis zu 5 Screenshots, Händlersymbol 128 × 128 aus `../extension/icons/icon-128.png`
 - Edge: bis zu 6 Screenshots, Store-Logo 300 × 300 (mit transparenten Ecken)
+- Firefox: Screenshots aus `images/en`, das Symbol kommt aus dem Manifest
 
 ## Bilder neu erstellen
 

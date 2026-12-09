@@ -1,4 +1,5 @@
-// Starts Chromium with the built extension, for the end-to-end tests and the store screenshots.
+// Starts Chromium with the built extension, for the end-to-end tests and the store screenshots, and prepares the
+// extension for the tests in Firefox.
 
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,15 +16,15 @@ export const popupViewport = { width: 680, height: 600 };
 
 // Browser
 /**
- * A copy of the extension that already holds the permissions for the test Zabbix and for notifications,
- * because the permission prompt of Chromium is browser UI that Playwright cannot answer.
+ * A copy of the extension that already holds the permissions for the test Zabbix at the given address and for
+ * notifications, because the permission prompt of the browser is browser UI that the tests cannot answer.
  */
-function prepareExtension() {
+export function prepareExtension(serverUrl = zabbixUrl) {
   const folder = mkdtempSync(join(tmpdir(), "problemon-extension-"));
   cpSync(join(root, "extension"), folder, { recursive: true });
   const manifestPath = join(folder, "manifest.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  const url = new URL(zabbixUrl);
+  const url = new URL(serverUrl);
   manifest.host_permissions = [`${url.protocol}//${url.hostname}/*`];
   manifest.permissions = [...manifest.permissions, "notifications"];
   writeFileSync(manifestPath, JSON.stringify(manifest));

@@ -10,11 +10,13 @@
     "check": "biome ci --error-on-warnings",
     "format": "biome check --write",
     "test": "tsc -p tests && node --test \"tests/**/*.test.ts\"",
-    "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/*.e2e.mjs\""
+    "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/*.e2e.mjs\"",
+    "test:e2e:firefox": "node --test --test-concurrency=1 \"tests/e2e/*.firefox.mjs\""
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "playwright": "1.65.2",
+    "selenium-webdriver": "4.54.0",
     "typescript": "^7.0.2"
   }
 }

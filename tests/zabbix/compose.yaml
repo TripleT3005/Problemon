@@ -85,6 +85,25 @@ services:
     container_name: problemon-test-store
     command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npm run build && node store/screenshots.mjs"]
 
+  # Firefox for the end-to-end tests in Firefox, which drive it over WebDriver from outside the container.
+  # FIREFOX_VERSION picks the version, for example the lowest one that the manifest allows.
+  firefox:
+    profiles: ["firefox"]
+    image: selenium/standalone-firefox:${FIREFOX_VERSION:-latest}
+    container_name: problemon-test-firefox
+    <<: *labels
+    shm_size: 2gb
+    # geckodriver runs without the Selenium server, because only its own option lets the tests use the pages of the
+    # extension, which Firefox counts as privileged.
+    entrypoint: ["geckodriver", "--host", "0.0.0.0", "--port", "4444", "--allow-hosts", "localhost", "--allow-system-access"]
+    ports:
+      - "127.0.0.1:${PROBLEMON_FIREFOX_PORT:-4444}:4444"
+    healthcheck:
+      test: ["CMD-SHELL", 'curl -fsS http://localhost:4444/status | grep -q ''"ready": *true''']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
 volumes:
   database:
   e2e-node-modules:
