@@ -2,6 +2,7 @@ import { type AutoPopup, autoPopupChoices } from "./autoPopup.ts";
 import { normalizePatterns, type TextFilters, textFilterKeys } from "./filters.ts";
 import { isRecord, stringArray } from "./json.ts";
 import { isSeverityLevel, type SeverityLevel, severityLevels, toSeverityLevel } from "./severity.ts";
+import { type SoundChoice, soundChoices } from "./sounds.ts";
 
 // Types
 export type ThemePreference = "auto" | "light" | "dark";
@@ -26,6 +27,7 @@ export interface Settings extends TextFilters {
   readonly newProblemSeverity: SeverityLevel;
   readonly notifications: boolean;
   readonly autoPopup: AutoPopup;
+  readonly sound: SoundChoice;
   /** How the popup shows the number of problems per severity, which also filter the list on a click. */
   readonly severityTiles: SeverityTiles;
   /** New problems blink in the popup for the blink period of Zabbix. */
@@ -63,6 +65,7 @@ export const defaultSettings: Settings = {
   newProblemSeverity: 3,
   notifications: false,
   autoPopup: "off",
+  sound: "off",
   severityTiles: "large",
   blinkNewProblems: true,
   theme: "auto",
@@ -95,6 +98,7 @@ export function normalizeSettings(value: unknown): Settings {
     newProblemSeverity: toSeverityLevel(stored["newProblemSeverity"] ?? stored["notificationSeverity"], defaultSettings.newProblemSeverity),
     notifications: flag(stored["notifications"], defaultSettings.notifications),
     autoPopup: choice(stored["autoPopup"], autoPopupChoices, defaultSettings.autoPopup),
+    sound: choice(stored["sound"], soundChoices, defaultSettings.sound),
     severityTiles: choice(stored["severityTiles"], severityTilesChoices, defaultSettings.severityTiles),
     blinkNewProblems: flag(stored["blinkNewProblems"], defaultSettings.blinkNewProblems),
     theme: choice(stored["theme"], themeChoices, defaultSettings.theme),

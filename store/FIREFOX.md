@@ -45,7 +45,7 @@ English:
 ```
 Problemon only connects to the Zabbix server whose address you enter, and only after you have allowed Firefox to access this address. It sends JSON-RPC requests to the Zabbix API of this server with your API token in the Authorization header and without cookies, and receives the problems, hosts, host groups and severity settings it shows. When you acknowledge a problem in the popup, it sends the acknowledgement and the message you write to this server.
 
-The address, the API token and the settings are stored in the local storage of the add-on in your Firefox profile and are not synced. The last result of a check is kept in the session storage until Firefox is closed.
+The address, the API token, the settings and an own sound file, if you choose one, are stored in the local storage of the add-on in your Firefox profile and are not synced. The last result of a check is kept in the session storage until Firefox is closed.
 
 Nothing is sent to the developer or to third parties. There is no telemetry, no tracking and no other network access. Website: https://ckass.de/problemon/
 ```
@@ -54,7 +54,7 @@ Deutsch:
 ```
 Problemon verbindet sich nur mit dem Zabbix-Server, dessen Adresse du einträgst, und erst, nachdem du Firefox den Zugriff auf diese Adresse erlaubt hast. Es sendet JSON-RPC-Anfragen an die Zabbix-API dieses Servers, mit deinem API-Token im Header Authorization und ohne Cookies, und empfängt die Probleme, Hosts, Hostgruppen und Schweregrad-Einstellungen, die es anzeigt. Wenn du im Popup ein Problem bestätigst, sendet es die Bestätigung und die Nachricht, die du schreibst, an diesen Server.
 
-Adresse, API-Token und Einstellungen liegen im lokalen Speicher des Add-ons in deinem Firefox-Profil und werden nicht synchronisiert. Das letzte Ergebnis einer Prüfung bleibt im Sitzungsspeicher, bis Firefox geschlossen wird.
+Adresse, API-Token, Einstellungen und eine eigene Tondatei, falls du eine wählst, liegen im lokalen Speicher des Add-ons in deinem Firefox-Profil und werden nicht synchronisiert. Das letzte Ergebnis einer Prüfung bleibt im Sitzungsspeicher, bis Firefox geschlossen wird.
 
 Nichts wird an den Entwickler oder an Dritte gesendet. Es gibt keine Telemetrie, kein Tracking und keine weiteren Netzwerkzugriffe. Website: https://ckass.de/problemon/
 ```

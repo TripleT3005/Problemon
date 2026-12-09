@@ -26,6 +26,7 @@ describe("normalizeSettings", () => {
         blinkNewProblems: 1,
         includeHosts: "web-*",
         autoPopup: "always",
+        sound: "siren",
         excludeTags: [" ", 5],
       }),
       defaultSettings,
@@ -33,6 +34,7 @@ describe("normalizeSettings", () => {
     assert.equal(defaultSettings.severityTiles, "large");
     assert.equal(defaultSettings.blinkNewProblems, true);
     assert.equal(defaultSettings.autoPopup, "off");
+    assert.equal(defaultSettings.sound, "off");
     assert.equal(defaultSettings.newProblemSeverity, 3);
   });
 
@@ -48,6 +50,7 @@ describe("normalizeSettings", () => {
       includeHosts: [" web-* ", "web-*", "db-01"],
       excludeTags: ["scope:notice"],
       autoPopup: "new",
+      sound: "custom",
       newProblemSeverity: 5,
       severityTiles: "slim",
       blinkNewProblems: false,
@@ -64,6 +67,7 @@ describe("normalizeSettings", () => {
     assert.deepEqual(settings.includeHosts, ["web-*", "db-01"]);
     assert.deepEqual(settings.excludeTags, ["scope:notice"]);
     assert.equal(settings.autoPopup, "new");
+    assert.equal(settings.sound, "custom");
     assert.equal(settings.newProblemSeverity, 5);
     assert.equal(settings.severityTiles, "slim");
     assert.equal(settings.blinkNewProblems, false);

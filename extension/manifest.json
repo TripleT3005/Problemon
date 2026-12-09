@@ -33,7 +33,7 @@
     "page": "pages/options.html",
     "open_in_tab": true
   },
-  "permissions": ["alarms", "storage"],
+  "permissions": ["alarms", "offscreen", "storage"],
   "optional_permissions": ["notifications"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "browser_specific_settings": {

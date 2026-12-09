@@ -77,6 +77,14 @@ async function setGroup(name, choice) {
   await options.getByRole("combobox", { name, exact: true }).selectOption(choice);
 }
 
+// Sound
+/** MPEG-1 Layer III frames at 128 kbit/s and 44.1 kHz without audio data, which decode to silence. */
+function silentMp3(frames = 20) {
+  const frame = Buffer.alloc(417);
+  frame.set([0xff, 0xfb, 0x90, 0x64]);
+  return Buffer.concat(Array.from({ length: frames }, () => frame));
+}
+
 // Popup
 function rows(popup) {
   return popup.locator("#problems tr");
@@ -496,6 +504,38 @@ test("opens the popup with only the new problems", async () => {
     },
     stateTimeoutSeconds,
   );
+});
+
+test("plays the chosen sound and an own MP3 file", async () => {
+  const sound = options.getByRole("combobox", { name: "Play a sound", exact: true });
+  assert.equal(await sound.inputValue(), "off");
+  assert.equal(await options.isDisabled("#test-sound"), true);
+  assert.deepEqual(await sound.locator("option").allTextContents(), ["Off", "Ding-dong", "Beep", "Bell", "Alarm", "Ping", "Own MP3 file"]);
+  const playAndWait = async () => {
+    await options.click("#test-sound");
+    await options.locator("#sound-status").getByText("Sound played.").waitFor();
+  };
+  try {
+    await sound.selectOption("bell");
+    await playAndWait();
+    const offscreenDocuments = await options.evaluate(async () => (await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] })).length);
+    assert.equal(offscreenDocuments, 1, "Chromium plays in an offscreen document");
+
+    await sound.selectOption("custom");
+    assert.match(await options.locator("#sound-file-name").textContent(), /No file chosen yet/);
+    await playAndWait();
+    await options.setInputFiles("#sound-file", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("no sound") });
+    await options.locator("#sound-status").getByText("Please choose an MP3 file.").waitFor();
+    await options.setInputFiles("#sound-file", { name: "fake.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("no sound either") });
+    await options.locator("#sound-status").getByText("The browser cannot play this file.").waitFor();
+    await options.setInputFiles("#sound-file", { name: "silence.mp3", mimeType: "audio/mpeg", buffer: silentMp3() });
+    await options.locator("#sound-status").getByText("Saved: silence.mp3").waitFor();
+    assert.equal(await options.locator("#sound-file-name").textContent(), "Current file: silence.mp3");
+    await screenshot(options.locator(".card", { has: sound }), "options-sound-en");
+    await playAndWait();
+  } finally {
+    await sound.selectOption("off");
+  }
 });
 
 test("acknowledges a problem with a message from the popup", async () => {

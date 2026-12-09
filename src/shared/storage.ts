@@ -3,6 +3,7 @@ import { defaultBlinkSeconds } from "./blink.ts";
 import { isRecord } from "./json.ts";
 import { normalizeSettings, type Settings } from "./settings.ts";
 import { parseStoredSeverityStyles, type SeverityStyle } from "./severity.ts";
+import { type CustomSound, parseCustomSound } from "./sounds.ts";
 import type { Problem, ZabbixErrorKind } from "./zabbix.ts";
 
 // Types
@@ -30,6 +31,8 @@ const settingsKey = "settings";
 const stateKey = "state";
 const stateVersion = 1;
 const popupRequestKey = "popupRequest";
+/** Apart from the settings, which are read often, while the file is only needed to play it. */
+const customSoundKey = "customSound";
 
 // State
 let pendingSave: Promise<unknown> = Promise.resolve();
@@ -79,6 +82,16 @@ export function onStateChanged(listener: (state: PollState | null) => void): voi
       listener(parseState(change.newValue));
     }
   });
+}
+
+// Own sound
+export async function loadCustomSound(): Promise<CustomSound | null> {
+  const stored = await chrome.storage.local.get(customSoundKey);
+  return parseCustomSound(stored[customSoundKey]);
+}
+
+export async function saveCustomSound(sound: CustomSound): Promise<void> {
+  await chrome.storage.local.set({ [customSoundKey]: sound });
 }
 
 // Popup request

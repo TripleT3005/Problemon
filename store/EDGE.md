@@ -48,7 +48,7 @@ The extension only sends requests to the Zabbix address entered by the user. It 
 ```
 
 ## Datenschutz (Privacy)
-- Single purpose und Begründungen für `alarms`, `storage` und `notifications`: wie in CHROME.md
+- Single purpose und Begründungen für `alarms`, `storage`, `notifications` und `offscreen`: wie in CHROME.md
 - Remote code: No
 - Data usage: wie in CHROME.md (Authentication information, Personal communications, Website content), die drei Bestätigungen ankreuzen
 - Privacy policy URL: https://ckass.de/problemon/en/#privacy
