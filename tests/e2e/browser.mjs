@@ -6,10 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { testZabbixUrl } from "../zabbix/api.mjs";
 
 // Constants
 export const root = fileURLToPath(new URL("../../", import.meta.url));
-export const zabbixUrl = (process.env.ZABBIX_URL ?? "http://localhost:8090").replace(/\/+$/, "");
+export const zabbixUrl = testZabbixUrl;
 export const pageViewport = { width: 1100, height: 900 };
 // The largest size of an extension popup.
 export const popupViewport = { width: 680, height: 600 };

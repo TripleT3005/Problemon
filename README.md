@@ -120,6 +120,8 @@ docker compose -f tests/zabbix/compose.yaml up -d --wait
 node tests/zabbix/seed.mjs
 ```
 
+If port 8090 is taken, or Windows has reserved it (`netsh interface ipv4 show excludedportrange protocol=tcp` lists the reserved ranges, which can change after a restart), set the environment variable `PROBLEMON_TEST_PORT` to a free port before these commands, for example `$env:PROBLEMON_TEST_PORT = "18090"` in PowerShell. Docker, the seed script and the tests then use this port; the test Zabbix is at `http://localhost:18090`.
+
 The end-to-end tests load the extension into Chromium with [Playwright](https://playwright.dev) in a container, connect it to the test Zabbix and save screenshots to `tests/e2e/output/`:
 
 ```sh
@@ -264,6 +266,8 @@ npm run check   # Format und Lint mit Biome
 docker compose -f tests/zabbix/compose.yaml up -d --wait
 node tests/zabbix/seed.mjs
 ```
+
+Ist Port 8090 belegt oder von Windows reserviert (`netsh interface ipv4 show excludedportrange protocol=tcp` zeigt die reservierten Bereiche, die sich nach einem Neustart ändern können), setze vor diesen Befehlen die Umgebungsvariable `PROBLEMON_TEST_PORT` auf einen freien Port, in PowerShell etwa `$env:PROBLEMON_TEST_PORT = "18090"`. Docker, das Seed-Skript und die Tests nutzen dann diesen Port; das Test-Zabbix ist unter `http://localhost:18090` erreichbar.
 
 Die End-to-End-Tests laden die Erweiterung mit [Playwright](https://playwright.dev) in einem Container in Chromium, verbinden sie mit dem Test-Zabbix und speichern Screenshots in `tests/e2e/output/`:
 
