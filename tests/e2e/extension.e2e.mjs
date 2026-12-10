@@ -650,6 +650,8 @@ test("notifies about a new problem", async () => {
       Object.keys(notifications).some((id) => id.startsWith("event:")),
       JSON.stringify(notifications),
     );
+    const { knownEventFilter } = await options.evaluate(() => chrome.storage.session.get("knownEventFilter"));
+    assert.match(knownEventFilter, /^[0-9a-f]{64}$/, "only a digest of the filter key, which names the token");
   } finally {
     await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
   }

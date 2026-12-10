@@ -1,7 +1,7 @@
 import { blinkSecondsLeft } from "../shared/blink.ts";
 import { element, externalLink } from "../shared/dom.ts";
 import { errorDetail } from "../shared/errors.ts";
-import { formatTime } from "../shared/format.ts";
+import { formatFullTime, formatTime } from "../shared/format.ts";
 import { t, translatePage } from "../shared/i18n.ts";
 import { applyLanguage, loadTexts } from "../shared/localization.ts";
 import { type AcknowledgeResult, acknowledgeMessage, parseAcknowledgeResult, refreshMessage } from "../shared/messages.ts";
@@ -225,7 +225,7 @@ function problemRow(problem: Problem, blinking: boolean): HTMLTableRowElement {
   const style = severityStyle(state?.severityStyles ?? [], problem.severity);
 
   const time = cell("time-cell", formatTime(problem.clock, languageCode));
-  time.title = new Date(problem.clock * 1000).toLocaleString(languageCode);
+  time.title = formatFullTime(problem.clock, languageCode);
 
   const hosts = cell("host-cell");
   hosts.append(

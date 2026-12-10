@@ -75,6 +75,8 @@ export interface ProblemQuery {
 // Constants
 const defaultTimeoutMs = 15_000;
 const triggerSourceAndObject = { source: 0, object: 0 };
+
+// State
 let requestId = 0;
 
 // Requests
@@ -216,7 +218,12 @@ export async function getProblems(connection: Connection, query: ProblemQuery, o
     if (problems.length >= query.limit || page.length < query.limit || !/^\d+$/.test(lastEventid)) {
       break;
     }
-    eventidTill = String(BigInt(lastEventid) - 1n);
+    const nextEventidTill = BigInt(lastEventid) - 1n;
+    // A server that ignored eventid_till would return the same page again and again.
+    if (eventidTill !== null && nextEventidTill >= BigInt(eventidTill)) {
+      break;
+    }
+    eventidTill = String(nextEventidTill);
   }
   return problems.slice(0, query.limit);
 }

@@ -83,13 +83,14 @@ export async function loadLanguage(code: string, readFile: ReadLanguageFile): Pr
     next = layer.get(fallbackKey) ?? (next === englishCode ? undefined : englishCode);
   }
   const merged = new Map<string, string>();
-  for (const layer of layers.reverse()) {
+  // English first, so that each language further up the chain overrides the texts it has.
+  for (const layer of [...layers].reverse()) {
     for (const [key, value] of layer) {
       merged.set(key, value);
     }
   }
   setTexts(merged);
-  return { code, direction: layers.at(-1)?.get(directionKey) === "rtl" ? "rtl" : "ltr" };
+  return { code, direction: layers[0]?.get(directionKey) === "rtl" ? "rtl" : "ltr" };
 }
 
 async function readOptional(readFile: ReadLanguageFile, code: string): Promise<string> {
