@@ -95,3 +95,50 @@ jobs:
           path: tests/e2e/output/
           retention-days: 7
           if-no-files-found: ignore
+
+  e2e-firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lowest version that the manifest allows, the current ESR and the current release.
+        firefox: ["140.0", "153.0", latest]
+    env:
+      FIREFOX_VERSION: ${{ matrix.firefox }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Start test Zabbix and Firefox
+        run: docker compose -f tests/zabbix/compose.yaml --profile firefox up -d --wait
+
+      - name: Fill test Zabbix
+        run: node tests/zabbix/seed.mjs
+
+      - name: End-to-end tests in Firefox
+        run: npm run test:e2e:firefox
+
+      - name: Show logs
+        if: failure()
+        run: docker compose -f tests/zabbix/compose.yaml --profile firefox logs --no-color --tail 200
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-firefox-${{ matrix.firefox }}-screenshots
+          path: tests/e2e/output/
+          retention-days: 7
+          if-no-files-found: ignore

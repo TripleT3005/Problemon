@@ -46,6 +46,26 @@ describe("manifest", () => {
     assert.ok(existsSync(new URL(worker, extension)), worker);
   });
 
+  test("runs the same background script in Firefox, which has no service worker for extensions", () => {
+    const background = manifest["background"] as Record<string, unknown>;
+    assert.deepEqual(background["scripts"], [background["service_worker"]]);
+  });
+
+  test("keeps addresses with http working in Firefox", () => {
+    // Without an own policy, Firefox upgrades every request of the extension from http to https.
+    const policy = String((manifest["content_security_policy"] as Record<string, unknown>)["extension_pages"]);
+    assert.match(policy, /script-src 'self'/);
+    assert.doesNotMatch(policy, /upgrade-insecure-requests/);
+  });
+
+  test("tells Firefox its id, lowest version and the transmitted data", () => {
+    const gecko = (manifest["browser_specific_settings"] as Record<string, Record<string, unknown>>)["gecko"] ?? {};
+    assert.match(String(gecko["id"]), /^[\w.-]+@[\w.-]+$/);
+    // The built-in consent for data transmission exists from Firefox 140 on.
+    assert.ok(Number.parseFloat(String(gecko["strict_min_version"])) >= 140, String(gecko["strict_min_version"]));
+    assert.deepEqual(gecko["data_collection_permissions"], { required: ["authenticationInfo"] });
+  });
+
   test("the store texts exist in every locale", () => {
     const english = messages("en");
     const german = messages("de");

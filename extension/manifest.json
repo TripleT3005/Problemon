@@ -23,7 +23,11 @@
   },
   "background": {
     "service_worker": "scripts/background/main.js",
+    "scripts": ["scripts/background/main.js"],
     "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
   },
   "options_ui": {
     "page": "pages/options.html",
@@ -31,5 +35,14 @@
   },
   "permissions": ["alarms", "storage"],
   "optional_permissions": ["notifications"],
-  "optional_host_permissions": ["http://*/*", "https://*/*"]
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "problemon@ckass.de",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["authenticationInfo"]
+      }
+    }
+  }
 }

@@ -4,6 +4,18 @@ All notable changes to Problemon for Zabbix, grouped by version in the style of 
 
 Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im Stil von [Keep a Changelog](https://keepachangelog.com/de/). Der Abschnitt einer Version wird als ihre Release-Notizen verwendet (Tag `v<Version>`). Änderungen auf `dev`, die noch nicht veröffentlicht sind, stehen unter [Unreleased] und wandern mit der nächsten Version in deren Abschnitt.
 
+## [Unreleased]
+
+### English
+
+#### Added
+- Problemon also runs in Firefox 140 or later and will be offered on Firefox Add-ons.
+
+### Deutsch
+
+#### Neu
+- Problemon läuft auch in Firefox ab Version 140 und wird über die Firefox-Add-ons angeboten.
+
 ## [0.2.1] - 2026-12-09
 
 ### English

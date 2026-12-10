@@ -6,7 +6,7 @@
 
 ## English
 
-Problemon is a browser extension for Chrome and Edge that shows the current problems of your self-hosted [Zabbix](https://www.zabbix.com) 8.0 in the toolbar. The icon shows the number of problems in the colour of the most severe one, the popup lists them like the problem view of Zabbix, and new problems can show a desktop notification.
+Problemon is a browser extension for Chrome, Edge and Firefox that shows the current problems of your self-hosted [Zabbix](https://www.zabbix.com) 8.0 in the toolbar. The icon shows the number of problems in the colour of the most severe one, the popup lists them like the problem view of Zabbix, and new problems can show a desktop notification.
 
 > **Work in progress:** Problemon is at an early stage of development. Features and settings may still change.
 
@@ -29,14 +29,17 @@ Problemon is a browser extension for Chrome and Edge that shows the current prob
 ### Installation
 - **Chrome:** Chrome Web Store (coming soon)
 - **Edge:** Edge Add-ons (coming soon)
+- **Firefox:** Firefox Add-ons (coming soon)
 
-Requires Chrome or Edge 123 or later.
+Requires Chrome or Edge 123 or later, or Firefox 140 or later.
 
 Manual install from ZIP:
 1. Download the latest ZIP from [Releases](../../releases) and extract it to a folder that stays in place, because the browser loads the extension from there
 2. Open `chrome://extensions` (Edge: `edge://extensions`)
 3. Enable "Developer mode"
 4. Click "Load unpacked" and select the extracted folder
+
+Firefox only keeps extensions that Mozilla has signed, so it gets Problemon from Firefox Add-ons. To try the ZIP, `about:debugging` → *This Firefox* → *Load Temporary Add-on* loads it until Firefox is closed.
 
 Versions 0.x are published as pre-releases. Changes are listed in the [changelog](CHANGELOG.md).
 
@@ -58,13 +61,13 @@ The settings are saved automatically:
 | Desktop notification | Off until you switch it on; the browser then asks for permission. For new problems from the chosen severity, a click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
 | Theme and language | Automatic follows the browser |
 
-The operating system can still hold notifications back, for example with Do not disturb or with its notification settings for Chrome or Edge, in companies also through a policy. Problemon cannot detect this; the test notification shows whether they get through. If a policy blocks the permission itself, Problemon works without notifications.
+The operating system can still hold notifications back, for example with Do not disturb or with its notification settings for the browser, in companies also through a policy. Problemon cannot detect this; the test notification shows whether they get through. If a policy blocks the permission itself, Problemon works without notifications.
 
 Click the icon to open the popup. A click on a severity tile shows only the problems of this severity, a click on a problem opens the event, a click on a host its problems in Zabbix.
 
 ### How it works
 
-Problemon is a Manifest V3 extension without libraries. A service worker asks the [Zabbix API](https://www.zabbix.com/documentation/8.0/en/manual/api) at the chosen interval with the same parameters the problem view of Zabbix 8.0 uses (`problem.get` and `trigger.get`), keeps the result for the popup and updates the icon. The popup and the settings page only read this result; the popup asks for a new check when it opens.
+Problemon is a Manifest V3 extension without libraries. A background script (in Chrome and Edge a service worker) asks the [Zabbix API](https://www.zabbix.com/documentation/8.0/en/manual/api) at the chosen interval with the same parameters the problem view of Zabbix 8.0 uses (`problem.get` and `trigger.get`), keeps the result for the popup and updates the icon. The popup and the settings page only read this result; the popup asks for a new check when it opens.
 
 The texts are in [`extension/lang`](extension/lang) as `key = text` files, so that anyone can translate them; see [LANGUAGES.md](LANGUAGES.md).
 
@@ -82,6 +85,8 @@ With an `https` address the requests are encrypted; with `http` the token travel
 The address, the token and the settings are stored in the local storage of the extension in your browser profile and are not synced. The problems are kept in the session storage of the browser until it is closed. There are no other network accesses, no telemetry and no update check; updates come through the browser's extension store.
 
 Permissions: `storage` for the settings and the last result, `alarms` for the regular check, `notifications` for the desktop notifications, requested only when you switch them on, and access to the address of your Zabbix server, which the browser asks for when you connect.
+
+When you install Problemon, Firefox shows that it transmits authentication information: this is the API token, which only goes to the Zabbix server you enter.
 
 <!-- web:skip -->
 
@@ -113,7 +118,14 @@ The end-to-end tests load the extension into Chromium with [Playwright](https://
 docker compose -f tests/zabbix/compose.yaml --profile e2e run --rm e2e
 ```
 
-`docker compose -f tests/zabbix/compose.yaml down -v` removes the test environment again. The CI runs the same end-to-end tests on every pull request.
+Playwright cannot load extensions into Firefox, so shorter end-to-end tests check the main functions in Firefox with [Selenium WebDriver](https://www.selenium.dev). They drive Firefox in a container and install the extension as a temporary add-on; `FIREFOX_VERSION` picks the version, for example `140.0`:
+
+```sh
+docker compose -f tests/zabbix/compose.yaml --profile firefox up -d --wait
+npm run test:e2e:firefox
+```
+
+`docker compose -f tests/zabbix/compose.yaml --profile firefox down -v` removes the test environment again. The CI runs the same end-to-end tests on every pull request, in Firefox with the lowest version the manifest allows, the current ESR and the current release.
 
 #### Releases
 
@@ -125,13 +137,13 @@ A release is created automatically when a new version in [`extension/manifest.js
 
 [MIT](LICENSE)
 
-The extension contains no third-party code; TypeScript (build), Biome (formatting and lint) and Playwright (end-to-end tests) are only used during development, and no package from `node_modules` is shipped.
+The extension contains no third-party code; TypeScript (build), Biome (formatting and lint), Playwright and Selenium WebDriver (end-to-end tests) are only used during development, and no package from `node_modules` is shipped.
 
 Zabbix is a registered trademark of Zabbix LLC. Problemon is not affiliated with or endorsed by Zabbix LLC.
 
 ## Deutsch
 
-Problemon ist eine Browser-Erweiterung für Chrome und Edge, die die aktuellen Probleme deines selbst gehosteten [Zabbix](https://www.zabbix.com) 8.0 in der Symbolleiste anzeigt. Das Symbol zeigt die Zahl der Probleme in der Farbe des schwersten, das Popup listet sie wie die Problemansicht von Zabbix auf, und neue Probleme können eine Desktop-Benachrichtigung anzeigen.
+Problemon ist eine Browser-Erweiterung für Chrome, Edge und Firefox, die die aktuellen Probleme deines selbst gehosteten [Zabbix](https://www.zabbix.com) 8.0 in der Symbolleiste anzeigt. Das Symbol zeigt die Zahl der Probleme in der Farbe des schwersten, das Popup listet sie wie die Problemansicht von Zabbix auf, und neue Probleme können eine Desktop-Benachrichtigung anzeigen.
 
 > **In Entwicklung:** Problemon steht noch am Anfang. Funktionen und Einstellungen können sich noch ändern.
 
@@ -154,14 +166,17 @@ Problemon ist eine Browser-Erweiterung für Chrome und Edge, die die aktuellen P
 ### Installation
 - **Chrome:** Chrome Web Store (bald verfügbar)
 - **Edge:** Edge-Add-ons (bald verfügbar)
+- **Firefox:** Firefox-Add-ons (bald verfügbar)
 
-Voraussetzung: Chrome oder Edge ab Version 123.
+Voraussetzung: Chrome oder Edge ab Version 123 oder Firefox ab Version 140.
 
 Manuelle Installation aus der ZIP-Datei:
 1. Die neueste ZIP-Datei unter [Releases](../../releases) herunterladen und in einen Ordner entpacken, der bestehen bleibt, denn der Browser lädt die Erweiterung von dort
 2. `chrome://extensions` öffnen (Edge: `edge://extensions`)
 3. „Entwicklermodus“ aktivieren
 4. „Entpackte Erweiterung laden“ und den entpackten Ordner auswählen
+
+Firefox behält nur Erweiterungen, die Mozilla signiert hat, und bekommt Problemon deshalb über die Firefox-Add-ons. Zum Ausprobieren der ZIP-Datei lädt `about:debugging` → *Dieser Firefox* → *Temporäres Add-on laden* sie, bis Firefox geschlossen wird.
 
 Versionen 0.x erscheinen als Vorabversionen. Änderungen stehen im [Changelog](CHANGELOG.md).
 
@@ -183,13 +198,13 @@ Die Einstellungen werden automatisch gespeichert:
 | Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Für neue Probleme ab dem gewählten Schweregrad, ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
 | Design und Sprache | Automatisch folgt dem Browser |
 
-Das Betriebssystem kann Benachrichtigungen trotzdem zurückhalten, etwa mit „Nicht stören“ oder über seine Benachrichtigungseinstellungen für Chrome oder Edge, in Unternehmen auch per Richtlinie. Das kann Problemon nicht erkennen; die Testbenachrichtigung zeigt, ob sie ankommen. Sperrt eine Richtlinie die Berechtigung selbst, funktioniert Problemon ohne Benachrichtigungen.
+Das Betriebssystem kann Benachrichtigungen trotzdem zurückhalten, etwa mit „Nicht stören“ oder über seine Benachrichtigungseinstellungen für den Browser, in Unternehmen auch per Richtlinie. Das kann Problemon nicht erkennen; die Testbenachrichtigung zeigt, ob sie ankommen. Sperrt eine Richtlinie die Berechtigung selbst, funktioniert Problemon ohne Benachrichtigungen.
 
 Ein Klick auf das Symbol öffnet das Popup. Ein Klick auf eine Schweregrad-Kachel zeigt nur die Probleme dieses Schweregrads, ein Klick auf ein Problem öffnet das Ereignis, ein Klick auf einen Host seine Probleme in Zabbix.
 
 ### Funktionsweise
 
-Problemon ist eine Erweiterung nach Manifest V3 ohne Bibliotheken. Ein Service Worker fragt die [Zabbix-API](https://www.zabbix.com/documentation/8.0/en/manual/api) im gewählten Abstand mit denselben Parametern ab, die die Problemansicht von Zabbix 8.0 nutzt (`problem.get` und `trigger.get`), hält das Ergebnis für das Popup bereit und aktualisiert das Symbol. Popup und Einstellungsseite lesen nur dieses Ergebnis; das Popup fordert beim Öffnen eine neue Prüfung an.
+Problemon ist eine Erweiterung nach Manifest V3 ohne Bibliotheken. Ein Hintergrundskript (in Chrome und Edge ein Service Worker) fragt die [Zabbix-API](https://www.zabbix.com/documentation/8.0/en/manual/api) im gewählten Abstand mit denselben Parametern ab, die die Problemansicht von Zabbix 8.0 nutzt (`problem.get` und `trigger.get`), hält das Ergebnis für das Popup bereit und aktualisiert das Symbol. Popup und Einstellungsseite lesen nur dieses Ergebnis; das Popup fordert beim Öffnen eine neue Prüfung an.
 
 Die Texte liegen in [`extension/lang`](extension/lang) als Dateien im Format `Schlüssel = Text`, damit jede und jeder sie übersetzen kann; siehe [LANGUAGES.md](LANGUAGES.md).
 
@@ -207,6 +222,8 @@ Mit einer `https`-Adresse sind die Anfragen verschlüsselt; mit `http` geht das 
 Adresse, Token und Einstellungen liegen im lokalen Speicher der Erweiterung in deinem Browserprofil und werden nicht synchronisiert. Die Probleme bleiben im Sitzungsspeicher des Browsers, bis er geschlossen wird. Weitere Netzwerkzugriffe, Telemetrie oder eine Update-Prüfung gibt es nicht; Updates kommen über den Erweiterungs-Store des Browsers.
 
 Berechtigungen: `storage` für die Einstellungen und das letzte Ergebnis, `alarms` für die regelmäßige Prüfung, `notifications` für die Desktop-Benachrichtigungen, erst angefragt, wenn du sie einschaltest, und Zugriff auf die Adresse deines Zabbix-Servers, nach dem der Browser beim Verbinden fragt.
+
+Bei der Installation zeigt Firefox an, dass Problemon Authentifizierungsdaten überträgt: Das ist das API-Token, das nur an den Zabbix-Server geht, den du einträgst.
 
 <!-- web:skip -->
 
@@ -238,7 +255,14 @@ Die End-to-End-Tests laden die Erweiterung mit [Playwright](https://playwright.d
 docker compose -f tests/zabbix/compose.yaml --profile e2e run --rm e2e
 ```
 
-`docker compose -f tests/zabbix/compose.yaml down -v` entfernt die Testumgebung wieder. Die CI führt dieselben End-to-End-Tests bei jedem Pull Request aus.
+Playwright kann keine Erweiterungen in Firefox laden, deshalb prüfen kürzere End-to-End-Tests die wichtigsten Funktionen in Firefox mit [Selenium WebDriver](https://www.selenium.dev). Sie steuern Firefox in einem Container und installieren die Erweiterung als temporäres Add-on; `FIREFOX_VERSION` wählt die Version, zum Beispiel `140.0`:
+
+```sh
+docker compose -f tests/zabbix/compose.yaml --profile firefox up -d --wait
+npm run test:e2e:firefox
+```
+
+`docker compose -f tests/zabbix/compose.yaml --profile firefox down -v` entfernt die Testumgebung wieder. Die CI führt dieselben End-to-End-Tests bei jedem Pull Request aus, in Firefox mit der niedrigsten vom Manifest erlaubten Version, der aktuellen ESR und der aktuellen Version.
 
 #### Releases
 
@@ -250,6 +274,6 @@ Ein Release entsteht automatisch, sobald eine neue Version in [`extension/manife
 
 [MIT](LICENSE)
 
-Die Erweiterung enthält keinen fremden Code; TypeScript (Bauen), Biome (Formatierung und Lint) und Playwright (End-to-End-Tests) dienen nur der Entwicklung, kein Paket aus `node_modules` wird mitgeliefert.
+Die Erweiterung enthält keinen fremden Code; TypeScript (Bauen), Biome (Formatierung und Lint), Playwright und Selenium WebDriver (End-to-End-Tests) dienen nur der Entwicklung, kein Paket aus `node_modules` wird mitgeliefert.
 
 Zabbix ist eine eingetragene Marke der Zabbix LLC. Problemon steht in keiner Verbindung zur Zabbix LLC und wird von ihr nicht unterstützt.
