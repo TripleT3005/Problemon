@@ -1,5 +1,6 @@
 import { canOpenPopupAutomatically } from "../shared/autoPopup.ts";
 import { defaultBlinkSeconds } from "../shared/blink.ts";
+import { errorDetail } from "../shared/errors.ts";
 import { t } from "../shared/i18n.ts";
 import { loadTexts } from "../shared/localization.ts";
 import {
@@ -129,7 +130,7 @@ async function checkProblems(): Promise<void> {
 }
 
 function toStateError(caught: unknown): StateError {
-  return caught instanceof ZabbixError ? { kind: caught.kind, detail: caught.detail } : { kind: "network", detail: String(caught) };
+  return caught instanceof ZabbixError ? { kind: caught.kind, detail: caught.detail } : { kind: "network", detail: errorDetail(caught) };
 }
 
 async function configurationError(settings: Settings): Promise<StateError | null> {
@@ -283,7 +284,7 @@ async function playChosenSound(settings: Settings): Promise<SoundResult> {
     await ensureOffscreenDocument(offscreen);
     return parseSoundResult(await chrome.runtime.sendMessage(message));
   } catch (error) {
-    return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+    return { ok: false, detail: errorDetail(error) };
   }
 }
 

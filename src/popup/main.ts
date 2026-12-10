@@ -1,5 +1,6 @@
 import { blinkSecondsLeft } from "../shared/blink.ts";
 import { element, externalLink } from "../shared/dom.ts";
+import { errorDetail } from "../shared/errors.ts";
 import { formatTime } from "../shared/format.ts";
 import { t, translatePage } from "../shared/i18n.ts";
 import { applyLanguage, loadTexts } from "../shared/localization.ts";
@@ -296,7 +297,7 @@ async function submitAcknowledge(): Promise<void> {
   try {
     result = parseAcknowledgeResult(await chrome.runtime.sendMessage(acknowledgeMessage(eventid, acknowledgeMessageInput.value)));
   } catch (error) {
-    result = { ok: false, error: { kind: "network", detail: String(error) } };
+    result = { ok: false, error: { kind: "network", detail: errorDetail(error) } };
   }
   setAcknowledgeBusy(false);
   if (acknowledgingEventid !== eventid) {

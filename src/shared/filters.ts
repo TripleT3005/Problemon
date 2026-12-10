@@ -45,14 +45,35 @@ export function patternLines(text: string): string[] {
   return normalizePatterns(text.split(/\r?\n/));
 }
 
-/** The whole text has to match; * stands for any text and upper and lower case are the same. */
+/**
+ * The whole text has to match; * stands for any text and upper and lower case are the same.
+ * The parts between the stars are looked up one after another, each as early as possible, which takes linear time; a
+ * regular expression with several stars can backtrack for minutes on a long text that does not match.
+ */
 export function wildcardMatcher(pattern: string): Matcher<string> {
-  const source = pattern
-    .split("*")
-    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join(".*");
-  const expression = new RegExp(`^${source}$`, "isu");
-  return (value) => expression.test(value);
+  const parts = pattern.toLowerCase().split("*");
+  const first = parts[0] ?? "";
+  if (parts.length === 1) {
+    return (value) => value.toLowerCase() === first;
+  }
+  const last = parts.at(-1) ?? "";
+  const middle = parts.slice(1, -1).filter((part) => part !== "");
+  return (value) => {
+    const text = value.toLowerCase();
+    const end = text.length - last.length;
+    if (end < first.length || !text.startsWith(first) || !text.endsWith(last)) {
+      return false;
+    }
+    let position = first.length;
+    for (const part of middle) {
+      const found = text.indexOf(part, position);
+      if (found < 0 || found + part.length > end) {
+        return false;
+      }
+      position = found + part.length;
+    }
+    return true;
+  };
 }
 
 /** "name" matches a tag with any value, "name:value" also the value; Zabbix shows tags the same way. */
