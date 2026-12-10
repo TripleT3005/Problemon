@@ -80,6 +80,25 @@
       </section>
 
       <section class="card">
+        <h2 data-text="options.textFilters">Hosts, problems and tags</h2>
+        <p class="hint" data-text="options.textFilters.hint"></p>
+        <div class="text-filters">
+          <span></span>
+          <span id="text-filter-include" class="text-filter-heading" data-text="options.textFilters.include">Show only</span>
+          <span id="text-filter-exclude" class="text-filter-heading" data-text="options.textFilters.exclude">Hide</span>
+          <span id="text-filter-hosts" class="text-filter-name" data-text="options.textFilters.hosts">Hosts</span>
+          <textarea id="include-hosts" rows="2" spellcheck="false" autocomplete="off" placeholder="web-*" aria-labelledby="text-filter-hosts text-filter-include"></textarea>
+          <textarea id="exclude-hosts" rows="2" spellcheck="false" autocomplete="off" placeholder="printer-*" aria-labelledby="text-filter-hosts text-filter-exclude"></textarea>
+          <span id="text-filter-problems" class="text-filter-name" data-text="options.textFilters.problems">Problems</span>
+          <textarea id="include-problems" rows="2" spellcheck="false" autocomplete="off" placeholder="*disk*" aria-labelledby="text-filter-problems text-filter-include"></textarea>
+          <textarea id="exclude-problems" rows="2" spellcheck="false" autocomplete="off" placeholder="*certificate*" aria-labelledby="text-filter-problems text-filter-exclude"></textarea>
+          <span id="text-filter-tags" class="text-filter-name" data-text="options.textFilters.tags">Tags</span>
+          <textarea id="include-tags" rows="2" spellcheck="false" autocomplete="off" placeholder="scope:availability" aria-labelledby="text-filter-tags text-filter-include"></textarea>
+          <textarea id="exclude-tags" rows="2" spellcheck="false" autocomplete="off" placeholder="scope:notice" aria-labelledby="text-filter-tags text-filter-exclude"></textarea>
+        </div>
+      </section>
+
+      <section class="card">
         <h2 data-text="options.updates">Updates and notifications</h2>
         <div class="field">
           <label for="refresh-seconds" data-text="options.refresh">Check every</label>

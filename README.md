@@ -22,7 +22,7 @@ Problemon is a browser extension for Chrome, Edge and Firefox that shows the cur
 - Popup with tiles per severity (click to filter), a search and the problems with time, host, operational data, duration and acknowledgement status
 - Links to the event, to the problems of a host and to the problem view in Zabbix
 - The same problems as the problem view of Zabbix 8.0: without problems of disabled hosts and triggers, without problems hidden by dependencies and, if you want, without suppressed problems and symptoms
-- Filters for severities, acknowledgement status and host groups, including nested groups
+- Filters for severities, acknowledgement status and host groups, including nested groups, and wildcard filters for hosts, problems and tags
 - Desktop notifications for new problems from a chosen severity
 - Severity names and colours from your Zabbix, light and dark mode in the colours of the Zabbix themes, English and German
 
@@ -56,6 +56,7 @@ The settings are saved automatically:
 | Show suppressed problems | Also problems of hosts in maintenance |
 | Show symptoms | Also problems that Zabbix marked as symptoms of a cause |
 | Host groups | *Show* limits the problems to the marked groups, *Hide* always leaves groups out; nested groups follow their parent group, as in Zabbix |
+| Hosts, problems and tags | One pattern per line, `*` for any text, upper and lower case do not matter; hosts by their visible name, tags as `name` or `name:value`. *Show only* needs a match in each filled field, *Hide* leaves out matching problems. The filters also apply to the number on the icon and to the notifications |
 | Check every | 30 seconds to 15 minutes |
 | Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
 | Desktop notification | Off until you switch it on; the browser then asks for permission. For new problems from the chosen severity, a click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
@@ -80,7 +81,7 @@ Problemon only connects to the Zabbix server you enter, and only after you have 
 - `apiinfo.version` when you connect, to show the version
 - `settings.get` for the names and colours of the severities and the blink period
 - `hostgroup.get` for the list of host groups and the group filter, `host.get` if you hide host groups
-- `problem.get` and `trigger.get` for the problems
+- `problem.get` and `trigger.get` for the problems, with their tags if you filter by tags; the filters for hosts, problems and tags work in the browser and are not sent
 
 With an `https` address the requests are encrypted; with `http` the token travels through the network in plain text, which the settings point out below the address, so use `http` only in a network you trust. Problemon does not follow redirects, so that the token only goes to the address you entered.
 
@@ -107,7 +108,7 @@ npm run check   # format and lint with Biome
 
 #### Test environment
 
-[`tests/zabbix/compose.yaml`](tests/zabbix/compose.yaml) starts Zabbix 8.0 with PostgreSQL in Docker at `http://localhost:8090`. The seed script creates host groups, hosts and problems of every severity, an API token for Problemon and a user for the web frontend; both are written to `tests/zabbix/output/`.
+[`tests/zabbix/compose.yaml`](tests/zabbix/compose.yaml) starts Zabbix 8.0 with PostgreSQL in Docker at `http://localhost:8090`. The seed script creates host groups, hosts and problems of every severity with tags, an API token for Problemon and a user for the web frontend; both are written to `tests/zabbix/output/`.
 
 ```sh
 docker compose -f tests/zabbix/compose.yaml up -d --wait
@@ -161,7 +162,7 @@ Problemon ist eine Browser-Erweiterung für Chrome, Edge und Firefox, die die ak
 - Popup mit Kacheln je Schweregrad (zum Filtern anklicken), einer Suche und den Problemen mit Zeit, Host, Betriebsdaten, Dauer und Bestätigungsstatus
 - Links zum Ereignis, zu den Problemen eines Hosts und zur Problemansicht in Zabbix
 - Dieselben Probleme wie in der Problemansicht von Zabbix 8.0: ohne Probleme deaktivierter Hosts und Trigger, ohne durch Abhängigkeiten verdeckte Probleme und auf Wunsch ohne unterdrückte Probleme und Symptome
-- Filter für Schweregrade, Bestätigungsstatus und Hostgruppen, auch verschachtelte Gruppen
+- Filter für Schweregrade, Bestätigungsstatus und Hostgruppen, auch verschachtelte Gruppen, sowie Platzhalter-Filter für Hosts, Probleme und Tags
 - Desktop-Benachrichtigungen für neue Probleme ab einem gewählten Schweregrad
 - Namen und Farben der Schweregrade aus deinem Zabbix, heller und dunkler Modus in den Farben der Zabbix-Designs, Englisch und Deutsch
 
@@ -195,6 +196,7 @@ Die Einstellungen werden automatisch gespeichert:
 | Unterdrückte Probleme zeigen | Auch Probleme von Hosts in Wartung |
 | Symptome zeigen | Auch Probleme, die Zabbix als Symptom einer Ursache markiert hat |
 | Hostgruppen | *Zeigen* beschränkt die Probleme auf die markierten Gruppen, *Ausblenden* lässt Gruppen immer weg; verschachtelte Gruppen folgen wie in Zabbix ihrer übergeordneten Gruppe |
+| Hosts, Probleme und Tags | Ein Muster pro Zeile, `*` für beliebigen Text, Groß- und Kleinschreibung spielt keine Rolle; Hosts mit ihrem sichtbaren Namen, Tags als `Name` oder `Name:Wert`. *Nur zeigen* verlangt einen Treffer in jedem ausgefüllten Feld, *Ausblenden* lässt passende Probleme weg. Die Filter gelten auch für die Zahl am Symbol und die Benachrichtigungen |
 | Prüfen alle | 30 Sekunden bis 15 Minuten |
 | Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
 | Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Für neue Probleme ab dem gewählten Schweregrad, ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
@@ -219,7 +221,7 @@ Problemon verbindet sich nur mit dem Zabbix-Server, den du einträgst, und erst,
 - `apiinfo.version` beim Verbinden, um die Version anzuzeigen
 - `settings.get` für Namen und Farben der Schweregrade und die Blinkdauer
 - `hostgroup.get` für die Liste der Hostgruppen und den Gruppenfilter, `host.get`, wenn du Hostgruppen ausblendest
-- `problem.get` und `trigger.get` für die Probleme
+- `problem.get` und `trigger.get` für die Probleme, mit ihren Tags, wenn du nach Tags filterst; die Filter für Hosts, Probleme und Tags wirken im Browser und werden nicht gesendet
 
 Mit einer `https`-Adresse sind die Anfragen verschlüsselt; mit `http` geht das Token im Klartext durchs Netz, worauf die Einstellungen unter der Adresse hinweisen, nutze `http` daher nur in einem Netz, dem du vertraust. Problemon folgt keinen Weiterleitungen, damit das Token nur an die eingetragene Adresse geht.
 
@@ -246,7 +248,7 @@ npm run check   # Format und Lint mit Biome
 
 #### Testumgebung
 
-[`tests/zabbix/compose.yaml`](tests/zabbix/compose.yaml) startet Zabbix 8.0 mit PostgreSQL in Docker unter `http://localhost:8090`. Das Seed-Skript legt Hostgruppen, Hosts und Probleme aller Schweregrade an, dazu ein API-Token für Problemon und einen Benutzer für die Weboberfläche; beides landet in `tests/zabbix/output/`.
+[`tests/zabbix/compose.yaml`](tests/zabbix/compose.yaml) startet Zabbix 8.0 mit PostgreSQL in Docker unter `http://localhost:8090`. Das Seed-Skript legt Hostgruppen, Hosts und Probleme aller Schweregrade mit Tags an, dazu ein API-Token für Problemon und einen Benutzer für die Weboberfläche; beides landet in `tests/zabbix/output/`.
 
 ```sh
 docker compose -f tests/zabbix/compose.yaml up -d --wait

@@ -36,6 +36,10 @@ const hosts = [
         value: 12.4,
         age: 42 * minute,
         trigger: "High CPU load",
+        tags: [
+          { tag: "component", value: "cpu" },
+          { tag: "scope", value: "performance" },
+        ],
         condition: ">8",
         priority: 3,
         opdata: "Load: {ITEM.LASTVALUE1}",
@@ -47,6 +51,10 @@ const hosts = [
         value: 97.2,
         age: 5 * hour,
         trigger: "Disk space is critically low on /var",
+        tags: [
+          { tag: "component", value: "storage" },
+          { tag: "scope", value: "capacity" },
+        ],
         condition: ">95",
         priority: 4,
         opdata: "Used: {ITEM.LASTVALUE1} %",
@@ -59,6 +67,10 @@ const hosts = [
         value: 61.5,
         age: 30 * minute,
         trigger: "High memory utilization",
+        tags: [
+          { tag: "component", value: "memory" },
+          { tag: "scope", value: "capacity" },
+        ],
         condition: ">90",
         priority: 4,
         opdata: "Used: {ITEM.LASTVALUE1} %",
@@ -77,6 +89,10 @@ const hosts = [
         value: 0,
         age: 7 * minute,
         trigger: "HTTP service is down",
+        tags: [
+          { tag: "component", value: "http" },
+          { tag: "scope", value: "availability" },
+        ],
         condition: "=0",
         priority: 5,
       },
@@ -87,6 +103,10 @@ const hosts = [
         value: 6,
         age: 2 * day,
         trigger: "TLS certificate expires in less than 7 days",
+        tags: [
+          { tag: "component", value: "tls" },
+          { tag: "scope", value: "notice" },
+        ],
         condition: "<7",
         priority: 1,
         opdata: "{ITEM.LASTVALUE1} days left",
@@ -104,6 +124,10 @@ const hosts = [
         value: 420,
         age: 26 * minute,
         trigger: "PostgreSQL replication lag is over 5 minutes",
+        tags: [
+          { tag: "component", value: "database" },
+          { tag: "scope", value: "performance" },
+        ],
         condition: ">300",
         priority: 4,
         opdata: "Lag: {ITEM.LASTVALUE1} s",
@@ -115,6 +139,10 @@ const hosts = [
         value: 190,
         age: 3 * hour,
         trigger: "Too many PostgreSQL connections",
+        tags: [
+          { tag: "component", value: "database" },
+          { tag: "scope", value: "capacity" },
+        ],
         condition: ">180",
         priority: 2,
         acknowledge: "Known, the pool size is raised tonight.",
@@ -133,6 +161,10 @@ const hosts = [
         value: 0,
         age: 50 * minute,
         trigger: "Deployment health check failed",
+        tags: [
+          { tag: "component", value: "application" },
+          { tag: "scope", value: "availability" },
+        ],
         condition: "=0",
         priority: 3,
       },
@@ -149,6 +181,10 @@ const hosts = [
         value: 4,
         age: 4 * day,
         trigger: "Toner is low",
+        tags: [
+          { tag: "component", value: "printer" },
+          { tag: "scope", value: "notice" },
+        ],
         condition: "<5",
         priority: 0,
         opdata: "{ITEM.LASTVALUE1} %",
@@ -160,6 +196,10 @@ const hosts = [
         value: 1,
         age: 18 * minute,
         trigger: "Paper jam",
+        tags: [
+          { tag: "component", value: "printer" },
+          { tag: "scope", value: "availability" },
+        ],
         condition: "=1",
         priority: 2,
         acknowledge: "Someone is on the way.",
@@ -177,6 +217,10 @@ const hosts = [
         value: 2,
         age: 12 * minute,
         trigger: "Interface Gi0/1 is down",
+        tags: [
+          { tag: "component", value: "network" },
+          { tag: "scope", value: "availability" },
+        ],
         condition: "=2",
         priority: 4,
       },
@@ -188,6 +232,10 @@ const hosts = [
         value: 0,
         age: 11 * minute,
         trigger: "Uplink is unreachable",
+        tags: [
+          { tag: "component", value: "network" },
+          { tag: "scope", value: "availability" },
+        ],
         condition: "=0",
         priority: 3,
         dependsOn: "net.if.status[Gi0/1]",
@@ -244,6 +292,9 @@ async function createData(token) {
       };
       if (check.opdata) {
         trigger.opdata = check.opdata;
+      }
+      if (check.tags) {
+        trigger.tags = check.tags;
       }
       if (check.dependsOn) {
         trigger.dependencies = [{ triggerid: triggerIds.get(check.dependsOn) }];
