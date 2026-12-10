@@ -3,7 +3,7 @@ import { element, externalLink } from "../shared/dom.ts";
 import { formatTime } from "../shared/format.ts";
 import { t, translatePage } from "../shared/i18n.ts";
 import { applyLanguage, loadTexts } from "../shared/localization.ts";
-import { refreshMessage } from "../shared/messages.ts";
+import { type AcknowledgeResult, acknowledgeMessage, parseAcknowledgeResult, refreshMessage } from "../shared/messages.ts";
 import { hostNames, matchesSearch, sortProblems, summarize } from "../shared/problems.ts";
 import { defaultSettings, isConfigured, type Settings } from "../shared/settings.ts";
 import { severityLevels, severityStyle } from "../shared/severity.ts";
@@ -29,6 +29,13 @@ const problemRows = element<HTMLTableSectionElement>("problems");
 const emptyText = element<HTMLElement>("empty");
 const updatedText = element<HTMLElement>("updated");
 const shownText = element<HTMLElement>("shown");
+const acknowledgeDialog = element<HTMLDialogElement>("acknowledge-dialog");
+const acknowledgeForm = element<HTMLFormElement>("acknowledge-form");
+const acknowledgeProblemText = element<HTMLElement>("acknowledge-problem");
+const acknowledgeMessageInput = element<HTMLTextAreaElement>("acknowledge-message");
+const acknowledgeStatus = element<HTMLElement>("acknowledge-status");
+const acknowledgeCancelButton = element<HTMLButtonElement>("acknowledge-cancel");
+const acknowledgeConfirmButton = element<HTMLButtonElement>("acknowledge-confirm");
 
 // State
 let settings: Settings = defaultSettings;
@@ -36,6 +43,9 @@ let state: PollState | null = null;
 let languageCode = "en";
 const selectedSeverities = new Set<number>();
 let blinkEndTimer: ReturnType<typeof setTimeout> | undefined;
+/** The event of the problem in the acknowledge dialog, null while the dialog is closed. */
+let acknowledgingEventid: string | null = null;
+let acknowledgeBusy = false;
 
 // Start
 async function start(): Promise<void> {
@@ -70,6 +80,21 @@ function bindEvents(): void {
   openZabbixButton.addEventListener("click", () => void chrome.tabs.create({ url: problemViewUrl(settings.serverUrl) }));
   messageAction.addEventListener("click", () => void chrome.runtime.openOptionsPage());
   searchInput.addEventListener("input", render);
+  acknowledgeForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void submitAcknowledge();
+  });
+  acknowledgeCancelButton.addEventListener("click", () => acknowledgeDialog.close());
+  acknowledgeDialog.addEventListener("cancel", (event) => {
+    // Closing would not stop the request, so the problem could be acknowledged after all.
+    if (acknowledgeBusy) {
+      event.preventDefault();
+    }
+  });
+  acknowledgeDialog.addEventListener("close", () => {
+    acknowledgingEventid = null;
+    document.body.classList.remove("has-dialog");
+  });
 }
 
 async function refresh(): Promise<void> {
@@ -203,10 +228,24 @@ function problemRow(problem: Problem, blinking: boolean): HTMLTableRowElement {
   }
 
   const duration = cell("duration-cell", durationText(Date.now() / 1000 - problem.clock));
-  const acknowledged = cell(problem.acknowledged ? "ack-cell green" : "ack-cell red", t(problem.acknowledged ? "popup.yes" : "popup.no"));
+  const acknowledged = problem.acknowledged ? cell("ack-cell green", t("popup.yes")) : acknowledgeCell(problem);
 
   row.append(time, hosts, name, duration, acknowledged);
   return row;
+}
+
+/** Like in Zabbix, the "No" of an unacknowledged problem opens the dialog to acknowledge it. */
+function acknowledgeCell(problem: Problem): HTMLTableCellElement {
+  const result = cell("ack-cell red");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "ack-button";
+  button.textContent = t("popup.no");
+  button.title = t("popup.acknowledge");
+  button.setAttribute("aria-haspopup", "dialog");
+  button.addEventListener("click", () => openAcknowledgeDialog(problem));
+  result.append(button);
+  return result;
 }
 
 function cell(className: string, text = ""): HTMLTableCellElement {
@@ -214,6 +253,55 @@ function cell(className: string, text = ""): HTMLTableCellElement {
   result.className = className;
   result.textContent = text;
   return result;
+}
+
+// Acknowledging
+function openAcknowledgeDialog(problem: Problem): void {
+  acknowledgingEventid = problem.eventid;
+  acknowledgeProblemText.textContent = `${hostNames(problem)}: ${problem.name}`;
+  acknowledgeMessageInput.value = "";
+  setAcknowledgeBusy(false);
+  showAcknowledgeStatus("", "");
+  // The popup grows with its content, and the dialog is not part of it.
+  document.body.classList.add("has-dialog");
+  acknowledgeDialog.showModal();
+}
+
+async function submitAcknowledge(): Promise<void> {
+  const eventid = acknowledgingEventid;
+  if (eventid === null || acknowledgeBusy) {
+    return;
+  }
+  setAcknowledgeBusy(true);
+  showAcknowledgeStatus("busy", t("popup.acknowledge.busy"));
+  let result: AcknowledgeResult;
+  try {
+    result = parseAcknowledgeResult(await chrome.runtime.sendMessage(acknowledgeMessage(eventid, acknowledgeMessageInput.value)));
+  } catch (error) {
+    result = { ok: false, error: { kind: "network", detail: String(error) } };
+  }
+  setAcknowledgeBusy(false);
+  if (acknowledgingEventid !== eventid) {
+    return;
+  }
+  if (result.ok) {
+    acknowledgeDialog.close();
+  } else {
+    showAcknowledgeStatus("error", errorText(result.error));
+    acknowledgeMessageInput.focus();
+  }
+}
+
+function setAcknowledgeBusy(busy: boolean): void {
+  acknowledgeBusy = busy;
+  acknowledgeMessageInput.readOnly = busy;
+  acknowledgeCancelButton.disabled = busy;
+  acknowledgeConfirmButton.disabled = busy;
+}
+
+function showAcknowledgeStatus(kind: "" | "busy" | "error", text: string): void {
+  acknowledgeStatus.dataset["kind"] = kind;
+  acknowledgeStatus.textContent = text;
 }
 
 void start();

@@ -79,7 +79,7 @@ Zabbix ist eine eingetragene Marke der Zabbix LLC. Problemon steht in keiner Ver
 
 **Single purpose:**
 ```
-Shows the current problems of the user's own self-hosted Zabbix monitoring server in the browser: as a number on the toolbar icon, as a list in the popup and, if the user switches them on, as desktop notifications for new problems. All settings (severities, acknowledgement status, host groups, interval, theme, language) only serve this view.
+Shows the current problems of the user's own self-hosted Zabbix monitoring server in the browser: as a number on the toolbar icon, as a list in the popup and, if the user switches them on, as desktop notifications for new problems. From the list the user can acknowledge a problem in Zabbix, optionally with a message. All settings (severities, acknowledgement status, host groups, filters, interval, theme, language) only serve this view.
 ```
 
 **Begründung `alarms`:**
@@ -106,6 +106,7 @@ Zabbix is self-hosted, so the address of the user's server is only known when th
 
 **Datennutzung (Data usage) – ankreuzen:**
 - Authentication information: das API-Token für den Zabbix-Server, lokal gespeichert und nur an diesen Server gesendet
+- Personal communications: nur die optionale Nachricht, die man beim Bestätigen eines Problems schreibt; sie geht nur an den eigenen Zabbix-Server
 - Website content: Namen von Problemen, Hosts und Hostgruppen aus dem eigenen Zabbix, im Sitzungsspeicher des Browsers für das Popup
 
 Nichts davon verlässt den Browser außer zum eigenen Zabbix-Server. Die drei Bestätigungen am Ende ankreuzen (kein Verkauf an Dritte, keine Nutzung für andere Zwecke, keine Bonitätsprüfung).

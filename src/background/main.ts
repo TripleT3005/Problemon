@@ -1,13 +1,22 @@
 import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { t } from "../shared/i18n.ts";
 import { loadTexts } from "../shared/localization.ts";
-import { isRefreshMessage } from "../shared/messages.ts";
+import { type AcknowledgeMessage, type AcknowledgeResult, isAcknowledgeMessage, isRefreshMessage } from "../shared/messages.ts";
 import { badgeProblems, badgeText, hostNames, newProblems, summarize } from "../shared/problems.ts";
 import { isConfigured, needsNewCheck, notificationPermission, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
 import { loadSettings, loadState, onSettingsChanged, type PollState, type StateError, saveState } from "../shared/storage.ts";
 import { errorText, severityName } from "../shared/texts.ts";
-import { type DisplaySettings, eventUrl, getDisplaySettings, getProblems, type Problem, problemViewUrl, ZabbixError } from "../shared/zabbix.ts";
+import {
+  acknowledgeProblem,
+  type DisplaySettings,
+  eventUrl,
+  getDisplaySettings,
+  getProblems,
+  type Problem,
+  problemViewUrl,
+  ZabbixError,
+} from "../shared/zabbix.ts";
 
 // Constants
 const alarmName = "poll";
@@ -82,12 +91,11 @@ async function checkProblems(): Promise<void> {
       }),
     ]);
   } catch (caught) {
-    const stateError: StateError = caught instanceof ZabbixError ? { kind: caught.kind, detail: caught.detail } : { kind: "network", detail: String(caught) };
     await finish(settings, {
       updatedAt: Date.now(),
       problems: previous?.problems ?? [],
       ...previousDisplay(previous),
-      error: stateError,
+      error: toStateError(caught),
     });
     return;
   }
@@ -98,6 +106,10 @@ async function checkProblems(): Promise<void> {
     // A missing notification must not turn a successful check into an error.
     console.warn("Problemon: the notification failed", error);
   }
+}
+
+function toStateError(caught: unknown): StateError {
+  return caught instanceof ZabbixError ? { kind: caught.kind, detail: caught.detail } : { kind: "network", detail: String(caught) };
 }
 
 async function configurationError(settings: Settings): Promise<StateError | null> {
@@ -223,6 +235,23 @@ function listenToNotificationClicks(): void {
   listensToNotificationClicks = true;
 }
 
+// Acknowledging
+async function acknowledge(request: AcknowledgeMessage): Promise<AcknowledgeResult> {
+  const settings = await loadSettings();
+  const error = await configurationError(settings);
+  if (error !== null) {
+    return { ok: false, error };
+  }
+  try {
+    await acknowledgeProblem({ serverUrl: settings.serverUrl, apiToken: settings.apiToken }, request.eventid, request.message);
+  } catch (caught) {
+    return { ok: false, error: toStateError(caught) };
+  }
+  // The answer waits for the new list, so that the popup does not show the problem as unacknowledged again after its dialog closes.
+  await poll();
+  return { ok: true };
+}
+
 // Events
 chrome.runtime.onInstalled.addListener((details) => {
   void (async () => {
@@ -259,9 +288,13 @@ chrome.permissions.onRemoved.addListener(() => {
 listenToNotificationClicks();
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (!isRefreshMessage(message)) {
-    return false;
+  if (isRefreshMessage(message)) {
+    void poll().then(() => sendResponse({ done: true }));
+    return true;
   }
-  void poll().then(() => sendResponse({ done: true }));
-  return true;
+  if (isAcknowledgeMessage(message)) {
+    void acknowledge(message).then(sendResponse);
+    return true;
+  }
+  return false;
 });

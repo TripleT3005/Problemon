@@ -415,6 +415,66 @@ test("links to the event and the host in Zabbix", async () => {
   await popup.close();
 });
 
+test("acknowledges a problem with a message from the popup", async () => {
+  const name = "High CPU load";
+  const [event] = await callZabbix(zabbixUrl, "problem.get", { output: ["eventid"], source: 0, object: 0, search: { name } }, token);
+  const popup = await openPage("popup.html", popupViewport);
+  const row = rows(popup).filter({ hasText: name });
+  const dialog = popup.getByRole("dialog", { name: "Acknowledge problem" });
+  const acknowledgeButton = dialog.getByRole("button", { name: "Acknowledge", exact: true });
+  try {
+    await row.waitFor();
+    const acknowledged = rows(popup).filter({ hasText: "Too many PostgreSQL connections" });
+    assert.equal(await acknowledged.getByRole("button").count(), 0, "an acknowledged problem has no button");
+    const open = row.getByRole("button", { name: "No", exact: true });
+    assert.equal(await open.getAttribute("title"), "Acknowledge problem");
+
+    await open.click();
+    await dialog.waitFor();
+    assert.equal(await dialog.locator("#acknowledge-problem").textContent(), `web-01: ${name}`);
+    await popup.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+
+    await open.click();
+    await dialog.getByRole("textbox", { name: "Message (optional)" }).fill("Looking into it.");
+    await screenshot(popup, "popup-acknowledge-en");
+    // A token that Zabbix rejects shows its answer in the dialog and keeps the message.
+    const settings = await storedSettings();
+    await options.evaluate((stored) => chrome.storage.local.set({ settings: { ...stored, apiToken: "rejected" } }), settings);
+    await acknowledgeButton.click();
+    await dialog.locator('#acknowledge-status[data-kind="error"]').waitFor();
+    assert.match(await dialog.locator("#acknowledge-status").textContent(), /^Zabbix reports: /);
+    assert.equal(await dialog.getByRole("textbox").inputValue(), "Looking into it.");
+    assert.equal(await acknowledgeButton.isEnabled(), true);
+    await options.evaluate((stored) => chrome.storage.local.set({ settings: stored }), settings);
+    await waitForState("the problems with the valid token", (next) => next.error === null);
+
+    await acknowledgeButton.click();
+    await dialog.waitFor({ state: "hidden" });
+    await row.locator(".ack-cell.green").waitFor();
+    assert.equal(await row.locator(".ack-cell").textContent(), "Yes");
+    const [problem] = await callZabbix(
+      zabbixUrl,
+      "problem.get",
+      { output: ["acknowledged"], eventids: [event.eventid], selectAcknowledges: ["action", "message"] },
+      token,
+    );
+    assert.equal(problem.acknowledged, "1");
+    assert.deepEqual([problem.acknowledges[0].action, problem.acknowledges[0].message], ["6", "Looking into it."]);
+  } finally {
+    await callZabbix(zabbixUrl, "event.acknowledge", { eventids: [event.eventid], action: 16 }, token);
+  }
+  await waitFor(
+    "the problem unacknowledged again",
+    async () => {
+      await refresh();
+      return (await readState())?.problems.some((problem) => problem.name === name && !problem.acknowledged);
+    },
+    stateTimeoutSeconds,
+  );
+  await popup.close();
+});
+
 test("explains a declined notification permission", async () => {
   // Stands in for a click on "Deny" or a policy that blocks the permission.
   await options.evaluate(() => {

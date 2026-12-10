@@ -63,7 +63,7 @@ describe("manifest", () => {
     assert.match(String(gecko["id"]), /^[\w.-]+@[\w.-]+$/);
     // The built-in consent for data transmission exists from Firefox 140 on.
     assert.ok(Number.parseFloat(String(gecko["strict_min_version"])) >= 140, String(gecko["strict_min_version"]));
-    assert.deepEqual(gecko["data_collection_permissions"], { required: ["authenticationInfo"] });
+    assert.deepEqual(gecko["data_collection_permissions"], { required: ["authenticationInfo", "personalCommunications"] });
   });
 
   test("the store texts exist in every locale", () => {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  acknowledgeProblem,
   callApi,
   eventUrl,
   type FetchFunction,
@@ -252,6 +253,25 @@ describe("getProblems", () => {
       problems.map((problem) => problem.eventid),
       ["20"],
     );
+  });
+});
+
+describe("acknowledgeProblem", () => {
+  test("acknowledges without a message", async () => {
+    const server = fakeServer({ "event.acknowledge": () => ({ eventids: [12] }) });
+    await acknowledgeProblem(connection, "12", "  ", { fetch: server.fetch });
+    assert.deepEqual(server.calls[0]?.params, { eventids: ["12"], action: 2 });
+  });
+
+  test("adds the trimmed message", async () => {
+    const server = fakeServer({ "event.acknowledge": () => ({ eventids: [12] }) });
+    await acknowledgeProblem(connection, "12", " Looking into it. ", { fetch: server.fetch });
+    assert.deepEqual(server.calls[0]?.params, { eventids: ["12"], action: 6, message: "Looking into it." });
+  });
+
+  test("passes on the answer of Zabbix when it refuses", async () => {
+    const server = fakeServer({});
+    await assert.rejects(acknowledgeProblem(connection, "12", "", { fetch: server.fetch }), (error) => error instanceof ZabbixError && error.kind === "api");
   });
 });
 
