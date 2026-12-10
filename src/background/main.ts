@@ -1,3 +1,4 @@
+import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { t } from "../shared/i18n.ts";
 import { loadTexts } from "../shared/localization.ts";
 import { isRefreshMessage } from "../shared/messages.ts";
@@ -6,7 +7,7 @@ import { isConfigured, needsNewCheck, notificationPermission, originPattern, pro
 import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
 import { loadSettings, loadState, onSettingsChanged, type PollState, type StateError, saveState } from "../shared/storage.ts";
 import { errorText, severityName } from "../shared/texts.ts";
-import { eventUrl, getProblems, getSeverityStyles, type Problem, problemViewUrl, ZabbixError } from "../shared/zabbix.ts";
+import { type DisplaySettings, eventUrl, getDisplaySettings, getProblems, type Problem, problemViewUrl, ZabbixError } from "../shared/zabbix.ts";
 
 // Constants
 const alarmName = "poll";
@@ -60,15 +61,15 @@ async function checkProblems(): Promise<void> {
   const previous = await loadState();
   const error = await configurationError(settings);
   if (error !== null) {
-    await finish(settings, { updatedAt: Date.now(), problems: [], severityStyles: previous?.severityStyles ?? defaultSeverityStyles, error });
+    await finish(settings, { updatedAt: Date.now(), problems: [], ...previousDisplay(previous), error });
     return;
   }
   const connection = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
-  let severityStyles: SeverityStyle[];
+  let display: DisplaySettings;
   let problems: Problem[];
   try {
-    [severityStyles, problems] = await Promise.all([
-      getSeverityStyles(connection),
+    [display, problems] = await Promise.all([
+      getDisplaySettings(connection),
       getProblems(connection, {
         severities: settings.severities,
         acknowledgement: settings.acknowledgement,
@@ -84,14 +85,14 @@ async function checkProblems(): Promise<void> {
     await finish(settings, {
       updatedAt: Date.now(),
       problems: previous?.problems ?? [],
-      severityStyles: previous?.severityStyles ?? defaultSeverityStyles,
+      ...previousDisplay(previous),
       error: stateError,
     });
     return;
   }
-  await finish(settings, { updatedAt: Date.now(), problems, severityStyles, error: null });
+  await finish(settings, { updatedAt: Date.now(), problems, ...display, error: null });
   try {
-    await notifyNewProblems(settings, problems, severityStyles);
+    await notifyNewProblems(settings, problems, display.severityStyles);
   } catch (error) {
     // A missing notification must not turn a successful check into an error.
     console.warn("Problemon: the notification failed", error);
@@ -104,6 +105,11 @@ async function configurationError(settings: Settings): Promise<StateError | null
   }
   const granted = await chrome.permissions.contains({ origins: [originPattern(settings.serverUrl)] });
   return granted ? null : { kind: "permission", detail: new URL(settings.serverUrl).host };
+}
+
+/** Keeps the last severity names, colours and blink period of Zabbix while it cannot be asked. */
+function previousDisplay(previous: PollState | null): Pick<PollState, "severityStyles" | "blinkSeconds"> {
+  return { severityStyles: previous?.severityStyles ?? defaultSeverityStyles, blinkSeconds: previous?.blinkSeconds ?? defaultBlinkSeconds };
 }
 
 async function finish(settings: Settings, state: PollState): Promise<void> {

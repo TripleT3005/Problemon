@@ -1,3 +1,4 @@
+import { blinkSecondsLeft } from "../shared/blink.ts";
 import { element, externalLink } from "../shared/dom.ts";
 import { formatTime } from "../shared/format.ts";
 import { t, translatePage } from "../shared/i18n.ts";
@@ -34,6 +35,7 @@ let settings: Settings = defaultSettings;
 let state: PollState | null = null;
 let languageCode = "en";
 const selectedSeverities = new Set<number>();
+let blinkEndTimer: ReturnType<typeof setTimeout> | undefined;
 
 // Start
 async function start(): Promise<void> {
@@ -153,15 +155,29 @@ function renderTiles(problems: readonly Problem[]): void {
 function renderProblems(problems: readonly Problem[]): void {
   const search = searchInput.value.trim();
   const shown = problems.filter((problem) => (selectedSeverities.size === 0 || selectedSeverities.has(problem.severity)) && matchesSearch(problem, search));
-  problemRows.replaceChildren(...shown.map(problemRow));
+  const nowSeconds = Date.now() / 1000;
+  const blinkSeconds = settings.blinkNewProblems ? (state?.blinkSeconds ?? 0) : 0;
+  const blinkLeft = shown.map((problem) => blinkSecondsLeft(problem, nowSeconds, blinkSeconds));
+  problemRows.replaceChildren(...shown.map((problem, index) => problemRow(problem, (blinkLeft[index] ?? 0) > 0)));
+  scheduleBlinkEnd(blinkLeft);
   emptyText.hidden = shown.length > 0;
   emptyText.textContent = problems.length > 0 ? t("popup.noMatches") : t("popup.noProblems");
   shownText.textContent =
     shown.length === problems.length ? t("popup.count", { count: problems.length }) : t("popup.countFiltered", { shown: shown.length, count: problems.length });
 }
 
-function problemRow(problem: Problem): HTMLTableRowElement {
+/** Shows the list again when the first problem stops blinking, which can be before the next regular update. */
+function scheduleBlinkEnd(blinkLeft: readonly number[]): void {
+  clearTimeout(blinkEndTimer);
+  const blinking = blinkLeft.filter((seconds) => seconds > 0);
+  if (blinking.length > 0) {
+    blinkEndTimer = setTimeout(render, Math.ceil(Math.min(...blinking) * 1000));
+  }
+}
+
+function problemRow(problem: Problem, blinking: boolean): HTMLTableRowElement {
   const row = document.createElement("tr");
+  row.classList.toggle("is-new", blinking);
   const style = severityStyle(state?.severityStyles ?? [], problem.severity);
 
   const time = cell("time-cell", formatTime(problem.clock, languageCode));

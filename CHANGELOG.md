@@ -11,12 +11,14 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 #### Added
 - Problemon also runs in Firefox 140 or later and will be offered on Firefox Add-ons.
 - The severity tiles in the popup can be slim, with only the numbers, or switched off in the settings.
+- New problems blink in the popup for as long as Zabbix lets them blink; this can be switched off in the settings.
 
 ### Deutsch
 
 #### Neu
 - Problemon läuft auch in Firefox ab Version 140 und wird über die Firefox-Add-ons angeboten.
 - Die Schweregrad-Kacheln im Popup lassen sich in den Einstellungen schmal, nur mit den Zahlen, darstellen oder ausschalten.
+- Neue Probleme blinken im Popup so lange, wie Zabbix sie blinken lässt; das lässt sich in den Einstellungen abschalten.
 
 ## [0.2.1] - 2026-12-09
 

@@ -437,6 +437,59 @@ test("notifies about a new problem", async () => {
   );
 });
 
+test("lets a new problem blink for the blink period of Zabbix", async () => {
+  assert.equal((await readState()).blinkSeconds, 120);
+  assert.equal(await options.isChecked("#blink-new-problems"), true);
+  assert.match(await options.locator("#blink-hint").textContent(), /currently 2m;/);
+  const [item] = await callZabbix(zabbixUrl, "item.get", { output: ["itemid"], filter: { key_: "vm.memory.utilization" } }, token);
+  const clock = Math.floor(Date.now() / 1000);
+  await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "96.3", clock }], token);
+  try {
+    await waitFor(
+      "the new problem",
+      async () => {
+        await refresh();
+        return (await readState())?.problems.some((problem) => problem.name === "High memory utilization");
+      },
+      stateTimeoutSeconds,
+    );
+    const popup = await openPage("popup.html", popupViewport);
+    const fresh = rows(popup).filter({ hasText: "High memory utilization" });
+    await fresh.waitFor();
+    assert.equal(await popup.locator("#problems tr.is-new").count(), 1, "only the new problem blinks");
+    const animation = () =>
+      fresh
+        .locator("td")
+        .first()
+        .evaluate((cell) => getComputedStyle(cell).animationName);
+    assert.equal(await animation(), "problem-blink");
+    await popup.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await animation(), "none", "no blinking with reduced motion");
+    assert.equal(
+      await fresh
+        .locator("td")
+        .first()
+        .evaluate((cell) => getComputedStyle(cell).fontWeight),
+      "600",
+    );
+    await screenshot(popup.locator("body"), "popup-new-problem-en");
+    await options.uncheck("#blink-new-problems");
+    await popup.locator("#problems tr.is-new").waitFor({ state: "detached" });
+    await options.check("#blink-new-problems");
+    await popup.close();
+  } finally {
+    await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
+  }
+  await waitFor(
+    "the resolved problem",
+    async () => {
+      await refresh();
+      return (await readState())?.problems.length === visibleProblems;
+    },
+    stateTimeoutSeconds,
+  );
+});
+
 test("reports a rejected token and recovers", async () => {
   const status = await connect(zabbixUrl, "0".repeat(64));
   assert.equal(await status.getAttribute("data-kind"), "error");

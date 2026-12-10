@@ -1,3 +1,4 @@
+import { defaultBlinkSeconds } from "./blink.ts";
 import { isRecord } from "./json.ts";
 import { normalizeSettings, type Settings } from "./settings.ts";
 import { parseStoredSeverityStyles, type SeverityStyle } from "./severity.ts";
@@ -18,6 +19,8 @@ export interface PollState {
   readonly updatedAt: number;
   readonly problems: readonly Problem[];
   readonly severityStyles: readonly SeverityStyle[];
+  /** The blink period of Zabbix in seconds. */
+  readonly blinkSeconds: number;
   readonly error: StateError | null;
 }
 
@@ -86,6 +89,7 @@ function parseState(value: unknown): PollState | null {
     // Written only by the background script of this extension in the same version.
     problems: value["problems"] as Problem[],
     severityStyles: parseStoredSeverityStyles(value["severityStyles"]),
+    blinkSeconds: typeof value["blinkSeconds"] === "number" ? value["blinkSeconds"] : defaultBlinkSeconds,
     error,
   };
 }
