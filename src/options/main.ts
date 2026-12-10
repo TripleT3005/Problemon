@@ -1,6 +1,7 @@
 import { type AutoPopup, canOpenPopupAutomatically } from "../shared/autoPopup.ts";
 import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { element, externalLink } from "../shared/dom.ts";
+import { errorDetail } from "../shared/errors.ts";
 import { patternLines, type TextFilters, textFilterKeys } from "../shared/filters.ts";
 import { t, translatePage } from "../shared/i18n.ts";
 import { languages } from "../shared/languages.ts";
@@ -35,6 +36,8 @@ type StatusKind = "" | "busy" | "ok" | "error";
 const supportedMajorVersion = 8;
 const testNotificationId = "test";
 const autoPopupSupported = canOpenPopupAutomatically(navigator.userAgent);
+/** Long enough not to start a check for every letter. */
+const textFilterSaveDelayMs = 800;
 
 // Elements
 const connectionForm = element<HTMLFormElement>("connection-form");
@@ -92,6 +95,7 @@ let groupError = "";
 let appliedLanguage: string | null = null;
 let notificationsGranted = false;
 let customSoundName: string | null = null;
+const textFilterTimers = new Map<keyof TextFilters, ReturnType<typeof setTimeout>>();
 
 // Start
 async function start(): Promise<void> {
@@ -187,21 +191,40 @@ function showSettings(): void {
   showTextFilters();
 }
 
-/** Keeps the text while it only differs in blank lines or spaces, so that a change saved elsewhere does not move the cursor. */
+/**
+ * Keeps the text of the field being edited, whose newest letters may not be saved yet, and the text of the others while
+ * it only differs in blank lines or spaces, so that a change saved elsewhere does not move the cursor.
+ */
 function showTextFilters(): void {
   for (const key of textFilterKeys) {
     const input = textFilterInputs[key];
     const stored = settings[key].join("\n");
-    if (patternLines(input.value).join("\n") !== stored) {
+    if (input !== document.activeElement && patternLines(input.value).join("\n") !== stored) {
       input.value = stored;
     }
   }
 }
 
-function saveTextFilter(key: keyof TextFilters): void {
+/** Saves while typing too, because closing the page does not end the editing with a change event. */
+function scheduleTextFilterSave(key: keyof TextFilters): void {
+  clearTimeout(textFilterTimers.get(key));
+  textFilterTimers.set(
+    key,
+    setTimeout(() => saveTextFilter(key, false), textFilterSaveDelayMs),
+  );
+}
+
+/** Saves the patterns of a field; tidying its text up waits until the field is left, so that the cursor stays. */
+function saveTextFilter(key: keyof TextFilters, tidy: boolean): void {
+  clearTimeout(textFilterTimers.get(key));
   const input = textFilterInputs[key];
   const patterns = patternLines(input.value);
-  input.value = patterns.join("\n");
+  if (tidy) {
+    input.value = patterns.join("\n");
+  }
+  if (patterns.join("\n") === settings[key].join("\n")) {
+    return;
+  }
   const changes: Partial<Record<keyof TextFilters, string[]>> = {};
   changes[key] = patterns;
   void saveSettings(changes);
@@ -291,7 +314,8 @@ function bindEvents(): void {
   languageSelect.addEventListener("change", () => void saveSettings({ language: languageSelect.value }));
   groupSearchInput.addEventListener("input", renderGroups);
   for (const key of textFilterKeys) {
-    textFilterInputs[key].addEventListener("change", () => saveTextFilter(key));
+    textFilterInputs[key].addEventListener("input", () => scheduleTextFilterSave(key));
+    textFilterInputs[key].addEventListener("change", () => saveTextFilter(key, true));
   }
   resetGroupsButton.addEventListener("click", () => void saveSettings({ includeGroupIds: [], excludeGroupIds: [] }));
 }
@@ -361,7 +385,7 @@ async function loadServerData(): Promise<void> {
 }
 
 function zabbixErrorText(error: unknown): string {
-  return error instanceof ZabbixError ? errorText({ kind: error.kind, detail: error.detail }) : String(error);
+  return error instanceof ZabbixError ? errorText({ kind: error.kind, detail: error.detail }) : errorDetail(error);
 }
 
 function showStatus(kind: StatusKind, text: string, output = connectionStatus): void {
@@ -427,7 +451,7 @@ async function playTestSound(): Promise<void> {
   try {
     result = parseSoundResult(await chrome.runtime.sendMessage(testSoundMessage));
   } catch (error) {
-    result = { ok: false, detail: error instanceof Error ? error.message : String(error) };
+    result = { ok: false, detail: errorDetail(error) };
   }
   if (result.ok) {
     showStatus("ok", t("options.sound.played"), soundStatus);

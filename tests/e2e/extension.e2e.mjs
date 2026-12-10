@@ -327,6 +327,12 @@ test("filters hosts, problems and tags with wildcards", async () => {
   await popup.close();
   await screenshot(options.locator(".card", { has: options.locator(".text-filters") }), "options-text-filters-en");
 
+  // Closing the page does not end the editing with a change event, so the patterns are also saved while typing.
+  await field("Hosts", "Hide").fill(" printer-* ");
+  await waitFor("the patterns saved while typing", async () => (await storedSettings()).excludeHosts.includes("printer-*"), 5);
+  assert.equal(await field("Hosts", "Hide").inputValue(), " printer-* ", "the text being typed stays as it is");
+  assert.ok(await field("Hosts", "Hide").evaluate((input) => input === document.activeElement), "the field keeps the focus");
+
   for (const row of ["Hosts", "Problems", "Tags"]) {
     for (const column of ["Show only", "Hide"]) {
       await setPatterns(row, column, "");

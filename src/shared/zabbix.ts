@@ -1,4 +1,5 @@
 import { parseBlinkPeriod } from "./blink.ts";
+import { errorDetail } from "./errors.ts";
 import { createTextFilter, hasTagFilters, hasTextFilters, type Tag, type TextFilters } from "./filters.ts";
 import { isRecord, type JsonRecord, numberField, records, stringField } from "./json.ts";
 import type { AcknowledgementFilter } from "./settings.ts";
@@ -108,7 +109,7 @@ export async function callApi(
     });
   } catch (error) {
     const isTimeout = error instanceof Error && error.name === "TimeoutError";
-    throw new ZabbixError(isTimeout ? "timeout" : "network", error instanceof Error ? error.message : String(error));
+    throw new ZabbixError(isTimeout ? "timeout" : "network", errorDetail(error));
   }
   if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
     throw new ZabbixError("redirect");

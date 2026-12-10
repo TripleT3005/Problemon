@@ -54,6 +54,22 @@ describe("wildcardMatcher", () => {
     assert.equal(wildcardMatcher("drucker-ä*")("Drucker-Ärger"), true);
   });
 
+  test("keeps the start and the end apart and finds the parts in order", () => {
+    assert.equal(wildcardMatcher("ab*ba")("aba"), false);
+    assert.equal(wildcardMatcher("ab*ba")("abba"), true);
+    assert.equal(wildcardMatcher("*ab*ab")("abab"), true);
+    assert.equal(wildcardMatcher("*ab*ab")("abba"), false);
+    assert.equal(wildcardMatcher("a**b")("ab"), true);
+    assert.equal(wildcardMatcher("*b*a*")("abc"), false);
+  });
+
+  // A regular expression for this pattern backtracks for hours on this text, which would hold up the whole test run.
+  test("stays fast with many stars and a long text", () => {
+    const matches = wildcardMatcher(`${"*a".repeat(50)}*b`);
+    assert.equal(matches("a".repeat(10_000)), false);
+    assert.equal(matches(`${"a".repeat(10_000)}b`), true);
+  });
+
   test("takes other characters literally", () => {
     assert.equal(wildcardMatcher("Interface Gi0/1 (x)?")("Interface Gi0/1 (x)?"), true);
     assert.equal(wildcardMatcher("a.c")("abc"), false);
