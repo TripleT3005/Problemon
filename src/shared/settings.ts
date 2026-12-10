@@ -181,3 +181,9 @@ export function problemFilterKey(settings: Settings): string {
     ...textFilterKeys.map((key) => settings[key]),
   ]);
 }
+
+/** The filter key names the API token, so only this digest of it is kept beside the known problems. */
+export async function problemFilterDigest(settings: Settings): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(problemFilterKey(settings)));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}

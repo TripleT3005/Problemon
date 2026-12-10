@@ -243,6 +243,17 @@ describe("getProblems", () => {
     );
   });
 
+  test("stops reading pages when the server ignores the event id to continue from", async () => {
+    // Every problem belongs to a hidden trigger, so without the check the same full page would be read forever.
+    const server = fakeServer({
+      "problem.get": () => [rawProblem("20", "200"), rawProblem("19", "201")],
+      "trigger.get": () => [],
+    });
+    const problems = await getProblems(connection, { ...query, limit: 2 }, { fetch: server.fetch });
+    assert.deepEqual(problems, []);
+    assert.equal(server.calls.filter((call) => call.method === "problem.get").length, 2);
+  });
+
   test("stops reading pages at an event id that is not a number", async () => {
     const server = fakeServer({
       "problem.get": () => [rawProblem("20", "200"), rawProblem("abc", "201")],

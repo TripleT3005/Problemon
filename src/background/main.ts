@@ -13,7 +13,7 @@ import {
   type SoundResult,
 } from "../shared/messages.ts";
 import { badgeProblems, badgeText, hostNames, newProblems, summarize } from "../shared/problems.ts";
-import { isConfigured, needsNewCheck, notificationPermission, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
+import { isConfigured, needsNewCheck, notificationPermission, originPattern, problemFilterDigest, type Settings } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
 import { playSound, playSoundMessage } from "../shared/sounds.ts";
 import {
@@ -197,7 +197,7 @@ async function setBadge(text: string, color: string, textColor: string, title: s
 
 // New problems
 async function announceNewProblems(settings: Settings, problems: readonly Problem[], styles: readonly SeverityStyle[]): Promise<void> {
-  const filterKey = problemFilterKey(settings);
+  const filterKey = await problemFilterDigest(settings);
   const stored = await chrome.storage.session.get([knownEventsKey, filterKeyKey]);
   const knownIds = stored[filterKeyKey] === filterKey && Array.isArray(stored[knownEventsKey]) ? new Set(stored[knownEventsKey] as string[]) : null;
   await chrome.storage.session.set({ [knownEventsKey]: problems.map((problem) => problem.eventid), [filterKeyKey]: filterKey });

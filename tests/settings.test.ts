@@ -8,6 +8,7 @@ import {
   normalizeServerUrl,
   normalizeSettings,
   originPattern,
+  problemFilterDigest,
   problemFilterKey,
   sendsTokenInPlainText,
 } from "../src/shared/settings.ts";
@@ -129,6 +130,18 @@ describe("needsNewCheck", () => {
     assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, refreshSeconds: 300 }), true);
     assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, severities: [5] }), true);
     assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, apiToken: "other" }), true);
+  });
+});
+
+describe("problemFilterDigest", () => {
+  test("changes with the filters and the token without containing the token", async () => {
+    const settings = { ...defaultSettings, serverUrl: "https://zabbix.example.com", apiToken: "secret-token" };
+    const digest = await problemFilterDigest(settings);
+    assert.match(digest, /^[0-9a-f]{64}$/);
+    assert.equal(await problemFilterDigest({ ...settings }), digest);
+    assert.notEqual(await problemFilterDigest({ ...settings, apiToken: "other-token" }), digest);
+    assert.notEqual(await problemFilterDigest({ ...settings, includeHosts: ["web-*"] }), digest);
+    assert.equal(digest.includes("secret"), false);
   });
 });
 
