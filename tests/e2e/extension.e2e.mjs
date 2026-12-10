@@ -247,6 +247,36 @@ test("filters by severity and search in the popup", async () => {
   await popup.close();
 });
 
+test("shows the severity tiles large, slim or not at all", async () => {
+  assert.deepEqual(await options.locator("#severity-tiles option").allTextContents(), ["Large", "Slim, only the numbers", "Off"]);
+  assert.equal(await options.inputValue("#severity-tiles"), "large");
+  const popup = await openPage("popup.html", popupViewport);
+  await rows(popup)
+    .nth(visibleProblems - 1)
+    .waitFor();
+  const tiles = popup.locator("#severity-tiles");
+  const largeHeight = (await tiles.boundingBox()).height;
+
+  await options.selectOption("#severity-tiles", "slim");
+  await popup.locator("#severity-tiles.is-slim").waitFor();
+  const slimHeight = (await tiles.boundingBox()).height;
+  assert.ok(slimHeight < largeHeight / 2, `slim ${slimHeight} px, large ${largeHeight} px`);
+  assert.deepEqual(await popup.locator(".tile-count").allTextContents(), ["1", "3", "1", "2", "1", "1"]);
+  assert.equal(await popup.locator(".tile-name").first().isVisible(), true, "the name stays for screen readers");
+  await screenshot(popup.locator("body"), "popup-tiles-slim-en");
+  const high = popup.getByRole("button", { name: "3 High", exact: true });
+  assert.equal(await high.getAttribute("title"), "High\nShow only this severity; click again to show all");
+  await high.click();
+  assert.equal(await rows(popup).count(), 3);
+
+  await options.selectOption("#severity-tiles", "off");
+  await tiles.waitFor({ state: "hidden" });
+  assert.equal(await rows(popup).count(), visibleProblems, "the filter of the tiles ends with them");
+  await screenshot(popup.locator("body"), "popup-tiles-off-en");
+  await options.selectOption("#severity-tiles", "large");
+  await popup.close();
+});
+
 test("applies the host group filter", async () => {
   await setGroup("Production", "include");
   let state = await waitForState("the included group", (next) => next.problems.length === 6);

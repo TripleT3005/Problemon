@@ -89,7 +89,11 @@ function render(): void {
   const problems = sortProblems(state?.problems ?? []);
   // Before the first successful check zeros and "No problems" would look like an all-clear.
   const hasData = state !== null && (state.error === null || problems.length > 0);
-  severityTiles.hidden = !hasData;
+  if (settings.severityTiles === "off") {
+    // Without tiles a filter chosen on them could not be seen or undone.
+    selectedSeverities.clear();
+  }
+  severityTiles.hidden = !hasData || settings.severityTiles === "off";
   problemList.hidden = !hasData;
   renderTiles(problems);
   renderProblems(problems);
@@ -112,6 +116,7 @@ function renderMessage(): void {
 function renderTiles(problems: readonly Problem[]): void {
   const summary = summarize(problems);
   const styles = state?.severityStyles ?? [];
+  const slim = settings.severityTiles === "slim";
   const tiles = [...severityLevels]
     .reverse()
     .filter((level) => settings.severities.includes(level))
@@ -123,7 +128,8 @@ function renderTiles(problems: readonly Problem[]): void {
       tile.style.backgroundColor = style.color;
       tile.style.color = style.textColor;
       tile.setAttribute("aria-pressed", String(selectedSeverities.has(level)));
-      tile.title = t("popup.filterSeverity");
+      // Slim tiles show only the number, so the tooltip names the severity.
+      tile.title = slim ? [severityName(styles, level), t("popup.filterSeverity")].join("\n") : t("popup.filterSeverity");
       const count = document.createElement("span");
       count.className = "tile-count";
       count.textContent = String(summary.bySeverity[level] ?? 0);
@@ -140,6 +146,7 @@ function renderTiles(problems: readonly Problem[]): void {
       return tile;
     });
   severityTiles.classList.toggle("has-selection", selectedSeverities.size > 0);
+  severityTiles.classList.toggle("is-slim", slim);
   severityTiles.replaceChildren(...tiles);
 }
 

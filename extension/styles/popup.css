@@ -88,6 +88,26 @@ body {
   text-align: center;
 }
 
+.severity-tiles.is-slim .severity-tile {
+  min-height: 0;
+  padding: 1px 2px;
+}
+
+.severity-tiles.is-slim .tile-count {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Hidden from view only, so that the tile keeps the name for screen readers. */
+.severity-tiles.is-slim .tile-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Current problems */
 .widget {
   display: flex;

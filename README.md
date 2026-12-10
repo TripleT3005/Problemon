@@ -59,6 +59,7 @@ The settings are saved automatically:
 | Check every | 30 seconds to 15 minutes |
 | Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
 | Desktop notification | Off until you switch it on; the browser then asks for permission. For new problems from the chosen severity, a click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
+| Severity tiles in the popup | Large (default), slim with only the numbers, or off; a click on a tile shows only its problems |
 | Theme and language | Automatic follows the browser |
 
 The operating system can still hold notifications back, for example with Do not disturb or with its notification settings for the browser, in companies also through a policy. Problemon cannot detect this; the test notification shows whether they get through. If a policy blocks the permission itself, Problemon works without notifications.
@@ -196,6 +197,7 @@ Die Einstellungen werden automatisch gespeichert:
 | Prüfen alle | 30 Sekunden bis 15 Minuten |
 | Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
 | Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Für neue Probleme ab dem gewählten Schweregrad, ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
+| Schweregrad-Kacheln im Popup | Groß (Standard), schmal nur mit den Zahlen oder aus; ein Klick auf eine Kachel zeigt nur ihre Probleme |
 | Design und Sprache | Automatisch folgt dem Browser |
 
 Das Betriebssystem kann Benachrichtigungen trotzdem zurückhalten, etwa mit „Nicht stören“ oder über seine Benachrichtigungseinstellungen für den Browser, in Unternehmen auch per Richtlinie. Das kann Problemon nicht erkennen; die Testbenachrichtigung zeigt, ob sie ankommen. Sperrt eine Richtlinie die Berechtigung selbst, funktioniert Problemon ohne Benachrichtigungen.
