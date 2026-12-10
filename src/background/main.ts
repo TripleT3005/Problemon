@@ -2,11 +2,29 @@ import { canOpenPopupAutomatically } from "../shared/autoPopup.ts";
 import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { t } from "../shared/i18n.ts";
 import { loadTexts } from "../shared/localization.ts";
-import { type AcknowledgeMessage, type AcknowledgeResult, isAcknowledgeMessage, isRefreshMessage } from "../shared/messages.ts";
+import {
+  type AcknowledgeMessage,
+  type AcknowledgeResult,
+  isAcknowledgeMessage,
+  isRefreshMessage,
+  isTestSoundMessage,
+  parseSoundResult,
+  type SoundResult,
+} from "../shared/messages.ts";
 import { badgeProblems, badgeText, hostNames, newProblems, summarize } from "../shared/problems.ts";
 import { isConfigured, needsNewCheck, notificationPermission, originPattern, problemFilterKey, type Settings } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
-import { loadSettings, loadState, onSettingsChanged, type PollState, type StateError, savePopupRequest, saveState } from "../shared/storage.ts";
+import { playSound, playSoundMessage } from "../shared/sounds.ts";
+import {
+  loadCustomSound,
+  loadSettings,
+  loadState,
+  onSettingsChanged,
+  type PollState,
+  type StateError,
+  savePopupRequest,
+  saveState,
+} from "../shared/storage.ts";
 import { errorText, severityName } from "../shared/texts.ts";
 import {
   acknowledgeProblem,
@@ -36,6 +54,7 @@ const okBadgeColor = "#34AF67";
 let runningPoll: Promise<void> | null = null;
 let pollRequested = false;
 let listensToNotificationClicks = false;
+let creatingOffscreenDocument: Promise<void> | null = null;
 
 // Scheduling
 async function schedule(): Promise<void> {
@@ -185,7 +204,7 @@ async function announceNewProblems(settings: Settings, problems: readonly Proble
   if (fresh.length === 0) {
     return;
   }
-  const results = await Promise.allSettled([notify(settings, fresh, styles), openPopup(settings, fresh)]);
+  const results = await Promise.allSettled([notify(settings, fresh, styles), openPopup(settings, fresh), playAlarm(settings)]);
   for (const result of results) {
     if (result.status === "rejected") {
       console.warn("Problemon: announcing new problems failed", result.reason);
@@ -236,6 +255,50 @@ async function openPopup(settings: Settings, fresh: readonly Problem[]): Promise
     // The browser can refuse, for example without a window to open it in; the number on the icon and the notification remain.
     console.info("Problemon: the popup could not be opened", error);
   }
+}
+
+// Sound
+async function playAlarm(settings: Settings): Promise<void> {
+  if (settings.sound !== "off") {
+    const result = await playChosenSound(settings);
+    if (!result.ok) {
+      console.warn("Problemon: the sound could not be played", result.detail);
+    }
+  }
+}
+
+/** Plays the chosen sound; without an own file the chime stands in, so that the alarm is not lost. */
+async function playChosenSound(settings: Settings): Promise<SoundResult> {
+  const custom = settings.sound === "custom" ? await loadCustomSound() : null;
+  const message =
+    custom !== null
+      ? playSoundMessage("custom", custom.dataUrl)
+      : playSoundMessage(settings.sound === "off" || settings.sound === "custom" ? "chime" : settings.sound);
+  const offscreen = chrome.offscreen;
+  try {
+    if (offscreen === undefined) {
+      await playSound(message);
+      return { ok: true };
+    }
+    await ensureOffscreenDocument(offscreen);
+    return parseSoundResult(await chrome.runtime.sendMessage(message));
+  } catch (error) {
+    return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+async function ensureOffscreenDocument(offscreen: chrome.OffscreenApi): Promise<void> {
+  const existing = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+  if (existing.length > 0) {
+    return;
+  }
+  // Only one offscreen document may exist, so a second sound waits for the first creation.
+  creatingOffscreenDocument ??= offscreen
+    .createDocument({ url: "pages/offscreen.html", reasons: ["AUDIO_PLAYBACK"], justification: "Plays the alarm sound for new problems." })
+    .finally(() => {
+      creatingOffscreenDocument = null;
+    });
+  await creatingOffscreenDocument;
 }
 
 async function openNotification(id: string): Promise<void> {
@@ -318,6 +381,10 @@ listenToNotificationClicks();
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (isRefreshMessage(message)) {
     void poll().then(() => sendResponse({ done: true }));
+    return true;
+  }
+  if (isTestSoundMessage(message)) {
+    void loadSettings().then(playChosenSound).then(sendResponse);
     return true;
   }
   if (isAcknowledgeMessage(message)) {

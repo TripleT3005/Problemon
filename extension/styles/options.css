@@ -118,6 +118,17 @@ input::-ms-reveal {
   color: var(--red);
 }
 
+.sound-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+#custom-sound {
+  margin-top: 4px;
+}
+
 .notification-actions {
   margin: 0 0 12px 26px;
 }

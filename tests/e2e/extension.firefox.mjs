@@ -232,6 +232,18 @@ test("opens the popup for a new problem from Firefox 149", async () => {
   );
 });
 
+test("plays the chosen sound in the background page", async () => {
+  await choose(driver, "#sound", "bell");
+  try {
+    await waitUntil(driver, "the play button", async () => (await find(driver, "#test-sound")).isEnabled());
+    await (await find(driver, "#test-sound")).click();
+    await waitUntil(driver, "the sound", async () => (await (await find(driver, "#sound-status")).getAttribute("data-kind")) || null);
+    assert.equal(await (await find(driver, "#sound-status")).getAttribute("data-kind"), "ok", await textOf(driver, "#sound-status"));
+  } finally {
+    await choose(driver, "#sound", "off");
+  }
+});
+
 test("switches to German in the settings", async () => {
   await choose(driver, "#language", "de");
   await waitUntil(driver, "the German settings", async () => (await textOf(driver, 'label[for="language"]')) === "Sprache");

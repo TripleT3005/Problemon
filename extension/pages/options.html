@@ -139,6 +139,26 @@
           </select>
           <p id="auto-popup-hint" class="hint"></p>
         </div>
+        <div class="field">
+          <label for="sound" data-text="options.sound">Play a sound</label>
+          <div class="sound-row">
+            <select id="sound">
+              <option value="off" data-text="options.sound.off">Off</option>
+              <option value="chime" data-text="options.sound.chime">Ding-dong</option>
+              <option value="beep" data-text="options.sound.beep">Beep</option>
+              <option value="bell" data-text="options.sound.bell">Bell</option>
+              <option value="alarm" data-text="options.sound.alarm">Alarm</option>
+              <option value="ping" data-text="options.sound.ping">Ping</option>
+              <option value="custom" data-text="options.sound.custom">Own MP3 file</option>
+            </select>
+            <button type="button" id="test-sound" class="button-alt" data-text="options.sound.test">Play</button>
+          </div>
+          <div id="custom-sound" hidden>
+            <input id="sound-file" type="file" accept=".mp3,audio/mpeg" data-text-label="options.sound.file" />
+            <p id="sound-file-name" class="hint"></p>
+          </div>
+          <output id="sound-status" class="status"></output>
+        </div>
       </section>
 
       <section class="card">

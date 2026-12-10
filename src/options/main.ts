@@ -5,6 +5,7 @@ import { patternLines, type TextFilters, textFilterKeys } from "../shared/filter
 import { t, translatePage } from "../shared/i18n.ts";
 import { languages } from "../shared/languages.ts";
 import { applyLanguage, automaticLanguage, loadTexts } from "../shared/localization.ts";
+import { parseSoundResult, type SoundResult, testSoundMessage } from "../shared/messages.ts";
 import {
   type AcknowledgementFilter,
   type BadgeCount,
@@ -20,7 +21,8 @@ import {
   type ThemePreference,
 } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityLevels, severityStyle, toSeverityLevel } from "../shared/severity.ts";
-import { loadSettings, loadState, onSettingsChanged, saveSettings } from "../shared/storage.ts";
+import { customSoundProblem, type SoundChoice } from "../shared/sounds.ts";
+import { loadCustomSound, loadSettings, loadState, onSettingsChanged, saveCustomSound, saveSettings } from "../shared/storage.ts";
 import { durationText, errorText, severityName } from "../shared/texts.ts";
 import { applyTheme } from "../shared/theme.ts";
 import { getDisplaySettings, getHostGroups, getVersion, type HostGroup, majorVersion, ZabbixError } from "../shared/zabbix.ts";
@@ -65,6 +67,12 @@ const notificationsInput = element<HTMLInputElement>("notifications");
 const newProblemSeveritySelect = element<HTMLSelectElement>("new-problem-severity");
 const autoPopupSelect = element<HTMLSelectElement>("auto-popup");
 const autoPopupHint = element<HTMLElement>("auto-popup-hint");
+const soundSelect = element<HTMLSelectElement>("sound");
+const testSoundButton = element<HTMLButtonElement>("test-sound");
+const customSoundRow = element<HTMLElement>("custom-sound");
+const soundFileInput = element<HTMLInputElement>("sound-file");
+const soundFileName = element<HTMLElement>("sound-file-name");
+const soundStatus = element<HTMLOutputElement>("sound-status");
 const testNotificationButton = element<HTMLButtonElement>("test-notification");
 const notificationStatus = element<HTMLOutputElement>("notification-status");
 const themeSelect = element<HTMLSelectElement>("theme");
@@ -83,6 +91,7 @@ let hostGroups: readonly HostGroup[] | null = null;
 let groupError = "";
 let appliedLanguage: string | null = null;
 let notificationsGranted = false;
+let customSoundName: string | null = null;
 
 // Start
 async function start(): Promise<void> {
@@ -91,6 +100,7 @@ async function start(): Promise<void> {
   severityStyles = state?.severityStyles ?? defaultSeverityStyles;
   blinkSeconds = state?.blinkSeconds ?? defaultBlinkSeconds;
   notificationsGranted = await chrome.permissions.contains(notificationPermission);
+  customSoundName = (await loadCustomSound())?.name ?? null;
   serverUrlInput.value = settings.serverUrl;
   apiTokenInput.value = settings.apiToken;
   showPlainTextWarning();
@@ -164,6 +174,10 @@ function showSettings(): void {
   notificationsInput.checked = notificationsOn;
   newProblemSeveritySelect.value = String(settings.newProblemSeverity);
   autoPopupSelect.value = autoPopupSupported ? settings.autoPopup : "off";
+  soundSelect.value = settings.sound;
+  testSoundButton.disabled = settings.sound === "off";
+  customSoundRow.hidden = settings.sound !== "custom";
+  soundFileName.textContent = customSoundName === null ? t("options.sound.fileMissing") : t("options.sound.fileCurrent", { name: customSoundName });
   testNotificationButton.disabled = !notificationsOn;
   themeSelect.value = settings.theme;
   severityTilesSelect.value = settings.severityTiles;
@@ -265,6 +279,12 @@ function bindEvents(): void {
   chrome.permissions.onRemoved.addListener(() => void updateNotificationPermission());
   newProblemSeveritySelect.addEventListener("change", () => void saveSettings({ newProblemSeverity: toSeverityLevel(newProblemSeveritySelect.value, 3) }));
   autoPopupSelect.addEventListener("change", () => void saveSettings({ autoPopup: autoPopupSelect.value as AutoPopup }));
+  soundSelect.addEventListener("change", () => {
+    clearStatus(soundStatus);
+    void saveSettings({ sound: soundSelect.value as SoundChoice });
+  });
+  testSoundButton.addEventListener("click", () => void playTestSound());
+  soundFileInput.addEventListener("change", () => void chooseSoundFile());
   themeSelect.addEventListener("change", () => void saveSettings({ theme: themeSelect.value as ThemePreference }));
   severityTilesSelect.addEventListener("change", () => void saveSettings({ severityTiles: severityTilesSelect.value as SeverityTiles }));
   blinkInput.addEventListener("change", () => void saveSettings({ blinkNewProblems: blinkInput.checked }));
@@ -398,6 +418,57 @@ async function sendTestNotification(): Promise<void> {
     message: t("notification.test"),
   });
   showStatus("", t("options.notifications.testSent"), notificationStatus);
+}
+
+// Sound
+async function playTestSound(): Promise<void> {
+  clearStatus(soundStatus);
+  let result: SoundResult;
+  try {
+    result = parseSoundResult(await chrome.runtime.sendMessage(testSoundMessage));
+  } catch (error) {
+    result = { ok: false, detail: error instanceof Error ? error.message : String(error) };
+  }
+  if (result.ok) {
+    showStatus("ok", t("options.sound.played"), soundStatus);
+  } else {
+    showStatus("error", t("options.sound.failed", { detail: result.detail }), soundStatus);
+  }
+}
+
+async function chooseSoundFile(): Promise<void> {
+  const file = soundFileInput.files?.[0];
+  soundFileInput.value = "";
+  if (file === undefined) {
+    return;
+  }
+  const problem = customSoundProblem(file);
+  if (problem !== null) {
+    showStatus("error", t(problem === "type" ? "options.sound.fileType" : "options.sound.fileSize"), soundStatus);
+    return;
+  }
+  const bytes = await file.arrayBuffer();
+  try {
+    // Decoding shows whether the browser can play the file, also when its name only claims to be an MP3 file.
+    await new OfflineAudioContext(1, 1, 44_100).decodeAudioData(bytes.slice(0));
+  } catch {
+    showStatus("error", t("options.sound.fileBroken"), soundStatus);
+    return;
+  }
+  await saveCustomSound({ name: file.name, dataUrl: `data:audio/mpeg;base64,${base64(bytes)}` });
+  customSoundName = file.name;
+  showSettings();
+  showStatus("ok", t("options.sound.fileSaved", { name: file.name }), soundStatus);
+}
+
+function base64(bytes: ArrayBuffer): string {
+  const view = new Uint8Array(bytes);
+  let text = "";
+  // In chunks, because String.fromCharCode cannot take a whole file as arguments.
+  for (let index = 0; index < view.length; index += 0x8000) {
+    text += String.fromCharCode(...view.subarray(index, index + 0x8000));
+  }
+  return btoa(text);
 }
 
 // Host groups

@@ -79,7 +79,7 @@ Zabbix ist eine eingetragene Marke der Zabbix LLC. Problemon steht in keiner Ver
 
 **Single purpose:**
 ```
-Shows the current problems of the user's own self-hosted Zabbix monitoring server in the browser: as a number on the toolbar icon, as a list in the popup and, if the user switches them on, as desktop notifications for new problems or by opening the popup for them. From the list the user can acknowledge a problem in Zabbix, optionally with a message. All settings (severities, acknowledgement status, host groups, filters, interval, theme, language) only serve this view.
+Shows the current problems of the user's own self-hosted Zabbix monitoring server in the browser: as a number on the toolbar icon, as a list in the popup and, if the user switches them on, as desktop notifications, a sound or by opening the popup for new problems. From the list the user can acknowledge a problem in Zabbix, optionally with a message. All settings (severities, acknowledgement status, host groups, filters, interval, theme, language) only serve this view.
 ```
 
 **Begründung `alarms`:**
@@ -95,6 +95,11 @@ Stores the Zabbix address, the API token and the settings in chrome.storage.loca
 **Begründung `notifications` (optionale Berechtigung):**
 ```
 Requested only when the user switches desktop notifications on in the settings. Shows a notification for each new problem from the chosen severity; a click opens the event in Zabbix. A test button lets the user check that the system displays them.
+```
+
+**Begründung `offscreen`:**
+```
+Plays the alarm sound for new problems, which the user can switch on in the settings and play with a test button. The service worker has no audio output, so an offscreen document with the reason AUDIO_PLAYBACK plays the built-in sound or the MP3 file the user chose. It does nothing else.
 ```
 
 **Begründung Host-Berechtigung (optional `http://*/*`, `https://*/*`):**

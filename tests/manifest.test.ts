@@ -29,6 +29,8 @@ describe("manifest", () => {
 
   test("asks for notifications only when they are switched on", () => {
     assert.ok(!(manifest["permissions"] as string[]).includes("notifications"));
+    // Chrome and Edge play the alarm sound in an offscreen document; the permission shows no warning.
+    assert.deepEqual(manifest["permissions"], ["alarms", "offscreen", "storage"]);
     assert.deepEqual(manifest["optional_permissions"], ["notifications"]);
   });
 

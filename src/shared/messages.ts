@@ -23,6 +23,20 @@ export function isRefreshMessage(value: unknown): boolean {
   return isRecord(value) && value["type"] === refreshMessage.type;
 }
 
+// Sound
+export const testSoundMessage = { type: "test-sound" } as const;
+
+export function isTestSoundMessage(value: unknown): boolean {
+  return isRecord(value) && value["type"] === testSoundMessage.type;
+}
+
+/** The answer to the test sound; an error names why it could not be played. */
+export type SoundResult = { readonly ok: true } | { readonly ok: false; readonly detail: string };
+
+export function parseSoundResult(value: unknown): SoundResult {
+  return isRecord(value) && value["ok"] === true ? { ok: true } : { ok: false, detail: isRecord(value) ? stringField(value, "detail") : "" };
+}
+
 // Acknowledge
 export function acknowledgeMessage(eventid: string, message: string): AcknowledgeMessage {
   return { type: "acknowledge", eventid, message };

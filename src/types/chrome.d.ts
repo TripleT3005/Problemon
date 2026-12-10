@@ -42,6 +42,12 @@ declare namespace chrome {
   /** An optional permission: the browser only provides the API while it is granted. */
   const notifications: NotificationsApi | undefined;
 
+  interface OffscreenApi {
+    createDocument(parameters: { url: string; reasons: string[]; justification: string }): Promise<void>;
+  }
+  /** Only in Chrome and Edge; Firefox plays sounds in its background page. */
+  const offscreen: OffscreenApi | undefined;
+
   namespace permissions {
     interface Permissions {
       origins?: string[];
@@ -69,6 +75,7 @@ declare namespace chrome {
     function getManifest(): Manifest;
     function openOptionsPage(): Promise<void>;
     function sendMessage(message: unknown): Promise<unknown>;
+    function getContexts(filter: { contextTypes: string[] }): Promise<unknown[]>;
     const onInstalled: ChromeEvent<(details: InstalledDetails) => void>;
     const onStartup: ChromeEvent<() => void>;
     const onMessage: ChromeEvent<(message: unknown, sender: MessageSender, sendResponse: (response: unknown) => void) => boolean | undefined>;
