@@ -6,10 +6,9 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { callZabbix, loginFile, outputFolder, pushValues, tokenFile, waitFor } from "./api.mjs";
+import { callZabbix, loginFile, outputFolder, pushValues, tokenFile, waitFor, testZabbixUrl as zabbixUrl } from "./api.mjs";
 
 // Constants
-const zabbixUrl = (process.env.ZABBIX_URL ?? `http://localhost:${process.env.PROBLEMON_TEST_PORT ?? "8090"}`).replace(/\/+$/, "");
 const databaseContainer = "problemon-test-postgres";
 const tokenName = "Problemon test";
 // The Admin user of a new Zabbix database.
