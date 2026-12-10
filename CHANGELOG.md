@@ -14,6 +14,10 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 - New problems blink in the popup for as long as Zabbix lets them blink; this can be switched off in the settings.
 - The settings can show only or hide problems by host, problem name and tag, with `*` as a wildcard; the filters also apply to the number on the icon and to the notifications.
 - A click on "No" in the popup acknowledges a problem in Zabbix, optionally with a message.
+- The popup can open by itself for new problems, with only the new problems or with all problems and the new ones highlighted (Chrome and Edge 127 or later, Firefox 149 or later).
+
+#### Changed
+- The settings collect everything about new problems in one section; the severity chosen for notifications now applies to the popup as well.
 
 ### Deutsch
 
@@ -23,6 +27,10 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 - Neue Probleme blinken im Popup so lange, wie Zabbix sie blinken lässt; das lässt sich in den Einstellungen abschalten.
 - In den Einstellungen lassen sich Probleme nach Host, Problemname und Tag gezielt zeigen oder ausblenden, mit `*` als Platzhalter; die Filter gelten auch für die Zahl am Symbol und die Benachrichtigungen.
 - Ein Klick auf „Nein“ im Popup bestätigt ein Problem in Zabbix, auf Wunsch mit einer Nachricht.
+- Bei neuen Problemen kann sich das Popup von selbst öffnen, nur mit den neuen Problemen oder mit allen und den neuen hervorgehoben (Chrome und Edge ab Version 127, Firefox ab Version 149).
+
+#### Geändert
+- Die Einstellungen fassen alles zu neuen Problemen in einem Abschnitt zusammen; der für Benachrichtigungen gewählte Schweregrad gilt jetzt auch für das Popup.
 
 ## [0.2.1] - 2026-12-09
 

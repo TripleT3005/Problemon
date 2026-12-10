@@ -25,12 +25,15 @@ describe("normalizeSettings", () => {
         severityTiles: "tiny",
         blinkNewProblems: 1,
         includeHosts: "web-*",
+        autoPopup: "always",
         excludeTags: [" ", 5],
       }),
       defaultSettings,
     );
     assert.equal(defaultSettings.severityTiles, "large");
     assert.equal(defaultSettings.blinkNewProblems, true);
+    assert.equal(defaultSettings.autoPopup, "off");
+    assert.equal(defaultSettings.newProblemSeverity, 3);
   });
 
   test("keeps valid values", () => {
@@ -44,6 +47,8 @@ describe("normalizeSettings", () => {
       includeGroupIds: ["2", "2", "abc", 7],
       includeHosts: [" web-* ", "web-*", "db-01"],
       excludeTags: ["scope:notice"],
+      autoPopup: "new",
+      newProblemSeverity: 5,
       severityTiles: "slim",
       blinkNewProblems: false,
       theme: "dark",
@@ -58,10 +63,18 @@ describe("normalizeSettings", () => {
     assert.deepEqual(settings.includeGroupIds, ["2"]);
     assert.deepEqual(settings.includeHosts, ["web-*", "db-01"]);
     assert.deepEqual(settings.excludeTags, ["scope:notice"]);
+    assert.equal(settings.autoPopup, "new");
+    assert.equal(settings.newProblemSeverity, 5);
     assert.equal(settings.severityTiles, "slim");
     assert.equal(settings.blinkNewProblems, false);
     assert.equal(settings.theme, "dark");
     assert.equal(settings.language, "de");
+  });
+
+  test("takes the threshold of the notifications from version 0.2 for new problems", () => {
+    const settings = normalizeSettings({ notificationSeverity: 4 });
+    assert.equal(settings.newProblemSeverity, 4);
+    assert.equal("notificationSeverity" in settings, false);
   });
 
   test("allows to show no severity at all", () => {

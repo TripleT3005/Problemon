@@ -10,6 +10,7 @@ declare namespace chrome {
     function setBadgeBackgroundColor(details: { color: string }): Promise<void>;
     function setBadgeTextColor(details: { color: string }): Promise<void>;
     function setTitle(details: { title: string }): Promise<void>;
+    function openPopup(): Promise<void>;
   }
 
   namespace alarms {

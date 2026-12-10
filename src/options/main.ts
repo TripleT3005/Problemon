@@ -1,3 +1,4 @@
+import { type AutoPopup, canOpenPopupAutomatically } from "../shared/autoPopup.ts";
 import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { element, externalLink } from "../shared/dom.ts";
 import { patternLines, type TextFilters, textFilterKeys } from "../shared/filters.ts";
@@ -31,6 +32,7 @@ type StatusKind = "" | "busy" | "ok" | "error";
 // Constants
 const supportedMajorVersion = 8;
 const testNotificationId = "test";
+const autoPopupSupported = canOpenPopupAutomatically(navigator.userAgent);
 
 // Elements
 const connectionForm = element<HTMLFormElement>("connection-form");
@@ -60,7 +62,9 @@ const refreshSelect = element<HTMLSelectElement>("refresh-seconds");
 const badgeCountSelect = element<HTMLSelectElement>("badge-count");
 const badgeSeveritySelect = element<HTMLSelectElement>("badge-severity");
 const notificationsInput = element<HTMLInputElement>("notifications");
-const notificationSeveritySelect = element<HTMLSelectElement>("notification-severity");
+const newProblemSeveritySelect = element<HTMLSelectElement>("new-problem-severity");
+const autoPopupSelect = element<HTMLSelectElement>("auto-popup");
+const autoPopupHint = element<HTMLElement>("auto-popup-hint");
 const testNotificationButton = element<HTMLButtonElement>("test-notification");
 const notificationStatus = element<HTMLOutputElement>("notification-status");
 const themeSelect = element<HTMLSelectElement>("theme");
@@ -124,6 +128,8 @@ async function applyAppearance(): Promise<void> {
 /** Creates the choices; only a new language, new severity names or new host groups need this, so that a change keeps the focus. */
 function buildControls(): void {
   renderSeverityChoices();
+  autoPopupSelect.disabled = !autoPopupSupported;
+  autoPopupHint.textContent = t(autoPopupSupported ? "options.autoPopup.hint" : "options.autoPopup.unsupported");
   blinkHint.textContent = blinkSeconds > 0 ? t("options.blink.hint", { duration: durationText(blinkSeconds) }) : t("options.blink.off");
   fillSelect(
     refreshSelect,
@@ -134,7 +140,7 @@ function buildControls(): void {
     ...severityLevels.filter((level) => level > 0).map((level) => [String(level), severityName(severityStyles, level)] as [string, string]),
   ]);
   fillSelect(
-    notificationSeveritySelect,
+    newProblemSeveritySelect,
     [...severityLevels].map((level) => [String(level), severityName(severityStyles, level)]),
   );
   fillSelect(languageSelect, [
@@ -156,8 +162,8 @@ function showSettings(): void {
   badgeSeveritySelect.value = String(settings.badgeSeverity);
   const notificationsOn = settings.notifications && notificationsGranted;
   notificationsInput.checked = notificationsOn;
-  notificationSeveritySelect.value = String(settings.notificationSeverity);
-  notificationSeveritySelect.disabled = !notificationsOn;
+  newProblemSeveritySelect.value = String(settings.newProblemSeverity);
+  autoPopupSelect.value = autoPopupSupported ? settings.autoPopup : "off";
   testNotificationButton.disabled = !notificationsOn;
   themeSelect.value = settings.theme;
   severityTilesSelect.value = settings.severityTiles;
@@ -257,10 +263,8 @@ function bindEvents(): void {
   testNotificationButton.addEventListener("click", () => void sendTestNotification());
   chrome.permissions.onAdded.addListener(() => void updateNotificationPermission());
   chrome.permissions.onRemoved.addListener(() => void updateNotificationPermission());
-  notificationSeveritySelect.addEventListener(
-    "change",
-    () => void saveSettings({ notificationSeverity: toSeverityLevel(notificationSeveritySelect.value, 3) }),
-  );
+  newProblemSeveritySelect.addEventListener("change", () => void saveSettings({ newProblemSeverity: toSeverityLevel(newProblemSeveritySelect.value, 3) }));
+  autoPopupSelect.addEventListener("change", () => void saveSettings({ autoPopup: autoPopupSelect.value as AutoPopup }));
   themeSelect.addEventListener("change", () => void saveSettings({ theme: themeSelect.value as ThemePreference }));
   severityTilesSelect.addEventListener("change", () => void saveSettings({ severityTiles: severityTilesSelect.value as SeverityTiles }));
   blinkInput.addEventListener("change", () => void saveSettings({ blinkNewProblems: blinkInput.checked }));

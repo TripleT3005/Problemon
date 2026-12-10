@@ -118,6 +118,10 @@ input::-ms-reveal {
   color: var(--red);
 }
 
+.notification-actions {
+  margin: 0 0 12px 26px;
+}
+
 .saved-hint {
   text-align: center;
 }

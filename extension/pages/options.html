@@ -99,7 +99,7 @@
       </section>
 
       <section class="card">
-        <h2 data-text="options.updates">Updates and notifications</h2>
+        <h2 data-text="options.updates">Check and icon</h2>
         <div class="field">
           <label for="refresh-seconds" data-text="options.refresh">Check every</label>
           <select id="refresh-seconds"></select>
@@ -115,15 +115,29 @@
           <label for="badge-severity" data-text="options.badgeSeverity">Count from severity</label>
           <select id="badge-severity"></select>
         </div>
-        <label class="check"><input id="notifications" type="checkbox" /> <span data-text="options.notifications">Desktop notification for new problems</span></label>
-        <p class="hint check-hint" data-text="options.notifications.hint"></p>
+      </section>
+
+      <section class="card">
+        <h2 data-text="options.newProblems">New problems</h2>
+        <p class="hint" data-text="options.newProblems.hint"></p>
         <div class="field">
-          <label for="notification-severity" data-text="options.notificationSeverity">Notify from severity</label>
-          <select id="notification-severity"></select>
+          <label for="new-problem-severity" data-text="options.newProblemSeverity">From severity</label>
+          <select id="new-problem-severity"></select>
         </div>
-        <div class="actions">
+        <label class="check"><input id="notifications" type="checkbox" /> <span data-text="options.notifications">Show a desktop notification</span></label>
+        <p class="hint check-hint" data-text="options.notifications.hint"></p>
+        <div class="actions notification-actions">
           <button type="button" id="test-notification" class="button-alt" data-text="options.notifications.test">Send test notification</button>
           <output id="notification-status" class="status"></output>
+        </div>
+        <div class="field">
+          <label for="auto-popup" data-text="options.autoPopup">Open the popup</label>
+          <select id="auto-popup">
+            <option value="off" data-text="options.autoPopup.off">Off</option>
+            <option value="new" data-text="options.autoPopup.new">With only the new problems</option>
+            <option value="all" data-text="options.autoPopup.all">With all problems, the new ones highlighted</option>
+          </select>
+          <p id="auto-popup-hint" class="hint"></p>
         </div>
       </section>
 

@@ -1,3 +1,4 @@
+import { type PopupRequest, parsePopupRequest } from "./autoPopup.ts";
 import { defaultBlinkSeconds } from "./blink.ts";
 import { isRecord } from "./json.ts";
 import { normalizeSettings, type Settings } from "./settings.ts";
@@ -28,6 +29,7 @@ export interface PollState {
 const settingsKey = "settings";
 const stateKey = "state";
 const stateVersion = 1;
+const popupRequestKey = "popupRequest";
 
 // State
 let pendingSave: Promise<unknown> = Promise.resolve();
@@ -77,6 +79,18 @@ export function onStateChanged(listener: (state: PollState | null) => void): voi
       listener(parseState(change.newValue));
     }
   });
+}
+
+// Popup request
+export async function savePopupRequest(request: PopupRequest): Promise<void> {
+  await chrome.storage.session.set({ [popupRequestKey]: request });
+}
+
+/** Reads the request once, so that a popup the user opens later shows the usual list. */
+export async function takePopupRequest(now: number): Promise<PopupRequest | null> {
+  const stored = await chrome.storage.session.get(popupRequestKey);
+  await chrome.storage.session.remove(popupRequestKey);
+  return parsePopupRequest(stored[popupRequestKey], now);
 }
 
 function parseState(value: unknown): PollState | null {

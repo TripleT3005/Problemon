@@ -24,7 +24,7 @@ Problemon is a browser extension for Chrome, Edge and Firefox that shows the cur
 - Acknowledge problems from the popup, with an optional message
 - The same problems as the problem view of Zabbix 8.0: without problems of disabled hosts and triggers, without problems hidden by dependencies and, if you want, without suppressed problems and symptoms
 - Filters for severities, acknowledgement status and host groups, including nested groups, and wildcard filters for hosts, problems and tags
-- Desktop notifications for new problems from a chosen severity
+- For new problems from a chosen severity: desktop notifications and, if you want, the popup opens by itself
 - Severity names and colours from your Zabbix, light and dark mode in the colours of the Zabbix themes, English and German
 
 ### Installation
@@ -60,7 +60,9 @@ The settings are saved automatically:
 | Hosts, problems and tags | One pattern per line, `*` for any text, upper and lower case do not matter; hosts by their visible name, tags as `name` or `name:value`. *Show only* needs a match in each filled field, *Hide* leaves out matching problems. The filters also apply to the number on the icon and to the notifications |
 | Check every | 30 seconds to 15 minutes |
 | Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
-| Desktop notification | Off until you switch it on; the browser then asks for permission. For new problems from the chosen severity, a click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
+| New problems: from severity | Which problems count for the notification and the popup; a problem is new if it was not there at the last check, and a change of the filters starts anew |
+| Desktop notification | Off until you switch it on; the browser then asks for permission. A click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
+| Open the popup | Off (default), with only the new problems (*Show all* shows the rest) or with all problems and the new ones highlighted; needs Chrome or Edge 127 or later, or Firefox 149 or later |
 | Severity tiles in the popup | Large (default), slim with only the numbers, or off; a click on a tile shows only its problems |
 | Let new problems blink | On by default: new problems blink in the popup for as long as Zabbix lets them blink (*Administration → General → Trigger displaying options*, 2 minutes by default); if the system reduces motion, they are bold instead |
 | Theme and language | Automatic follows the browser |
@@ -166,7 +168,7 @@ Problemon ist eine Browser-Erweiterung für Chrome, Edge und Firefox, die die ak
 - Probleme im Popup bestätigen, auf Wunsch mit Nachricht
 - Dieselben Probleme wie in der Problemansicht von Zabbix 8.0: ohne Probleme deaktivierter Hosts und Trigger, ohne durch Abhängigkeiten verdeckte Probleme und auf Wunsch ohne unterdrückte Probleme und Symptome
 - Filter für Schweregrade, Bestätigungsstatus und Hostgruppen, auch verschachtelte Gruppen, sowie Platzhalter-Filter für Hosts, Probleme und Tags
-- Desktop-Benachrichtigungen für neue Probleme ab einem gewählten Schweregrad
+- Bei neuen Problemen ab einem gewählten Schweregrad: Desktop-Benachrichtigungen und auf Wunsch öffnet sich das Popup von selbst
 - Namen und Farben der Schweregrade aus deinem Zabbix, heller und dunkler Modus in den Farben der Zabbix-Designs, Englisch und Deutsch
 
 ### Installation
@@ -202,7 +204,9 @@ Die Einstellungen werden automatisch gespeichert:
 | Hosts, Probleme und Tags | Ein Muster pro Zeile, `*` für beliebigen Text, Groß- und Kleinschreibung spielt keine Rolle; Hosts mit ihrem sichtbaren Namen, Tags als `Name` oder `Name:Wert`. *Nur zeigen* verlangt einen Treffer in jedem ausgefüllten Feld, *Ausblenden* lässt passende Probleme weg. Die Filter gelten auch für die Zahl am Symbol und die Benachrichtigungen |
 | Prüfen alle | 30 Sekunden bis 15 Minuten |
 | Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
-| Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Für neue Probleme ab dem gewählten Schweregrad, ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
+| Neue Probleme: ab Schweregrad | Welche Probleme für Benachrichtigung und Popup zählen; ein Problem ist neu, wenn es bei der letzten Prüfung noch nicht da war, und nach einer Änderung der Filter beginnt die Zählung neu |
+| Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
+| Popup öffnen | Aus (Standard), nur mit den neuen Problemen (*Alle zeigen* zeigt den Rest) oder mit allen Problemen und den neuen hervorgehoben; braucht Chrome oder Edge ab Version 127 oder Firefox ab Version 149 |
 | Schweregrad-Kacheln im Popup | Groß (Standard), schmal nur mit den Zahlen oder aus; ein Klick auf eine Kachel zeigt nur ihre Probleme |
 | Neue Probleme blinken lassen | Standardmäßig an: Neue Probleme blinken im Popup so lange, wie Zabbix sie blinken lässt (*Administration → Allgemein*, standardmäßig 2 Minuten); reduziert das System Bewegungen, sind sie stattdessen fett |
 | Design und Sprache | Automatisch folgt dem Browser |
