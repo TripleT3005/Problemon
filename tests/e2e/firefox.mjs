@@ -22,7 +22,7 @@ export async function launchFirefox() {
     .setPreference("intl.locale.requested", "en-US")
     .setPreference("intl.accept_languages", "en-US, en");
   const driver = await new Builder().forBrowser("firefox").usingServer(seleniumUrl).setFirefoxOptions(options).build();
-  await driver.installAddon(prepareExtension(firefoxZabbixUrl), true);
+  await driver.installAddon(prepareExtension("firefox", firefoxZabbixUrl), true);
   await switchToPage(driver, "options.html");
   return driver;
 }

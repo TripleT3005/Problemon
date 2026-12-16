@@ -4,7 +4,7 @@ Eingereicht wird im Developer Hub unter https://addons.mozilla.org/developers/ m
 
 ## 1. Verteilung und Paket
 - Verteilung: „Auf dieser Website“ (gelistet), damit Firefox Updates selbst bekommt
-- ZIP aus dem neuesten GitHub-Release hochladen, nicht neu packen; dieselbe ZIP wie für Chrome und Edge
+- `problemon-<Version>-firefox.zip` aus dem neuesten GitHub-Release hochladen, nicht neu packen
 - Kompatibilität: nur Firefox für Desktop, nicht Firefox für Android (dort nicht getestet)
 - ID, niedrigste Version (140) und die Angaben zur Datenübertragung kommen aus `browser_specific_settings` im Manifest
 
@@ -70,11 +70,9 @@ To test with a server, the repository contains a test environment with Zabbix 8.
 2. node tests/zabbix/seed.mjs
 3. In the settings of the extension, enter http://localhost:8090 and the token from tests/zabbix/output/api-token.txt, then click "Save and connect" and allow the access.
 
-Source code: the uploaded source archive is the GitHub release of this version. The scripts in extension/scripts are compiled from src/ with the TypeScript compiler (tsc, without bundler or minifier); all other files in the folder extension are used as they are. To build, install Node.js 22 or newer and run "npm ci" and "npm run build" in the top folder of the archive. The folder extension then holds the add-on; the uploaded ZIP contains its content plus the LICENSE.
+Source code: the uploaded source archive is the GitHub release of this version. The scripts in extension/scripts are compiled from src/ with the TypeScript compiler (tsc, without bundler or minifier); all other files in the folder extension are used as they are. To build, install Node.js 22.18 or newer and run "npm ci", "npm run build" and "npm run package" in the top folder of the archive. The folder dist/firefox then holds the uploaded add-on: the content of the folder extension plus the LICENSE, with the manifest for Firefox that scripts/package.ts writes (without the service worker and the offscreen permission, which only Chrome and Edge use).
 
 Acknowledging: a click on "No" in the Ack column of the popup opens a dialog; "Acknowledge" sends event.acknowledge with the optional message to the same server.
-
-Manifest warnings: the validation reports the permission "offscreen" and "background.service_worker" as unsupported. Both are only for Chrome and Edge, which get the same package. Firefox runs the background script from "background.scripts" and plays the alarm sound in its background page, so it ignores both.
 
 Opening the popup: only if the user chooses it under "New problems" in the settings (off by default), the background script calls action.openPopup() when a check finds new problems. This needs Firefox 149 or later; in older versions the setting is disabled.
 

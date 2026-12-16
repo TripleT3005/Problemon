@@ -1,6 +1,6 @@
 # Store-Unterlagen
 
-Unterlagen für den Chrome Web Store, Microsoft Edge Add-ons und Firefox-Add-ons. Der Ordner gehört nicht zur Erweiterung und ist nicht Teil der Release-ZIP.
+Unterlagen für den Chrome Web Store, Microsoft Edge Add-ons und Firefox-Add-ons. Der Ordner gehört nicht zur Erweiterung und ist nicht Teil der Release-ZIPs.
 
 | Datei | Inhalt |
 |---|---|
