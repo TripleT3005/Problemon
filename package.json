@@ -14,9 +14,9 @@
     "test:e2e:firefox": "node --test --test-concurrency=1 \"tests/e2e/*.firefox.mjs\""
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "playwright": "1.65.2",
-    "selenium-webdriver": "4.54.0",
+    "@biomejs/biome": "2.6.11",
+    "playwright": "1.66.0",
+    "selenium-webdriver": "4.55.0",
     "typescript": "^7.0.2"
   }
 }
