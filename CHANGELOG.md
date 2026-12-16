@@ -4,6 +4,18 @@ All notable changes to Problemon for Zabbix, grouped by version in the style of 
 
 Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im Stil von [Keep a Changelog](https://keepachangelog.com/de/). Der Abschnitt einer Version wird als ihre Release-Notizen verwendet (Tag `v<Version>`). Änderungen auf `dev`, die noch nicht veröffentlicht sind, stehen unter [Unreleased] und wandern mit der nächsten Version in deren Abschnitt.
 
+## [Unreleased]
+
+### English
+
+#### Changed
+- Releases contain one ZIP for Chrome and Edge and one for Firefox, each with only the manifest entries its browser reads; Edge Add-ons refused the shared ZIP.
+
+### Deutsch
+
+#### Geändert
+- Releases enthalten eine ZIP-Datei für Chrome und Edge und eine für Firefox, jede nur mit den Manifest-Einträgen, die ihr Browser liest; Edge Add-ons hatte die gemeinsame ZIP-Datei abgelehnt.
+
 ## [0.3.0] - 2026-12-16
 
 ### English

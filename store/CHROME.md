@@ -1,7 +1,7 @@
 # Chrome Web Store – Eintrag
 
 ## Paket
-- ZIP aus dem neuesten GitHub-Release hochladen, nicht neu packen
+- `problemon-<Version>-chromium.zip` aus dem neuesten GitHub-Release hochladen, nicht neu packen
 - Name und Kurzbeschreibung kommen aus der ZIP (`_locales`), auf Englisch und Deutsch
 
 ## Store-Eintrag (Store listing)
