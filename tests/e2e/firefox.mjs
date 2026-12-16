@@ -8,7 +8,7 @@ import { prepareExtension } from "./browser.mjs";
 // Constants
 export const seleniumUrl = process.env.SELENIUM_URL ?? "http://localhost:4444";
 /** The test Zabbix as Firefox reaches it from its container. */
-export const firefoxZabbixUrl = (process.env.FIREFOX_ZABBIX_URL ?? "http://web:8080").replace(/\/+$/, "");
+export const firefoxZabbixUrl = (process.env.FIREFOX_ZABBIX_URL ?? "http://zabbix-web:8080").replace(/\/+$/, "");
 const waitMilliseconds = 30_000;
 
 // Browser

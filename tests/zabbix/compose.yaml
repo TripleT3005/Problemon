@@ -37,7 +37,9 @@ services:
       database:
         condition: service_healthy
 
-  web:
+  # Not just "web": from version 162 Firefox forces HTTPS for the top-level domain .web, which covers the bare name as
+  # well, so the browsers in this network could not reach the frontend over HTTP.
+  zabbix-web:
     image: zabbix/zabbix-web-nginx-pgsql:alpine-8.0-latest
     container_name: problemon-test-zabbix-web
     <<: *labels
@@ -70,12 +72,12 @@ services:
       - e2e-node-modules:/work/node_modules
       - e2e-browsers:/ms-playwright
     environment:
-      ZABBIX_URL: http://web:8080
+      ZABBIX_URL: http://zabbix-web:8080
       # Chromium comes from the Playwright version in package-lock.json, so Dependabot updates stay in step.
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npm run build && npm run test:e2e"]
     depends_on:
-      web:
+      zabbix-web:
         condition: service_healthy
 
   # Takes the pictures for the extension stores in store/images with the same browser as the end-to-end tests.
