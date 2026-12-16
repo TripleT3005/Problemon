@@ -82,7 +82,8 @@ jobs:
         run: |
           archive="dist/problemon-$VERSION.zip"
           contents=$(unzip -Z1 "$archive")
-          required=(manifest.json LICENSE scripts/popup/main.js scripts/options/main.js)
+          # The offscreen document is opened by the background script, so the manifest does not name it.
+          required=(manifest.json LICENSE scripts/popup/main.js scripts/options/main.js pages/offscreen.html scripts/offscreen/main.js)
           for locale in extension/_locales/*/; do
             required+=("_locales/$(basename "$locale")/messages.json")
           done

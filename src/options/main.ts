@@ -1,7 +1,12 @@
+import { type AutoPopup, canOpenPopupAutomatically } from "../shared/autoPopup.ts";
+import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { element, externalLink } from "../shared/dom.ts";
+import { errorDetail } from "../shared/errors.ts";
+import { patternLines, type TextFilters, textFilterKeys } from "../shared/filters.ts";
 import { t, translatePage } from "../shared/i18n.ts";
 import { languages } from "../shared/languages.ts";
 import { applyLanguage, automaticLanguage, loadTexts } from "../shared/localization.ts";
+import { parseSoundResult, type SoundResult, testSoundMessage } from "../shared/messages.ts";
 import {
   type AcknowledgementFilter,
   type BadgeCount,
@@ -12,14 +17,16 @@ import {
   originPattern,
   refreshChoices,
   type Settings,
+  type SeverityTiles,
   sendsTokenInPlainText,
   type ThemePreference,
 } from "../shared/settings.ts";
 import { defaultSeverityStyles, type SeverityStyle, severityLevels, severityStyle, toSeverityLevel } from "../shared/severity.ts";
-import { loadSettings, loadState, onSettingsChanged, saveSettings } from "../shared/storage.ts";
+import { customSoundProblem, type SoundChoice } from "../shared/sounds.ts";
+import { loadCustomSound, loadSettings, loadState, onSettingsChanged, saveCustomSound, saveSettings } from "../shared/storage.ts";
 import { durationText, errorText, severityName } from "../shared/texts.ts";
 import { applyTheme } from "../shared/theme.ts";
-import { getHostGroups, getSeverityStyles, getVersion, type HostGroup, majorVersion, ZabbixError } from "../shared/zabbix.ts";
+import { getDisplaySettings, getHostGroups, getVersion, type HostGroup, majorVersion, ZabbixError } from "../shared/zabbix.ts";
 
 // Types
 type GroupChoice = "" | "include" | "exclude";
@@ -28,6 +35,9 @@ type StatusKind = "" | "busy" | "ok" | "error";
 // Constants
 const supportedMajorVersion = 8;
 const testNotificationId = "test";
+const autoPopupSupported = canOpenPopupAutomatically(navigator.userAgent);
+/** Long enough not to start a check for every letter. */
+const textFilterSaveDelayMs = 800;
 
 // Elements
 const connectionForm = element<HTMLFormElement>("connection-form");
@@ -45,14 +55,33 @@ const groupSearchInput = element<HTMLInputElement>("group-search");
 const resetGroupsButton = element<HTMLButtonElement>("reset-groups");
 const groupStatus = element<HTMLElement>("group-status");
 const groupRows = element<HTMLTableSectionElement>("groups");
+const textFilterInputs: Readonly<Record<keyof TextFilters, HTMLTextAreaElement>> = {
+  includeHosts: element("include-hosts"),
+  excludeHosts: element("exclude-hosts"),
+  includeProblems: element("include-problems"),
+  excludeProblems: element("exclude-problems"),
+  includeTags: element("include-tags"),
+  excludeTags: element("exclude-tags"),
+};
 const refreshSelect = element<HTMLSelectElement>("refresh-seconds");
 const badgeCountSelect = element<HTMLSelectElement>("badge-count");
 const badgeSeveritySelect = element<HTMLSelectElement>("badge-severity");
 const notificationsInput = element<HTMLInputElement>("notifications");
-const notificationSeveritySelect = element<HTMLSelectElement>("notification-severity");
+const newProblemSeveritySelect = element<HTMLSelectElement>("new-problem-severity");
+const autoPopupSelect = element<HTMLSelectElement>("auto-popup");
+const autoPopupHint = element<HTMLElement>("auto-popup-hint");
+const soundSelect = element<HTMLSelectElement>("sound");
+const testSoundButton = element<HTMLButtonElement>("test-sound");
+const customSoundRow = element<HTMLElement>("custom-sound");
+const soundFileInput = element<HTMLInputElement>("sound-file");
+const soundFileName = element<HTMLElement>("sound-file-name");
+const soundStatus = element<HTMLOutputElement>("sound-status");
 const testNotificationButton = element<HTMLButtonElement>("test-notification");
 const notificationStatus = element<HTMLOutputElement>("notification-status");
 const themeSelect = element<HTMLSelectElement>("theme");
+const severityTilesSelect = element<HTMLSelectElement>("severity-tiles");
+const blinkInput = element<HTMLInputElement>("blink-new-problems");
+const blinkHint = element<HTMLElement>("blink-hint");
 const languageSelect = element<HTMLSelectElement>("language");
 const versionText = element<HTMLElement>("version");
 const projectLink = element<HTMLElement>("project-link");
@@ -60,16 +89,22 @@ const projectLink = element<HTMLElement>("project-link");
 // State
 let settings: Settings;
 let severityStyles: readonly SeverityStyle[] = defaultSeverityStyles;
+let blinkSeconds = defaultBlinkSeconds;
 let hostGroups: readonly HostGroup[] | null = null;
 let groupError = "";
 let appliedLanguage: string | null = null;
 let notificationsGranted = false;
+let customSoundName: string | null = null;
+const textFilterTimers = new Map<keyof TextFilters, ReturnType<typeof setTimeout>>();
 
 // Start
 async function start(): Promise<void> {
   settings = await loadSettings();
-  severityStyles = (await loadState())?.severityStyles ?? defaultSeverityStyles;
+  const state = await loadState();
+  severityStyles = state?.severityStyles ?? defaultSeverityStyles;
+  blinkSeconds = state?.blinkSeconds ?? defaultBlinkSeconds;
   notificationsGranted = await chrome.permissions.contains(notificationPermission);
+  customSoundName = (await loadCustomSound())?.name ?? null;
   serverUrlInput.value = settings.serverUrl;
   apiTokenInput.value = settings.apiToken;
   showPlainTextWarning();
@@ -107,6 +142,9 @@ async function applyAppearance(): Promise<void> {
 /** Creates the choices; only a new language, new severity names or new host groups need this, so that a change keeps the focus. */
 function buildControls(): void {
   renderSeverityChoices();
+  autoPopupSelect.disabled = !autoPopupSupported;
+  autoPopupHint.textContent = t(autoPopupSupported ? "options.autoPopup.hint" : "options.autoPopup.unsupported");
+  blinkHint.textContent = blinkSeconds > 0 ? t("options.blink.hint", { duration: durationText(blinkSeconds) }) : t("options.blink.off");
   fillSelect(
     refreshSelect,
     refreshChoices.map((seconds) => [String(seconds), durationText(seconds)]),
@@ -116,7 +154,7 @@ function buildControls(): void {
     ...severityLevels.filter((level) => level > 0).map((level) => [String(level), severityName(severityStyles, level)] as [string, string]),
   ]);
   fillSelect(
-    notificationSeveritySelect,
+    newProblemSeveritySelect,
     [...severityLevels].map((level) => [String(level), severityName(severityStyles, level)]),
   );
   fillSelect(languageSelect, [
@@ -138,12 +176,58 @@ function showSettings(): void {
   badgeSeveritySelect.value = String(settings.badgeSeverity);
   const notificationsOn = settings.notifications && notificationsGranted;
   notificationsInput.checked = notificationsOn;
-  notificationSeveritySelect.value = String(settings.notificationSeverity);
-  notificationSeveritySelect.disabled = !notificationsOn;
+  newProblemSeveritySelect.value = String(settings.newProblemSeverity);
+  autoPopupSelect.value = autoPopupSupported ? settings.autoPopup : "off";
+  soundSelect.value = settings.sound;
+  testSoundButton.disabled = settings.sound === "off";
+  customSoundRow.hidden = settings.sound !== "custom";
+  soundFileName.textContent = customSoundName === null ? t("options.sound.fileMissing") : t("options.sound.fileCurrent", { name: customSoundName });
   testNotificationButton.disabled = !notificationsOn;
   themeSelect.value = settings.theme;
+  severityTilesSelect.value = settings.severityTiles;
+  blinkInput.checked = settings.blinkNewProblems;
   languageSelect.value = settings.language;
   showGroupChoices();
+  showTextFilters();
+}
+
+/**
+ * Keeps the text of the field being edited, whose newest letters may not be saved yet, and the text of the others while
+ * it only differs in blank lines or spaces, so that a change saved elsewhere does not move the cursor.
+ */
+function showTextFilters(): void {
+  for (const key of textFilterKeys) {
+    const input = textFilterInputs[key];
+    const stored = settings[key].join("\n");
+    if (input !== document.activeElement && patternLines(input.value).join("\n") !== stored) {
+      input.value = stored;
+    }
+  }
+}
+
+/** Saves while typing too, because closing the page does not end the editing with a change event. */
+function scheduleTextFilterSave(key: keyof TextFilters): void {
+  clearTimeout(textFilterTimers.get(key));
+  textFilterTimers.set(
+    key,
+    setTimeout(() => saveTextFilter(key, false), textFilterSaveDelayMs),
+  );
+}
+
+/** Saves the patterns of a field; tidying its text up waits until the field is left, so that the cursor stays. */
+function saveTextFilter(key: keyof TextFilters, tidy: boolean): void {
+  clearTimeout(textFilterTimers.get(key));
+  const input = textFilterInputs[key];
+  const patterns = patternLines(input.value);
+  if (tidy) {
+    input.value = patterns.join("\n");
+  }
+  if (patterns.join("\n") === settings[key].join("\n")) {
+    return;
+  }
+  const changes: Partial<Record<keyof TextFilters, string[]>> = {};
+  changes[key] = patterns;
+  void saveSettings(changes);
 }
 
 function renderSeverityChoices(): void {
@@ -216,13 +300,23 @@ function bindEvents(): void {
   testNotificationButton.addEventListener("click", () => void sendTestNotification());
   chrome.permissions.onAdded.addListener(() => void updateNotificationPermission());
   chrome.permissions.onRemoved.addListener(() => void updateNotificationPermission());
-  notificationSeveritySelect.addEventListener(
-    "change",
-    () => void saveSettings({ notificationSeverity: toSeverityLevel(notificationSeveritySelect.value, 3) }),
-  );
+  newProblemSeveritySelect.addEventListener("change", () => void saveSettings({ newProblemSeverity: toSeverityLevel(newProblemSeveritySelect.value, 3) }));
+  autoPopupSelect.addEventListener("change", () => void saveSettings({ autoPopup: autoPopupSelect.value as AutoPopup }));
+  soundSelect.addEventListener("change", () => {
+    clearStatus(soundStatus);
+    void saveSettings({ sound: soundSelect.value as SoundChoice });
+  });
+  testSoundButton.addEventListener("click", () => void playTestSound());
+  soundFileInput.addEventListener("change", () => void chooseSoundFile());
   themeSelect.addEventListener("change", () => void saveSettings({ theme: themeSelect.value as ThemePreference }));
+  severityTilesSelect.addEventListener("change", () => void saveSettings({ severityTiles: severityTilesSelect.value as SeverityTiles }));
+  blinkInput.addEventListener("change", () => void saveSettings({ blinkNewProblems: blinkInput.checked }));
   languageSelect.addEventListener("change", () => void saveSettings({ language: languageSelect.value }));
   groupSearchInput.addEventListener("input", renderGroups);
+  for (const key of textFilterKeys) {
+    textFilterInputs[key].addEventListener("input", () => scheduleTextFilterSave(key));
+    textFilterInputs[key].addEventListener("change", () => saveTextFilter(key, true));
+  }
   resetGroupsButton.addEventListener("click", () => void saveSettings({ includeGroupIds: [], excludeGroupIds: [] }));
 }
 
@@ -277,9 +371,10 @@ async function finishConnect(serverUrl: string, apiToken: string, permission: Pr
 async function loadServerData(): Promise<void> {
   const connection = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
   try {
-    const [groups, styles] = await Promise.all([getHostGroups(connection), getSeverityStyles(connection)]);
+    const [groups, display] = await Promise.all([getHostGroups(connection), getDisplaySettings(connection)]);
     hostGroups = groups;
-    severityStyles = styles;
+    severityStyles = display.severityStyles;
+    blinkSeconds = display.blinkSeconds;
     groupError = "";
   } catch (error) {
     hostGroups = null;
@@ -290,7 +385,7 @@ async function loadServerData(): Promise<void> {
 }
 
 function zabbixErrorText(error: unknown): string {
-  return error instanceof ZabbixError ? errorText({ kind: error.kind, detail: error.detail }) : String(error);
+  return error instanceof ZabbixError ? errorText({ kind: error.kind, detail: error.detail }) : errorDetail(error);
 }
 
 function showStatus(kind: StatusKind, text: string, output = connectionStatus): void {
@@ -347,6 +442,57 @@ async function sendTestNotification(): Promise<void> {
     message: t("notification.test"),
   });
   showStatus("", t("options.notifications.testSent"), notificationStatus);
+}
+
+// Sound
+async function playTestSound(): Promise<void> {
+  clearStatus(soundStatus);
+  let result: SoundResult;
+  try {
+    result = parseSoundResult(await chrome.runtime.sendMessage(testSoundMessage));
+  } catch (error) {
+    result = { ok: false, detail: errorDetail(error) };
+  }
+  if (result.ok) {
+    showStatus("ok", t("options.sound.played"), soundStatus);
+  } else {
+    showStatus("error", t("options.sound.failed", { detail: result.detail }), soundStatus);
+  }
+}
+
+async function chooseSoundFile(): Promise<void> {
+  const file = soundFileInput.files?.[0];
+  soundFileInput.value = "";
+  if (file === undefined) {
+    return;
+  }
+  const problem = customSoundProblem(file);
+  if (problem !== null) {
+    showStatus("error", t(problem === "type" ? "options.sound.fileType" : "options.sound.fileSize"), soundStatus);
+    return;
+  }
+  const bytes = await file.arrayBuffer();
+  try {
+    // Decoding shows whether the browser can play the file, also when its name only claims to be an MP3 file.
+    await new OfflineAudioContext(1, 1, 44_100).decodeAudioData(bytes.slice(0));
+  } catch {
+    showStatus("error", t("options.sound.fileBroken"), soundStatus);
+    return;
+  }
+  await saveCustomSound({ name: file.name, dataUrl: `data:audio/mpeg;base64,${base64(bytes)}` });
+  customSoundName = file.name;
+  showSettings();
+  showStatus("ok", t("options.sound.fileSaved", { name: file.name }), soundStatus);
+}
+
+function base64(bytes: ArrayBuffer): string {
+  const view = new Uint8Array(bytes);
+  let text = "";
+  // In chunks, because String.fromCharCode cannot take a whole file as arguments.
+  for (let index = 0; index < view.length; index += 0x8000) {
+    text += String.fromCharCode(...view.subarray(index, index + 0x8000));
+  }
+  return btoa(text);
 }
 
 // Host groups

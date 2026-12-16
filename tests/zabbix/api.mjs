@@ -1,5 +1,12 @@
 // JSON-RPC client for the test Zabbix, shared by the seed script and the end-to-end tests.
 
+// Constants
+/**
+ * The address of the test Zabbix from compose.yaml on this machine, at the port that PROBLEMON_TEST_PORT can move;
+ * ZABBIX_URL names another address, for example the one inside the Docker network.
+ */
+export const testZabbixUrl = (process.env.ZABBIX_URL ?? `http://localhost:${process.env.PROBLEMON_TEST_PORT ?? "8090"}`).replace(/\/+$/, "");
+
 // State
 let requestId = 0;
 

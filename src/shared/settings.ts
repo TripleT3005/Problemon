@@ -1,12 +1,16 @@
+import { type AutoPopup, autoPopupChoices } from "./autoPopup.ts";
+import { normalizePatterns, type TextFilters, textFilterKeys } from "./filters.ts";
 import { isRecord, stringArray } from "./json.ts";
 import { isSeverityLevel, type SeverityLevel, severityLevels, toSeverityLevel } from "./severity.ts";
+import { type SoundChoice, soundChoices } from "./sounds.ts";
 
 // Types
 export type ThemePreference = "auto" | "light" | "dark";
 export type AcknowledgementFilter = "all" | "unacknowledged" | "acknowledged";
 export type BadgeCount = "all" | "unacknowledged";
+export type SeverityTiles = "large" | "slim" | "off";
 
-export interface Settings {
+export interface Settings extends TextFilters {
   readonly serverUrl: string;
   readonly apiToken: string;
   readonly refreshSeconds: number;
@@ -19,8 +23,15 @@ export interface Settings {
   readonly badgeCount: BadgeCount;
   /** Only problems from this severity count on the icon; 0 counts all. */
   readonly badgeSeverity: SeverityLevel;
+  /** Problems from this severity count as new for the notifications and the popup. */
+  readonly newProblemSeverity: SeverityLevel;
   readonly notifications: boolean;
-  readonly notificationSeverity: SeverityLevel;
+  readonly autoPopup: AutoPopup;
+  readonly sound: SoundChoice;
+  /** How the popup shows the number of problems per severity, which also filter the list on a click. */
+  readonly severityTiles: SeverityTiles;
+  /** New problems blink in the popup for the blink period of Zabbix. */
+  readonly blinkNewProblems: boolean;
   readonly theme: ThemePreference;
   /** Language code chosen in the settings, empty to follow the browser. */
   readonly language: string;
@@ -31,6 +42,7 @@ export const refreshChoices: readonly number[] = [30, 60, 120, 300, 600, 900];
 export const themeChoices: readonly ThemePreference[] = ["auto", "light", "dark"];
 export const acknowledgementChoices: readonly AcknowledgementFilter[] = ["unacknowledged", "acknowledged", "all"];
 export const badgeCountChoices: readonly BadgeCount[] = ["all", "unacknowledged"];
+export const severityTilesChoices: readonly SeverityTiles[] = ["large", "slim", "off"];
 
 export const defaultSettings: Settings = {
   serverUrl: "",
@@ -42,10 +54,20 @@ export const defaultSettings: Settings = {
   showSymptoms: false,
   includeGroupIds: [],
   excludeGroupIds: [],
+  includeHosts: [],
+  excludeHosts: [],
+  includeProblems: [],
+  excludeProblems: [],
+  includeTags: [],
+  excludeTags: [],
   badgeCount: "all",
   badgeSeverity: 0,
+  newProblemSeverity: 3,
   notifications: false,
-  notificationSeverity: 3,
+  autoPopup: "off",
+  sound: "off",
+  severityTiles: "large",
+  blinkNewProblems: true,
   theme: "auto",
   language: "",
 };
@@ -64,10 +86,21 @@ export function normalizeSettings(value: unknown): Settings {
     showSymptoms: flag(stored["showSymptoms"], defaultSettings.showSymptoms),
     includeGroupIds: ids(stored["includeGroupIds"]),
     excludeGroupIds: ids(stored["excludeGroupIds"]),
+    includeHosts: normalizePatterns(stored["includeHosts"]),
+    excludeHosts: normalizePatterns(stored["excludeHosts"]),
+    includeProblems: normalizePatterns(stored["includeProblems"]),
+    excludeProblems: normalizePatterns(stored["excludeProblems"]),
+    includeTags: normalizePatterns(stored["includeTags"]),
+    excludeTags: normalizePatterns(stored["excludeTags"]),
     badgeCount: choice(stored["badgeCount"], badgeCountChoices, defaultSettings.badgeCount),
     badgeSeverity: toSeverityLevel(stored["badgeSeverity"], defaultSettings.badgeSeverity),
+    // Up to version 0.2 the threshold only applied to notifications.
+    newProblemSeverity: toSeverityLevel(stored["newProblemSeverity"] ?? stored["notificationSeverity"], defaultSettings.newProblemSeverity),
     notifications: flag(stored["notifications"], defaultSettings.notifications),
-    notificationSeverity: toSeverityLevel(stored["notificationSeverity"], defaultSettings.notificationSeverity),
+    autoPopup: choice(stored["autoPopup"], autoPopupChoices, defaultSettings.autoPopup),
+    sound: choice(stored["sound"], soundChoices, defaultSettings.sound),
+    severityTiles: choice(stored["severityTiles"], severityTilesChoices, defaultSettings.severityTiles),
+    blinkNewProblems: flag(stored["blinkNewProblems"], defaultSettings.blinkNewProblems),
     theme: choice(stored["theme"], themeChoices, defaultSettings.theme),
     language: typeof stored["language"] === "string" ? stored["language"].trim() : defaultSettings.language,
   };
@@ -145,5 +178,12 @@ export function problemFilterKey(settings: Settings): string {
     settings.showSymptoms,
     settings.includeGroupIds,
     settings.excludeGroupIds,
+    ...textFilterKeys.map((key) => settings[key]),
   ]);
+}
+
+/** The filter key names the API token, so only this digest of it is kept beside the known problems. */
+export async function problemFilterDigest(settings: Settings): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(problemFilterKey(settings)));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

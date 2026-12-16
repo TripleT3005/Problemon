@@ -37,7 +37,9 @@ services:
       database:
         condition: service_healthy
 
-  web:
+  # Not just "web": from version 162 Firefox forces HTTPS for the top-level domain .web, which covers the bare name as
+  # well, so the browsers in this network could not reach the frontend over HTTP.
+  zabbix-web:
     image: zabbix/zabbix-web-nginx-pgsql:alpine-8.0-latest
     container_name: problemon-test-zabbix-web
     <<: *labels
@@ -70,12 +72,12 @@ services:
       - e2e-node-modules:/work/node_modules
       - e2e-browsers:/ms-playwright
     environment:
-      ZABBIX_URL: http://web:8080
+      ZABBIX_URL: http://zabbix-web:8080
       # Chromium comes from the Playwright version in package-lock.json, so Dependabot updates stay in step.
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npm run build && npm run test:e2e"]
     depends_on:
-      web:
+      zabbix-web:
         condition: service_healthy
 
   # Takes the pictures for the extension stores in store/images with the same browser as the end-to-end tests.
@@ -84,6 +86,27 @@ services:
     profiles: ["store"]
     container_name: problemon-test-store
     command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npm run build && node store/screenshots.mjs"]
+
+  # Firefox for the end-to-end tests in Firefox, which drive it over WebDriver from outside the container.
+  # FIREFOX_VERSION picks the version, for example the lowest one that the manifest allows.
+  firefox:
+    profiles: ["firefox"]
+    image: selenium/standalone-firefox:${FIREFOX_VERSION:-latest}
+    container_name: problemon-test-firefox
+    <<: *labels
+    shm_size: 2gb
+    # geckodriver runs without the Selenium server, because only its own option lets the tests use the pages of the
+    # extension, which Firefox counts as privileged.
+    # geckodriver refuses requests that name another port than the one it listens on, so the port is the same inside
+    # and outside the container.
+    entrypoint: ["geckodriver", "--host", "0.0.0.0", "--port", "${PROBLEMON_FIREFOX_PORT:-4444}", "--allow-hosts", "localhost", "--allow-system-access"]
+    ports:
+      - "127.0.0.1:${PROBLEMON_FIREFOX_PORT:-4444}:${PROBLEMON_FIREFOX_PORT:-4444}"
+    healthcheck:
+      test: ["CMD-SHELL", 'curl -fsS http://localhost:${PROBLEMON_FIREFOX_PORT:-4444}/status | grep -q ''"ready": *true''']
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
 volumes:
   database:

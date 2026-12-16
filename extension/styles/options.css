@@ -118,6 +118,21 @@ input::-ms-reveal {
   color: var(--red);
 }
 
+.sound-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+#custom-sound {
+  margin-top: 4px;
+}
+
+.notification-actions {
+  margin: 0 0 12px 26px;
+}
+
 .saved-hint {
   text-align: center;
 }
@@ -165,6 +180,29 @@ input::-ms-reveal {
 
 .list-table tr[data-choice="include"] td:first-child {
   box-shadow: inset 3px 0 var(--status-green);
+}
+
+/* Text filters */
+.text-filters {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 8px;
+  align-items: start;
+}
+
+.text-filter-heading,
+.text-filter-name {
+  font-weight: 600;
+}
+
+.text-filter-name {
+  padding-top: 4px;
+}
+
+.text-filters textarea {
+  width: 100%;
+  min-height: 46px;
+  resize: vertical;
 }
 
 .list-table tr[data-choice="exclude"] td:first-child {

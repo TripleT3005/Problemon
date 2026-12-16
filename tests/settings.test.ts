@@ -8,6 +8,7 @@ import {
   normalizeServerUrl,
   normalizeSettings,
   originPattern,
+  problemFilterDigest,
   problemFilterKey,
   sendsTokenInPlainText,
 } from "../src/shared/settings.ts";
@@ -15,7 +16,27 @@ import {
 describe("normalizeSettings", () => {
   test("uses the defaults for missing or invalid values", () => {
     assert.deepEqual(normalizeSettings(undefined), defaultSettings);
-    assert.deepEqual(normalizeSettings({ refreshSeconds: 5, theme: "pink", acknowledgement: 1, badgeSeverity: 9, notifications: "yes" }), defaultSettings);
+    assert.deepEqual(
+      normalizeSettings({
+        refreshSeconds: 5,
+        theme: "pink",
+        acknowledgement: 1,
+        badgeSeverity: 9,
+        notifications: "yes",
+        severityTiles: "tiny",
+        blinkNewProblems: 1,
+        includeHosts: "web-*",
+        autoPopup: "always",
+        sound: "siren",
+        excludeTags: [" ", 5],
+      }),
+      defaultSettings,
+    );
+    assert.equal(defaultSettings.severityTiles, "large");
+    assert.equal(defaultSettings.blinkNewProblems, true);
+    assert.equal(defaultSettings.autoPopup, "off");
+    assert.equal(defaultSettings.sound, "off");
+    assert.equal(defaultSettings.newProblemSeverity, 3);
   });
 
   test("keeps valid values", () => {
@@ -27,6 +48,13 @@ describe("normalizeSettings", () => {
       acknowledgement: "all",
       badgeSeverity: 4,
       includeGroupIds: ["2", "2", "abc", 7],
+      includeHosts: [" web-* ", "web-*", "db-01"],
+      excludeTags: ["scope:notice"],
+      autoPopup: "new",
+      sound: "custom",
+      newProblemSeverity: 5,
+      severityTiles: "slim",
+      blinkNewProblems: false,
       theme: "dark",
       language: "de",
     });
@@ -37,8 +65,21 @@ describe("normalizeSettings", () => {
     assert.equal(settings.acknowledgement, "all");
     assert.equal(settings.badgeSeverity, 4);
     assert.deepEqual(settings.includeGroupIds, ["2"]);
+    assert.deepEqual(settings.includeHosts, ["web-*", "db-01"]);
+    assert.deepEqual(settings.excludeTags, ["scope:notice"]);
+    assert.equal(settings.autoPopup, "new");
+    assert.equal(settings.sound, "custom");
+    assert.equal(settings.newProblemSeverity, 5);
+    assert.equal(settings.severityTiles, "slim");
+    assert.equal(settings.blinkNewProblems, false);
     assert.equal(settings.theme, "dark");
     assert.equal(settings.language, "de");
+  });
+
+  test("takes the threshold of the notifications from version 0.2 for new problems", () => {
+    const settings = normalizeSettings({ notificationSeverity: 4 });
+    assert.equal(settings.newProblemSeverity, 4);
+    assert.equal("notificationSeverity" in settings, false);
   });
 
   test("allows to show no severity at all", () => {
@@ -92,10 +133,24 @@ describe("needsNewCheck", () => {
   });
 });
 
+describe("problemFilterDigest", () => {
+  test("changes with the filters and the token without containing the token", async () => {
+    const settings = { ...defaultSettings, serverUrl: "https://zabbix.example.com", apiToken: "secret-token" };
+    const digest = await problemFilterDigest(settings);
+    assert.match(digest, /^[0-9a-f]{64}$/);
+    assert.equal(await problemFilterDigest({ ...settings }), digest);
+    assert.notEqual(await problemFilterDigest({ ...settings, apiToken: "other-token" }), digest);
+    assert.notEqual(await problemFilterDigest({ ...settings, includeHosts: ["web-*"] }), digest);
+    assert.equal(digest.includes("secret"), false);
+  });
+});
+
 describe("problemFilterKey", () => {
   test("changes with the filter but not with the appearance", () => {
     const key = problemFilterKey(defaultSettings);
     assert.equal(problemFilterKey({ ...defaultSettings, theme: "dark", language: "de", refreshSeconds: 600 }), key);
     assert.notEqual(problemFilterKey({ ...defaultSettings, excludeGroupIds: ["4"] }), key);
+    assert.notEqual(problemFilterKey({ ...defaultSettings, includeProblems: ["*disk*"] }), key);
+    assert.notEqual(problemFilterKey({ ...defaultSettings, excludeTags: ["scope:notice"] }), key);
   });
 });

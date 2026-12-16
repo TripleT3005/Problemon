@@ -1,3 +1,6 @@
+import { parseBlinkPeriod } from "./blink.ts";
+import { errorDetail } from "./errors.ts";
+import { createTextFilter, hasTagFilters, hasTextFilters, type Tag, type TextFilters } from "./filters.ts";
 import { isRecord, type JsonRecord, numberField, records, stringField } from "./json.ts";
 import type { AcknowledgementFilter } from "./settings.ts";
 import { parseSeveritySettings, type SeverityLevel, type SeverityStyle, toSeverityLevel } from "./severity.ts";
@@ -39,6 +42,13 @@ export interface Host {
   readonly name: string;
 }
 
+/** How the frontend of Zabbix shows problems, set under Administration → General. */
+export interface DisplaySettings {
+  readonly severityStyles: SeverityStyle[];
+  /** How long problems blink after they start; 0 lets none blink. */
+  readonly blinkSeconds: number;
+}
+
 export interface Problem {
   readonly eventid: string;
   readonly triggerid: string;
@@ -58,12 +68,15 @@ export interface ProblemQuery {
   readonly showSymptoms: boolean;
   readonly includeGroupIds: readonly string[];
   readonly excludeGroupIds: readonly string[];
+  readonly textFilters: TextFilters;
   readonly limit: number;
 }
 
 // Constants
 const defaultTimeoutMs = 15_000;
 const triggerSourceAndObject = { source: 0, object: 0 };
+
+// State
 let requestId = 0;
 
 // Requests
@@ -98,7 +111,7 @@ export async function callApi(
     });
   } catch (error) {
     const isTimeout = error instanceof Error && error.name === "TimeoutError";
-    throw new ZabbixError(isTimeout ? "timeout" : "network", error instanceof Error ? error.message : String(error));
+    throw new ZabbixError(isTimeout ? "timeout" : "network", errorDetail(error));
   }
   if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
     throw new ZabbixError("redirect");
@@ -139,16 +152,17 @@ export function majorVersion(version: string): number {
   return Number.isFinite(major) ? major : 0;
 }
 
-/** The severity names and colours set under Administration → General; a role without access to settings.get keeps the defaults. */
-export async function getSeverityStyles(connection: Connection, options: CallOptions = {}): Promise<SeverityStyle[]> {
+/** The severity names and colours and the blink period; a role without access to settings.get keeps the defaults. */
+export async function getDisplaySettings(connection: Connection, options: CallOptions = {}): Promise<DisplaySettings> {
+  let result: unknown = null;
   try {
-    return parseSeveritySettings(await callApi(connection, "settings.get", { output: "extend" }, options));
+    result = await callApi(connection, "settings.get", { output: "extend" }, options);
   } catch (error) {
-    if (error instanceof ZabbixError && error.kind === "api") {
-      return parseSeveritySettings(null);
+    if (!(error instanceof ZabbixError && error.kind === "api")) {
+      throw error;
     }
-    throw error;
   }
+  return { severityStyles: parseSeveritySettings(result), blinkSeconds: parseBlinkPeriod(isRecord(result) ? result["blink_period"] : undefined) };
 }
 
 // Host groups
@@ -180,9 +194,10 @@ export async function getProblems(connection: Connection, query: ProblemQuery, o
   if (groupFilter === "nothing") {
     return [];
   }
+  const textFilter = hasTextFilters(query.textFilters) ? createTextFilter(query.textFilters) : null;
   const problems: Problem[] = [];
   let eventidTill: string | null = null;
-  // Problems of hidden triggers are dropped after each page, so keep reading pages until the limit is reached.
+  // Problems of hidden triggers and those the text filters leave out are dropped after each page, so keep reading pages until the limit is reached.
   for (;;) {
     const page = records(await callApi(connection, "problem.get", problemParams(query, groupFilter, eventidTill), options));
     if (page.length === 0) {
@@ -191,15 +206,24 @@ export async function getProblems(connection: Connection, query: ProblemQuery, o
     const hostsByTrigger = await getTriggerHosts(connection, [...new Set(page.map((record) => stringField(record, "objectid")))], options);
     for (const record of page) {
       const hosts = hostsByTrigger.get(stringField(record, "objectid"));
-      if (hosts !== undefined) {
-        problems.push(toProblem(record, hosts));
+      if (hosts === undefined) {
+        continue;
+      }
+      const problem = toProblem(record, hosts);
+      if (textFilter === null || textFilter({ name: problem.name, hostNames: hosts.map((host) => host.name), tags: records(record["tags"]).map(toTag) })) {
+        problems.push(problem);
       }
     }
     const lastEventid = stringField(page.at(-1) ?? {}, "eventid");
     if (problems.length >= query.limit || page.length < query.limit || !/^\d+$/.test(lastEventid)) {
       break;
     }
-    eventidTill = String(BigInt(lastEventid) - 1n);
+    const nextEventidTill = BigInt(lastEventid) - 1n;
+    // A server that ignored eventid_till would return the same page again and again.
+    if (eventidTill !== null && nextEventidTill >= BigInt(eventidTill)) {
+      break;
+    }
+    eventidTill = String(nextEventidTill);
   }
   return problems.slice(0, query.limit);
 }
@@ -255,6 +279,9 @@ function problemParams(query: ProblemQuery, groupFilter: Exclude<GroupFilter, "n
   if (query.acknowledgement !== "all") {
     params["acknowledged"] = query.acknowledgement === "acknowledged";
   }
+  if (hasTagFilters(query.textFilters)) {
+    params["selectTags"] = ["tag", "value"];
+  }
   if (eventidTill !== null) {
     params["eventid_till"] = eventidTill;
   }
@@ -274,6 +301,10 @@ async function getTriggerHosts(connection: Connection, triggerIds: readonly stri
   return new Map(records(result).map((trigger) => [stringField(trigger, "triggerid"), records(trigger["hosts"]).map(toHost)]));
 }
 
+function toTag(record: JsonRecord): Tag {
+  return { tag: stringField(record, "tag"), value: stringField(record, "value") };
+}
+
 function toHost(record: JsonRecord): Host {
   return { hostid: stringField(record, "hostid"), name: stringField(record, "name") };
 }
@@ -290,6 +321,19 @@ function toProblem(record: JsonRecord, hosts: readonly Host[]): Problem {
     opdata: stringField(record, "opdata"),
     hosts,
   };
+}
+
+// Acknowledging
+/** Actions of event.acknowledge, combined as bits. */
+const acknowledgeAction = 2;
+const addMessageAction = 4;
+
+/** Acknowledges a problem like the update dialog of Zabbix, with the message if one was written. */
+export async function acknowledgeProblem(connection: Connection, eventid: string, message: string, options: CallOptions = {}): Promise<void> {
+  const text = message.trim();
+  const params =
+    text === "" ? { eventids: [eventid], action: acknowledgeAction } : { eventids: [eventid], action: acknowledgeAction | addMessageAction, message: text };
+  await callApi(connection, "event.acknowledge", params, options);
 }
 
 // Frontend links
