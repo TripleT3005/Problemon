@@ -135,6 +135,8 @@ docker compose -f tests/zabbix/compose.yaml --profile firefox up -d --wait
 npm run test:e2e:firefox
 ```
 
+The tests reach Firefox on port 4444. If it is taken or reserved, set `PROBLEMON_FIREFOX_PORT` to a free port before these commands, for example `$env:PROBLEMON_FIREFOX_PORT = "14444"` in PowerShell; Docker and the tests then use this port.
+
 `docker compose -f tests/zabbix/compose.yaml --profile firefox down -v` removes the test environment again. The CI runs the same end-to-end tests on every pull request, in Firefox with the lowest version the manifest allows, the current ESR and the current release.
 
 #### Releases
@@ -281,6 +283,8 @@ Playwright kann keine Erweiterungen in Firefox laden, deshalb prüfen kürzere E
 docker compose -f tests/zabbix/compose.yaml --profile firefox up -d --wait
 npm run test:e2e:firefox
 ```
+
+Die Tests erreichen Firefox über Port 4444. Ist er belegt oder reserviert, setze vor diesen Befehlen `PROBLEMON_FIREFOX_PORT` auf einen freien Port, in PowerShell etwa `$env:PROBLEMON_FIREFOX_PORT = "14444"`; Docker und die Tests nutzen dann diesen Port.
 
 `docker compose -f tests/zabbix/compose.yaml --profile firefox down -v` entfernt die Testumgebung wieder. Die CI führt dieselben End-to-End-Tests bei jedem Pull Request aus, in Firefox mit der niedrigsten vom Manifest erlaubten Version, der aktuellen ESR und der aktuellen Version.
 
