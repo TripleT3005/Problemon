@@ -97,11 +97,13 @@ services:
     shm_size: 2gb
     # geckodriver runs without the Selenium server, because only its own option lets the tests use the pages of the
     # extension, which Firefox counts as privileged.
-    entrypoint: ["geckodriver", "--host", "0.0.0.0", "--port", "4444", "--allow-hosts", "localhost", "--allow-system-access"]
+    # geckodriver refuses requests that name another port than the one it listens on, so the port is the same inside
+    # and outside the container.
+    entrypoint: ["geckodriver", "--host", "0.0.0.0", "--port", "${PROBLEMON_FIREFOX_PORT:-4444}", "--allow-hosts", "localhost", "--allow-system-access"]
     ports:
-      - "127.0.0.1:${PROBLEMON_FIREFOX_PORT:-4444}:4444"
+      - "127.0.0.1:${PROBLEMON_FIREFOX_PORT:-4444}:${PROBLEMON_FIREFOX_PORT:-4444}"
     healthcheck:
-      test: ["CMD-SHELL", 'curl -fsS http://localhost:4444/status | grep -q ''"ready": *true''']
+      test: ["CMD-SHELL", 'curl -fsS http://localhost:${PROBLEMON_FIREFOX_PORT:-4444}/status | grep -q ''"ready": *true''']
       interval: 5s
       timeout: 5s
       retries: 30

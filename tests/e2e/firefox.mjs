@@ -6,7 +6,7 @@ import firefox from "selenium-webdriver/firefox.js";
 import { prepareExtension } from "./browser.mjs";
 
 // Constants
-export const seleniumUrl = process.env.SELENIUM_URL ?? "http://localhost:4444";
+export const seleniumUrl = process.env.SELENIUM_URL ?? `http://localhost:${process.env.PROBLEMON_FIREFOX_PORT ?? "4444"}`;
 /** The test Zabbix as Firefox reaches it from its container. */
 export const firefoxZabbixUrl = (process.env.FIREFOX_ZABBIX_URL ?? "http://zabbix-web:8080").replace(/\/+$/, "");
 const waitMilliseconds = 30_000;
