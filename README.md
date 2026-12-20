@@ -35,12 +35,12 @@ Problemon is a browser extension for Chrome, Edge and Firefox that shows the cur
 Requires Chrome or Edge 123 or later, or Firefox 140 or later.
 
 Manual install from ZIP:
-1. Download the latest ZIP from [Releases](../../releases) and extract it to a folder that stays in place, because the browser loads the extension from there
+1. Download `problemon-<version>-chromium.zip` of the latest version from [Releases](../../releases) and extract it to a folder that stays in place, because the browser loads the extension from there
 2. Open `chrome://extensions` (Edge: `edge://extensions`)
 3. Enable "Developer mode"
 4. Click "Load unpacked" and select the extracted folder
 
-Firefox only keeps extensions that Mozilla has signed, so it gets Problemon from Firefox Add-ons. To try the ZIP, `about:debugging` → *This Firefox* → *Load Temporary Add-on* loads it until Firefox is closed. For computers without internet access, download the signed file (`.xpi`) from the version list of Problemon on Firefox Add-ons and install it in `about:addons` with the gear menu → *Install Add-on From File*; such an installation does not update itself.
+Firefox only keeps extensions that Mozilla has signed, so it gets Problemon from Firefox Add-ons. To try the ZIP for Firefox, `problemon-<version>-firefox.zip`, `about:debugging` → *This Firefox* → *Load Temporary Add-on* loads it until Firefox is closed. For computers without internet access, download the signed file (`.xpi`) from the version list of Problemon on Firefox Add-ons and install it in `about:addons` with the gear menu → *Install Add-on From File*; such an installation does not update itself.
 
 Versions 0.x are published as pre-releases. Changes are listed in the [changelog](CHANGELOG.md).
 
@@ -100,14 +100,17 @@ When you install Problemon, Firefox shows that it transmits authentication infor
 
 ### Building
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.18 or newer.
 
 ```sh
 npm ci
-npm run build   # compiles src to extension/scripts
-npm test        # unit tests
-npm run check   # format and lint with Biome
+npm run build     # compiles src to extension/scripts
+npm test          # unit tests
+npm run check     # format and lint with Biome
+npm run package   # writes the add-on for Chrome and Edge and for Firefox to dist/
 ```
+
+After the build, the folder `extension` loads unpacked in every browser. Its manifest names the background for Chrome and Edge and for Firefox, which Edge Add-ons refuses, so `npm run package` writes the packages of the release to `dist/chromium` and `dist/firefox`, each with only the entries of its browser.
 
 `npm run watch` compiles on every change. The icons are rendered from [`assets/icons/icon.svg`](assets/icons/icon.svg) with [`render-icons.mjs`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/render-icons.mjs).
 
@@ -141,7 +144,7 @@ The tests reach Firefox on port 4444. If it is taken or reserved, set `PROBLEMON
 
 #### Releases
 
-A release is created automatically when a new version in [`extension/manifest.json`](extension/manifest.json) reaches `main`. Each version needs a section with English and German notes in [CHANGELOG.md](CHANGELOG.md), which becomes the release notes; the release workflow checks it, also in its dry run in pull requests. The release ZIP contains the `extension` folder with the compiled scripts and the `LICENSE`. It comes with a `.sha256` file, a VirusTotal scan link in the release notes and a build provenance attestation, which `gh attestation verify problemon-<version>.zip --repo TripleT3005/Problemon` checks.
+A release is created automatically when a new version in [`extension/manifest.json`](extension/manifest.json) reaches `main`. Each version needs a section with English and German notes in [CHANGELOG.md](CHANGELOG.md), which becomes the release notes; the release workflow checks it, also in its dry run in pull requests. The release has two ZIPs from `npm run package`: `problemon-<version>-chromium.zip` for Chrome and Edge and `problemon-<version>-firefox.zip` for Firefox, each with the content of the `extension` folder including the compiled scripts, but with the manifest of its browser, and the `LICENSE`. Each ZIP comes with a `.sha256` file, a VirusTotal scan link in the release notes and a build provenance attestation, which for example `gh attestation verify problemon-<version>-chromium.zip --repo TripleT3005/Problemon` checks.
 
 <!-- /web:skip -->
 
@@ -184,12 +187,12 @@ Problemon ist eine Browser-Erweiterung für Chrome, Edge und Firefox, die die ak
 Voraussetzung: Chrome oder Edge ab Version 123 oder Firefox ab Version 140.
 
 Manuelle Installation aus der ZIP-Datei:
-1. Die neueste ZIP-Datei unter [Releases](../../releases) herunterladen und in einen Ordner entpacken, der bestehen bleibt, denn der Browser lädt die Erweiterung von dort
+1. `problemon-<Version>-chromium.zip` der neuesten Version unter [Releases](../../releases) herunterladen und in einen Ordner entpacken, der bestehen bleibt, denn der Browser lädt die Erweiterung von dort
 2. `chrome://extensions` öffnen (Edge: `edge://extensions`)
 3. „Entwicklermodus“ aktivieren
 4. „Entpackte Erweiterung laden“ und den entpackten Ordner auswählen
 
-Firefox behält nur Erweiterungen, die Mozilla signiert hat, und bekommt Problemon deshalb über die Firefox-Add-ons. Zum Ausprobieren der ZIP-Datei lädt `about:debugging` → *Dieser Firefox* → *Temporäres Add-on laden* sie, bis Firefox geschlossen wird. Für Rechner ohne Internetzugang lädst du die signierte Datei (`.xpi`) aus der Versionsliste von Problemon bei den Firefox-Add-ons herunter und installierst sie in `about:addons` über das Zahnradmenü → *Add-on aus Datei installieren*; eine solche Installation aktualisiert sich nicht von selbst.
+Firefox behält nur Erweiterungen, die Mozilla signiert hat, und bekommt Problemon deshalb über die Firefox-Add-ons. Zum Ausprobieren der ZIP-Datei für Firefox, `problemon-<Version>-firefox.zip`, lädt `about:debugging` → *Dieser Firefox* → *Temporäres Add-on laden* sie, bis Firefox geschlossen wird. Für Rechner ohne Internetzugang lädst du die signierte Datei (`.xpi`) aus der Versionsliste von Problemon bei den Firefox-Add-ons herunter und installierst sie in `about:addons` über das Zahnradmenü → *Add-on aus Datei installieren*; eine solche Installation aktualisiert sich nicht von selbst.
 
 Versionen 0.x erscheinen als Vorabversionen. Änderungen stehen im [Changelog](CHANGELOG.md).
 
@@ -249,14 +252,17 @@ Bei der Installation zeigt Firefox an, dass Problemon Authentifizierungsdaten un
 
 ### Bauen
 
-Du brauchst [Node.js](https://nodejs.org) 22 oder neuer.
+Du brauchst [Node.js](https://nodejs.org) 22.18 oder neuer.
 
 ```sh
 npm ci
-npm run build   # übersetzt src nach extension/scripts
-npm test        # Unit-Tests
-npm run check   # Format und Lint mit Biome
+npm run build     # übersetzt src nach extension/scripts
+npm test          # Unit-Tests
+npm run check     # Format und Lint mit Biome
+npm run package   # schreibt das Add-on für Chrome und Edge und für Firefox nach dist/
 ```
+
+Nach dem Bauen lässt sich der Ordner `extension` in jedem Browser entpackt laden. Sein Manifest nennt den Hintergrund für Chrome und Edge und für Firefox, was Edge Add-ons ablehnt; `npm run package` schreibt deshalb die Pakete des Releases nach `dist/chromium` und `dist/firefox`, jedes nur mit den Einträgen seines Browsers.
 
 `npm run watch` übersetzt bei jeder Änderung neu. Die Symbole werden aus [`assets/icons/icon.svg`](assets/icons/icon.svg) mit [`render-icons.mjs`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/render-icons.mjs) erzeugt.
 
@@ -290,7 +296,7 @@ Die Tests erreichen Firefox über Port 4444. Ist er belegt oder reserviert, setz
 
 #### Releases
 
-Ein Release entsteht automatisch, sobald eine neue Version in [`extension/manifest.json`](extension/manifest.json) auf `main` landet. Jede Version braucht einen Abschnitt mit englischen und deutschen Notizen in [CHANGELOG.md](CHANGELOG.md), der zu den Release-Notizen wird; der Release-Workflow prüft ihn, auch in seinem Probelauf in Pull Requests. Die Release-ZIP enthält den Ordner `extension` mit den übersetzten Skripten und die `LICENSE`. Dazu gibt es eine `.sha256`-Datei, einen VirusTotal-Link in den Release-Notizen und einen Herkunftsnachweis, den `gh attestation verify problemon-<Version>.zip --repo TripleT3005/Problemon` prüft.
+Ein Release entsteht automatisch, sobald eine neue Version in [`extension/manifest.json`](extension/manifest.json) auf `main` landet. Jede Version braucht einen Abschnitt mit englischen und deutschen Notizen in [CHANGELOG.md](CHANGELOG.md), der zu den Release-Notizen wird; der Release-Workflow prüft ihn, auch in seinem Probelauf in Pull Requests. Das Release hat zwei ZIP-Dateien aus `npm run package`: `problemon-<Version>-chromium.zip` für Chrome und Edge und `problemon-<Version>-firefox.zip` für Firefox, jeweils mit dem Inhalt des Ordners `extension` samt übersetzten Skripten, aber mit dem Manifest ihres Browsers, und der `LICENSE`. Zu jeder ZIP gibt es eine `.sha256`-Datei, einen VirusTotal-Link in den Release-Notizen und einen Herkunftsnachweis, den zum Beispiel `gh attestation verify problemon-<Version>-chromium.zip --repo TripleT3005/Problemon` prüft.
 
 <!-- /web:skip -->
 

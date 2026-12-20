@@ -10,6 +10,7 @@ on:
       - LICENSE
       - extension/**
       - src/**
+      - scripts/**
       - package.json
       - package-lock.json
       - tsconfig.json
@@ -69,19 +70,19 @@ jobs:
       - name: Build
         run: npm run build
 
-      # The stores expect manifest.json at the top of the ZIP, so the files are packed without a top folder.
+      # One package for Chrome and Edge and one for Firefox, each with the manifest of its engine. The stores expect
+      # manifest.json at the top of the ZIP, so the files are packed without a top folder.
       - name: Package
         run: |
-          staging="$RUNNER_TEMP/problemon"
-          mkdir -p "$staging" dist
-          cp -R extension/. "$staging/"
-          cp LICENSE "$staging/"
-          (cd "$staging" && zip -r -X "$GITHUB_WORKSPACE/dist/problemon-$VERSION.zip" .)
+          staging="$RUNNER_TEMP/packages"
+          mkdir -p dist
+          npm run package -- "$staging"
+          for target in chromium firefox; do
+            (cd "$staging/$target" && zip -r -X "$GITHUB_WORKSPACE/dist/problemon-$VERSION-$target.zip" .)
+          done
 
       - name: Check package contents
         run: |
-          archive="dist/problemon-$VERSION.zip"
-          contents=$(unzip -Z1 "$archive")
           # The offscreen document is opened by the background script, so the manifest does not name it.
           required=(manifest.json LICENSE scripts/popup/main.js scripts/options/main.js pages/offscreen.html scripts/offscreen/main.js)
           for locale in extension/_locales/*/; do
@@ -90,19 +91,29 @@ jobs:
           for language in extension/lang/*.lang; do
             required+=("lang/$(basename "$language")")
           done
-          mapfile -t referenced < <(jq -r '.. | strings | select(endswith(".js") or endswith(".html") or endswith(".png"))' extension/manifest.json)
-          if [ "${#referenced[@]}" -eq 0 ]; then
-            echo "::error::manifest.json references no files"
-            exit 1
-          fi
-          for file in "${required[@]}" "${referenced[@]}"; do
-            if ! grep -qxF "$file" <<< "$contents"; then
-              echo "::error::$archive does not contain $file"
+          for target in chromium firefox; do
+            archive="dist/problemon-$VERSION-$target.zip"
+            contents=$(unzip -Z1 "$archive")
+            manifest=$(unzip -p "$archive" manifest.json)
+            mapfile -t referenced < <(jq -r '.. | strings | select(endswith(".js") or endswith(".html") or endswith(".png"))' <<< "$manifest")
+            if [ "${#referenced[@]}" -eq 0 ]; then
+              echo "::error::manifest.json in $archive references no files"
+              exit 1
+            fi
+            for file in "${required[@]}" "${referenced[@]}"; do
+              if ! grep -qxF "$file" <<< "$contents"; then
+                echo "::error::$archive does not contain $file"
+                exit 1
+              fi
+            done
+            if [ "$(jq -r .version <<< "$manifest")" != "$VERSION" ]; then
+              echo "::error::manifest.json in $archive does not have version $VERSION"
               exit 1
             fi
           done
-          if [ "$(unzip -p "$archive" manifest.json | jq -r .version)" != "$VERSION" ]; then
-            echo "::error::manifest.json in $archive does not have version $VERSION"
+          # Edge Add-ons refuses a manifest with the background script of Firefox.
+          if unzip -p "dist/problemon-$VERSION-chromium.zip" manifest.json | jq -e '.background | has("scripts")' > /dev/null; then
+            echo "::error::The package for Chrome and Edge names the background script of Firefox"
             exit 1
           fi
 
