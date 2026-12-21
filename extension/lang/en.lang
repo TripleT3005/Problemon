@@ -73,8 +73,15 @@ options.version = Version {version}
 options.project = Project page
 options.trademark = Zabbix is a registered trademark of Zabbix LLC. Problemon is not affiliated with or endorsed by Zabbix LLC.
 options.savedAutomatically = Changes are saved automatically.
+options.sections = Settings sections
+options.tab.filters = Shown problems
+options.tab.display = Popup and icon
+options.tab.general = General
 
 options.connection = Connection
+options.connection.change = Change
+options.connection.cancel = Cancel
+options.connection.unencrypted = unencrypted
 options.serverUrl = Zabbix address
 options.serverUrl.hint = The address you open Zabbix with, for example https://zabbix.example.com or http://zabbix.example.com:8080/zabbix.
 options.serverUrl.invalid = Enter the address with http:// or https:// at the beginning.
@@ -119,7 +126,7 @@ options.textFilters.hosts = Hosts
 options.textFilters.problems = Problems
 options.textFilters.tags = Tags
 
-options.updates = Check and icon
+options.icon = Icon
 options.refresh = Check every
 options.badgeCount = Number on the icon
 options.badgeCount.all = All problems
@@ -159,7 +166,7 @@ options.sound.fileSize = The file is larger than 1 MB.
 options.sound.fileBroken = The browser cannot play this file.
 options.notifications.testSent = Test notification sent. If none appears, check the notification settings of your system for the browser, for example Do not disturb.
 
-options.appearance = Appearance
+options.popup = Popup
 options.theme = Theme
 options.theme.auto = Automatic
 options.theme.light = Light

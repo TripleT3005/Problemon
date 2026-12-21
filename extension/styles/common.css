@@ -77,6 +77,14 @@ a:focus-visible {
   color: var(--muted);
 }
 
+.tag {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
 /* Controls */
 button,
 input,

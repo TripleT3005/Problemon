@@ -16,8 +16,12 @@
     </header>
 
     <main class="options">
-      <section class="card">
+      <section id="connection" class="card">
         <h2 data-text="options.connection">Connection</h2>
+        <p id="connection-summary" class="connection-summary" hidden>
+          <strong id="connection-address"></strong>
+          <span id="connection-unencrypted" class="tag" data-text="options.connection.unencrypted" data-text-title="options.serverUrl.plainText" hidden></span>
+        </p>
         <form id="connection-form" novalidate>
           <div class="field">
             <label for="server-url" data-text="options.serverUrl">Zabbix address</label>
@@ -35,157 +39,168 @@
           </div>
           <div class="actions">
             <button type="submit" id="connect" data-text="options.connect">Save and connect</button>
-            <output id="connection-status" class="status"></output>
+            <button type="button" id="cancel-connection" class="button-alt" data-text="options.connection.cancel" hidden>Cancel</button>
           </div>
         </form>
+        <output id="connection-status" class="status"></output>
+        <button type="button" id="change-connection" class="button-alt" data-text="options.connection.change" hidden>Change</button>
       </section>
 
-      <section class="card">
-        <h2 data-text="options.problems">Problems</h2>
-        <fieldset class="field">
-          <legend data-text="options.severities">Severities</legend>
-          <div id="severities" class="severity-choices"></div>
-        </fieldset>
-        <div class="field">
-          <label for="acknowledgement" data-text="options.acknowledgement">Acknowledgement status</label>
-          <select id="acknowledgement">
-            <option value="unacknowledged" data-text="options.acknowledgement.unacknowledged">Unacknowledged</option>
-            <option value="acknowledged" data-text="options.acknowledgement.acknowledged">Acknowledged</option>
-            <option value="all" data-text="options.acknowledgement.all">All</option>
-          </select>
-        </div>
-        <label class="check"><input id="show-suppressed" type="checkbox" /> <span data-text="options.showSuppressed">Show suppressed problems</span></label>
-        <label class="check"><input id="show-symptoms" type="checkbox" /> <span data-text="options.showSymptoms">Show symptoms</span></label>
-      </section>
+      <div id="tabs" class="tabs" role="tablist" data-text-label="options.sections">
+        <button type="button" role="tab" id="tab-filters" class="tab" aria-controls="panel-filters" data-text="options.tab.filters">Shown problems</button>
+        <button type="button" role="tab" id="tab-alerts" class="tab" aria-controls="panel-alerts" data-text="options.newProblems">New problems</button>
+        <button type="button" role="tab" id="tab-display" class="tab" aria-controls="panel-display" data-text="options.tab.display">Popup and icon</button>
+        <button type="button" role="tab" id="tab-general" class="tab" aria-controls="panel-general" data-text="options.tab.general">General</button>
+      </div>
 
-      <section class="card">
-        <h2 data-text="options.hostGroups">Host groups</h2>
-        <p class="hint" data-text="options.hostGroups.hint"></p>
-        <div class="input-row">
-          <input id="group-search" type="search" autocomplete="off" spellcheck="false" data-text-placeholder="options.hostGroups.search" data-text-label="options.hostGroups.search" />
-          <button type="button" id="reset-groups" class="button-alt" data-text="options.hostGroups.reset">Reset</button>
-        </div>
-        <p id="group-status" class="hint"></p>
-        <div class="group-scroll">
-          <table class="list-table">
-            <thead>
-              <tr>
-                <th data-text="options.hostGroups.name">Host group</th>
-                <th data-text="options.hostGroups.choice">Problems</th>
-              </tr>
-            </thead>
-            <tbody id="groups"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2 data-text="options.textFilters">Hosts, problems and tags</h2>
-        <p class="hint" data-text="options.textFilters.hint"></p>
-        <div class="text-filters">
-          <span></span>
-          <span id="text-filter-include" class="text-filter-heading" data-text="options.textFilters.include">Show only</span>
-          <span id="text-filter-exclude" class="text-filter-heading" data-text="options.textFilters.exclude">Hide</span>
-          <span id="text-filter-hosts" class="text-filter-name" data-text="options.textFilters.hosts">Hosts</span>
-          <textarea id="include-hosts" rows="2" spellcheck="false" autocomplete="off" placeholder="web-*" aria-labelledby="text-filter-hosts text-filter-include"></textarea>
-          <textarea id="exclude-hosts" rows="2" spellcheck="false" autocomplete="off" placeholder="printer-*" aria-labelledby="text-filter-hosts text-filter-exclude"></textarea>
-          <span id="text-filter-problems" class="text-filter-name" data-text="options.textFilters.problems">Problems</span>
-          <textarea id="include-problems" rows="2" spellcheck="false" autocomplete="off" placeholder="*disk*" aria-labelledby="text-filter-problems text-filter-include"></textarea>
-          <textarea id="exclude-problems" rows="2" spellcheck="false" autocomplete="off" placeholder="*certificate*" aria-labelledby="text-filter-problems text-filter-exclude"></textarea>
-          <span id="text-filter-tags" class="text-filter-name" data-text="options.textFilters.tags">Tags</span>
-          <textarea id="include-tags" rows="2" spellcheck="false" autocomplete="off" placeholder="scope:availability" aria-labelledby="text-filter-tags text-filter-include"></textarea>
-          <textarea id="exclude-tags" rows="2" spellcheck="false" autocomplete="off" placeholder="scope:notice" aria-labelledby="text-filter-tags text-filter-exclude"></textarea>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2 data-text="options.updates">Check and icon</h2>
-        <div class="field">
-          <label for="refresh-seconds" data-text="options.refresh">Check every</label>
-          <select id="refresh-seconds"></select>
-        </div>
-        <div class="field">
-          <label for="badge-count" data-text="options.badgeCount">Number on the icon</label>
-          <select id="badge-count">
-            <option value="all" data-text="options.badgeCount.all">All problems</option>
-            <option value="unacknowledged" data-text="options.badgeCount.unacknowledged">Unacknowledged problems</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="badge-severity" data-text="options.badgeSeverity">Count from severity</label>
-          <select id="badge-severity"></select>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2 data-text="options.newProblems">New problems</h2>
-        <p class="hint" data-text="options.newProblems.hint"></p>
-        <div class="field">
-          <label for="new-problem-severity" data-text="options.newProblemSeverity">From severity</label>
-          <select id="new-problem-severity"></select>
-        </div>
-        <label class="check"><input id="notifications" type="checkbox" /> <span data-text="options.notifications">Show a desktop notification</span></label>
-        <p class="hint check-hint" data-text="options.notifications.hint"></p>
-        <div class="actions notification-actions">
-          <button type="button" id="test-notification" class="button-alt" data-text="options.notifications.test">Send test notification</button>
-          <output id="notification-status" class="status"></output>
-        </div>
-        <div class="field">
-          <label for="auto-popup" data-text="options.autoPopup">Open the popup</label>
-          <select id="auto-popup">
-            <option value="off" data-text="options.autoPopup.off">Off</option>
-            <option value="new" data-text="options.autoPopup.new">With only the new problems</option>
-            <option value="all" data-text="options.autoPopup.all">With all problems, the new ones highlighted</option>
-          </select>
-          <p id="auto-popup-hint" class="hint"></p>
-        </div>
-        <div class="field">
-          <label for="sound" data-text="options.sound">Play a sound</label>
-          <div class="sound-row">
-            <select id="sound">
-              <option value="off" data-text="options.sound.off">Off</option>
-              <option value="chime" data-text="options.sound.chime">Ding-dong</option>
-              <option value="beep" data-text="options.sound.beep">Beep</option>
-              <option value="bell" data-text="options.sound.bell">Bell</option>
-              <option value="alarm" data-text="options.sound.alarm">Alarm</option>
-              <option value="ping" data-text="options.sound.ping">Ping</option>
-              <option value="custom" data-text="options.sound.custom">Own MP3 file</option>
+      <div id="panel-filters" class="panel" role="tabpanel" aria-labelledby="tab-filters">
+        <section class="card">
+          <h2 data-text="options.problems">Problems</h2>
+          <div class="settings">
+            <span id="severities-label" class="settings-label" data-text="options.severities">Severities</span>
+            <fieldset id="severities" class="severity-choices" aria-labelledby="severities-label"></fieldset>
+            <label for="acknowledgement" data-text="options.acknowledgement">Acknowledgement status</label>
+            <select id="acknowledgement">
+              <option value="unacknowledged" data-text="options.acknowledgement.unacknowledged">Unacknowledged</option>
+              <option value="acknowledged" data-text="options.acknowledgement.acknowledged">Acknowledged</option>
+              <option value="all" data-text="options.acknowledgement.all">All</option>
             </select>
-            <button type="button" id="test-sound" class="button-alt" data-text="options.sound.test">Play</button>
+            <label class="check"><input id="show-suppressed" type="checkbox" /> <span data-text="options.showSuppressed">Show suppressed problems</span></label>
+            <label class="check"><input id="show-symptoms" type="checkbox" /> <span data-text="options.showSymptoms">Show symptoms</span></label>
           </div>
-          <div id="custom-sound" hidden>
-            <input id="sound-file" type="file" accept=".mp3,audio/mpeg" data-text-label="options.sound.file" />
-            <p id="sound-file-name" class="hint"></p>
-          </div>
-          <output id="sound-status" class="status"></output>
-        </div>
-      </section>
+        </section>
 
-      <section class="card">
-        <h2 data-text="options.appearance">Appearance</h2>
-        <div class="field">
-          <label for="theme" data-text="options.theme">Theme</label>
-          <select id="theme">
-            <option value="auto" data-text="options.theme.auto">Automatic</option>
-            <option value="light" data-text="options.theme.light">Light</option>
-            <option value="dark" data-text="options.theme.dark">Dark</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="severity-tiles" data-text="options.severityTiles">Severity tiles in the popup</label>
-          <select id="severity-tiles">
-            <option value="large" data-text="options.severityTiles.large">Large</option>
-            <option value="slim" data-text="options.severityTiles.slim">Slim</option>
-            <option value="off" data-text="options.severityTiles.off">Off</option>
-          </select>
-        </div>
-        <label class="check"><input id="blink-new-problems" type="checkbox" /> <span data-text="options.blink">Let new problems blink</span></label>
-        <p id="blink-hint" class="hint check-hint"></p>
-        <div class="field">
-          <label for="language" data-text="options.language">Language</label>
-          <select id="language"></select>
-        </div>
-      </section>
+        <section class="card">
+          <h2 data-text="options.hostGroups">Host groups</h2>
+          <p class="hint" data-text="options.hostGroups.hint"></p>
+          <div class="input-row">
+            <input id="group-search" type="search" autocomplete="off" spellcheck="false" data-text-placeholder="options.hostGroups.search" data-text-label="options.hostGroups.search" />
+            <button type="button" id="reset-groups" class="button-alt" data-text="options.hostGroups.reset">Reset</button>
+          </div>
+          <p id="group-status" class="hint"></p>
+          <div class="group-scroll">
+            <table class="list-table">
+              <thead>
+                <tr>
+                  <th data-text="options.hostGroups.name">Host group</th>
+                  <th data-text="options.hostGroups.choice">Problems</th>
+                </tr>
+              </thead>
+              <tbody id="groups"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 data-text="options.textFilters">Hosts, problems and tags</h2>
+          <p class="hint" data-text="options.textFilters.hint"></p>
+          <div class="text-filters">
+            <span></span>
+            <span id="text-filter-include" class="text-filter-heading" data-text="options.textFilters.include">Show only</span>
+            <span id="text-filter-exclude" class="text-filter-heading" data-text="options.textFilters.exclude">Hide</span>
+            <span id="text-filter-hosts" class="text-filter-name" data-text="options.textFilters.hosts">Hosts</span>
+            <textarea id="include-hosts" rows="2" spellcheck="false" autocomplete="off" placeholder="web-*" aria-labelledby="text-filter-hosts text-filter-include"></textarea>
+            <textarea id="exclude-hosts" rows="2" spellcheck="false" autocomplete="off" placeholder="printer-*" aria-labelledby="text-filter-hosts text-filter-exclude"></textarea>
+            <span id="text-filter-problems" class="text-filter-name" data-text="options.textFilters.problems">Problems</span>
+            <textarea id="include-problems" rows="2" spellcheck="false" autocomplete="off" placeholder="*disk*" aria-labelledby="text-filter-problems text-filter-include"></textarea>
+            <textarea id="exclude-problems" rows="2" spellcheck="false" autocomplete="off" placeholder="*certificate*" aria-labelledby="text-filter-problems text-filter-exclude"></textarea>
+            <span id="text-filter-tags" class="text-filter-name" data-text="options.textFilters.tags">Tags</span>
+            <textarea id="include-tags" rows="2" spellcheck="false" autocomplete="off" placeholder="scope:availability" aria-labelledby="text-filter-tags text-filter-include"></textarea>
+            <textarea id="exclude-tags" rows="2" spellcheck="false" autocomplete="off" placeholder="scope:notice" aria-labelledby="text-filter-tags text-filter-exclude"></textarea>
+          </div>
+        </section>
+      </div>
+
+      <div id="panel-alerts" class="panel" role="tabpanel" aria-labelledby="tab-alerts" hidden>
+        <section class="card">
+          <p class="hint" data-text="options.newProblems.hint"></p>
+          <div class="field">
+            <label for="new-problem-severity" data-text="options.newProblemSeverity">From severity</label>
+            <select id="new-problem-severity"></select>
+          </div>
+          <label class="check"><input id="notifications" type="checkbox" /> <span data-text="options.notifications">Show a desktop notification</span></label>
+          <p class="hint check-hint" data-text="options.notifications.hint"></p>
+          <div class="actions notification-actions">
+            <button type="button" id="test-notification" class="button-alt" data-text="options.notifications.test">Send test notification</button>
+            <output id="notification-status" class="status"></output>
+          </div>
+          <div class="field">
+            <label for="auto-popup" data-text="options.autoPopup">Open the popup</label>
+            <select id="auto-popup">
+              <option value="off" data-text="options.autoPopup.off">Off</option>
+              <option value="new" data-text="options.autoPopup.new">With only the new problems</option>
+              <option value="all" data-text="options.autoPopup.all">With all problems, the new ones highlighted</option>
+            </select>
+            <p id="auto-popup-hint" class="hint"></p>
+          </div>
+          <div class="field">
+            <label for="sound" data-text="options.sound">Play a sound</label>
+            <div class="sound-row">
+              <select id="sound">
+                <option value="off" data-text="options.sound.off">Off</option>
+                <option value="chime" data-text="options.sound.chime">Ding-dong</option>
+                <option value="beep" data-text="options.sound.beep">Beep</option>
+                <option value="bell" data-text="options.sound.bell">Bell</option>
+                <option value="alarm" data-text="options.sound.alarm">Alarm</option>
+                <option value="ping" data-text="options.sound.ping">Ping</option>
+                <option value="custom" data-text="options.sound.custom">Own MP3 file</option>
+              </select>
+              <button type="button" id="test-sound" class="button-alt" data-text="options.sound.test">Play</button>
+            </div>
+            <div id="custom-sound" hidden>
+              <input id="sound-file" type="file" accept=".mp3,audio/mpeg" data-text-label="options.sound.file" />
+              <p id="sound-file-name" class="hint"></p>
+            </div>
+            <output id="sound-status" class="status"></output>
+          </div>
+        </section>
+      </div>
+
+      <div id="panel-display" class="panel" role="tabpanel" aria-labelledby="tab-display" hidden>
+        <section class="card">
+          <h2 data-text="options.popup">Popup</h2>
+          <div class="settings">
+            <label for="severity-tiles" data-text="options.severityTiles">Severity tiles in the popup</label>
+            <select id="severity-tiles">
+              <option value="large" data-text="options.severityTiles.large">Large</option>
+              <option value="slim" data-text="options.severityTiles.slim">Slim</option>
+              <option value="off" data-text="options.severityTiles.off">Off</option>
+            </select>
+            <label class="check"><input id="blink-new-problems" type="checkbox" /> <span data-text="options.blink">Let new problems blink</span></label>
+            <p id="blink-hint" class="hint check-hint"></p>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 data-text="options.icon">Icon</h2>
+          <div class="settings">
+            <label for="badge-count" data-text="options.badgeCount">Number on the icon</label>
+            <select id="badge-count">
+              <option value="all" data-text="options.badgeCount.all">All problems</option>
+              <option value="unacknowledged" data-text="options.badgeCount.unacknowledged">Unacknowledged problems</option>
+            </select>
+            <label for="badge-severity" data-text="options.badgeSeverity">Count from severity</label>
+            <select id="badge-severity"></select>
+          </div>
+        </section>
+      </div>
+
+      <div id="panel-general" class="panel" role="tabpanel" aria-labelledby="tab-general" hidden>
+        <section class="card">
+          <div class="settings">
+            <label for="refresh-seconds" data-text="options.refresh">Check every</label>
+            <select id="refresh-seconds"></select>
+            <label for="theme" data-text="options.theme">Theme</label>
+            <select id="theme">
+              <option value="auto" data-text="options.theme.auto">Automatic</option>
+              <option value="light" data-text="options.theme.light">Light</option>
+              <option value="dark" data-text="options.theme.dark">Dark</option>
+            </select>
+            <label for="language" data-text="options.language">Language</label>
+            <select id="language"></select>
+          </div>
+        </section>
+      </div>
 
       <p class="hint saved-hint" data-text="options.savedAutomatically">Changes are saved automatically.</p>
     </main>

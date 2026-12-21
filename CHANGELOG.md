@@ -9,11 +9,13 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 ### English
 
 #### Changed
+- The settings are divided into tabs, and the connection takes only one line once it works; *Change* opens it again.
 - Releases contain one ZIP for Chrome and Edge and one for Firefox, each with only the manifest entries its browser reads; Edge Add-ons refused the shared ZIP.
 
 ### Deutsch
 
 #### Geändert
+- Die Einstellungen sind in Reiter gegliedert, und die Verbindung nimmt nur noch eine Zeile ein, sobald sie steht; *Ändern* öffnet sie wieder.
 - Releases enthalten eine ZIP-Datei für Chrome und Edge und eine für Firefox, jede nur mit den Manifest-Einträgen, die ihr Browser liest; Edge Add-ons hatte die gemeinsame ZIP-Datei abgelehnt.
 
 ## [0.3.0] - 2026-12-16

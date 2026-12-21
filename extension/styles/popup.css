@@ -195,14 +195,6 @@ body {
   color: inherit;
 }
 
-.tag {
-  padding: 0 4px;
-  border: 1px solid currentColor;
-  border-radius: 2px;
-  font-size: 10px;
-  white-space: nowrap;
-}
-
 .empty {
   margin: 0;
   padding: 24px 8px;

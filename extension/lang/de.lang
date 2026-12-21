@@ -73,8 +73,15 @@ options.version = Version {version}
 options.project = Projektseite
 options.trademark = Zabbix ist eine eingetragene Marke der Zabbix LLC. Problemon steht in keiner Verbindung zur Zabbix LLC und wird nicht von ihr unterstützt.
 options.savedAutomatically = Änderungen werden automatisch gespeichert.
+options.sections = Bereiche der Einstellungen
+options.tab.filters = Angezeigte Probleme
+options.tab.display = Popup und Symbol
+options.tab.general = Allgemein
 
 options.connection = Verbindung
+options.connection.change = Ändern
+options.connection.cancel = Abbrechen
+options.connection.unencrypted = unverschlüsselt
 options.serverUrl = Zabbix-Adresse
 options.serverUrl.hint = Die Adresse, unter der du Zabbix öffnest, zum Beispiel https://zabbix.example.com oder http://zabbix.example.com:8080/zabbix.
 options.serverUrl.invalid = Gib die Adresse mit http:// oder https:// am Anfang ein.
@@ -119,7 +126,7 @@ options.textFilters.hosts = Hosts
 options.textFilters.problems = Probleme
 options.textFilters.tags = Tags
 
-options.updates = Abfrage und Symbol
+options.icon = Symbol
 options.refresh = Prüfen alle
 options.badgeCount = Zahl am Symbol
 options.badgeCount.all = Alle Probleme
@@ -159,7 +166,7 @@ options.sound.fileSize = Die Datei ist größer als 1 MB.
 options.sound.fileBroken = Der Browser kann diese Datei nicht abspielen.
 options.notifications.testSent = Testbenachrichtigung gesendet. Erscheint keine, prüfe die Benachrichtigungseinstellungen deines Systems für den Browser, zum Beispiel „Nicht stören“.
 
-options.appearance = Darstellung
+options.popup = Popup
 options.theme = Design
 options.theme.auto = Automatisch
 options.theme.light = Hell

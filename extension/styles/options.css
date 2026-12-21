@@ -43,6 +43,123 @@
   margin: 4px 0;
 }
 
+/* Connection */
+.connection-summary {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.connection-summary .tag {
+  color: var(--orange);
+}
+
+/* Once connected, the card is one line that says where to. */
+#connection.is-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-block: 8px;
+}
+
+#connection.is-compact h2 {
+  margin: 0;
+}
+
+#connection:not(.is-compact) .status:not(:empty) {
+  display: block;
+  margin-top: 10px;
+}
+
+#change-connection {
+  margin-inline-start: auto;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab,
+.tab:hover:not(:disabled) {
+  padding: 6px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--link);
+  font-size: 13px;
+}
+
+.tab:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.tab[aria-selected="true"],
+.tab[aria-selected="true"]:hover:not(:disabled) {
+  border-bottom-color: var(--link);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+}
+
+/* Settings */
+.settings {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: baseline;
+}
+
+/* Only as wide as their text, because a click beside them would open their select again. */
+.settings > label,
+.settings > select {
+  justify-self: start;
+}
+
+.settings > label:not(.check),
+.settings-label {
+  font-weight: 600;
+}
+
+.settings > select {
+  min-width: 220px;
+  max-width: 100%;
+}
+
+.settings > .check,
+.settings > .hint {
+  grid-column: 2;
+  margin-block: 0;
+}
+
+.settings > .check-hint {
+  margin: -6px 0 0 20px;
+}
+
+@media (max-width: 560px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .settings > .check,
+  .settings > .hint {
+    grid-column: 1;
+  }
+
+  .settings > select,
+  .settings > .severity-choices {
+    margin-bottom: 8px;
+  }
+}
+
 /* Fields */
 .field {
   display: grid;
@@ -53,8 +170,7 @@
 }
 
 /* As grid items labels would span the whole card, and a click beside them would open their select again. */
-.field > label,
-.field > legend {
+.field > label {
   justify-self: start;
   padding: 0;
   font-weight: 600;
@@ -142,7 +258,10 @@ input::-ms-reveal {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .severity-choice {
@@ -157,7 +276,8 @@ input::-ms-reveal {
 }
 
 /* Host groups */
-.card > h2 + .hint {
+.card > h2 + .hint,
+.card > .hint:first-child {
   margin: 0 0 8px;
 }
 
