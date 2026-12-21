@@ -158,7 +158,9 @@ test("shrinks the working connection to one line that can be opened again", asyn
   const cancel = options.getByRole("button", { name: "Cancel", exact: true });
   assert.equal(await options.locator("#connection-form").isVisible(), false);
   assert.equal(await options.locator("#connection-address").textContent(), zabbixUrl);
-  assert.equal(await options.getByText("unencrypted", { exact: true }).isVisible(), true, "the test Zabbix uses http");
+  // The test Zabbix uses http, which only matters when it does not run on the same computer as the browser.
+  const isLocal = new URL(zabbixUrl).hostname === "localhost";
+  assert.equal(await options.getByText("unencrypted", { exact: true }).isVisible(), !isLocal);
   assert.ok((await card.boundingBox()).height < 60, "one line");
   assert.ok(await change.evaluate((button) => button === document.activeElement), "the focus moves on from the hidden form");
 
