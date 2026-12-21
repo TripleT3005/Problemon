@@ -19,6 +19,7 @@ declare namespace chrome {
     }
     function create(name: string, info: { periodInMinutes?: number; delayInMinutes?: number }): Promise<void>;
     function clear(name: string): Promise<boolean>;
+    function get(name: string): Promise<Alarm | undefined>;
     const onAlarm: ChromeEvent<(alarm: Alarm) => void>;
   }
 

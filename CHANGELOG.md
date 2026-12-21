@@ -21,6 +21,15 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 - The settings are divided into tabs, and the connection takes only one line once it works; *Change* opens it again.
 - Releases contain one ZIP for Chrome and Edge and one for Firefox, each with only the manifest entries its browser reads; Edge Add-ons refused the shared ZIP.
 
+#### Fixed
+- Firefox checks regularly again after Problemon was switched off and on; before, the regular check stayed off until the browser was restarted.
+- With more than 500 problems, an old problem that moves up into the list is no longer announced as new.
+- When the address or the token is changed while the old server does not answer, its late error no longer replaces the new connection in the settings.
+- In the popup, the keyboard focus stays on a severity tile or problem when the list is updated.
+
+#### Security
+- After a change of the Zabbix address, Problemon gives back the access to the old server.
+
 ### Deutsch
 
 #### Neu
@@ -35,6 +44,15 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 - Die Einstellungen weisen darauf hin, dass mit ausgeschalteten Schweregrad-Kacheln auch der Filter nach Schweregrad wegfällt.
 - Die Einstellungen sind in Reiter gegliedert, und die Verbindung nimmt nur noch eine Zeile ein, sobald sie steht; *Ändern* öffnet sie wieder.
 - Releases enthalten eine ZIP-Datei für Chrome und Edge und eine für Firefox, jede nur mit den Manifest-Einträgen, die ihr Browser liest; Edge Add-ons hatte die gemeinsame ZIP-Datei abgelehnt.
+
+#### Behoben
+- Firefox fragt wieder regelmäßig ab, nachdem Problemon aus- und wieder eingeschaltet wurde; bisher blieb die regelmäßige Abfrage bis zum Neustart des Browsers aus.
+- Bei mehr als 500 Problemen wird ein altes Problem, das in die Liste nachrückt, nicht mehr als neu gemeldet.
+- Werden Adresse oder Token geändert, während der alte Server nicht antwortet, ersetzt dessen späte Fehlermeldung in den Einstellungen nicht mehr die neue Verbindung.
+- Im Popup bleibt der Tastaturfokus auf einer Schweregrad-Kachel oder einem Problem, wenn die Liste aktualisiert wird.
+
+#### Sicherheit
+- Nach einer Änderung der Zabbix-Adresse gibt Problemon den Zugriff auf den alten Server zurück.
 
 ## [0.3.0] - 2026-12-16
 

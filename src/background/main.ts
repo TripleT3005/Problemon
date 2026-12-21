@@ -2,6 +2,7 @@ import { canOpenPopupAutomatically } from "../shared/autoPopup.ts";
 import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { errorDetail } from "../shared/errors.ts";
 import { t } from "../shared/i18n.ts";
+import { stringArray } from "../shared/json.ts";
 import { loadTexts } from "../shared/localization.ts";
 import {
   type AcknowledgeMessage,
@@ -65,6 +66,13 @@ async function schedule(): Promise<void> {
     await chrome.alarms.create(alarmName, { periodInMinutes: settings.refreshSeconds / 60 });
   }
   await poll();
+}
+
+/** Firefox drops the alarm when the extension is switched off and sends no event when it is switched on again. */
+async function restoreSchedule(): Promise<void> {
+  if ((await chrome.alarms.get(alarmName)) === undefined) {
+    await schedule();
+  }
 }
 
 /** Starts a check; a request during a running check repeats it afterwards, so that changed settings are not lost. */
@@ -199,9 +207,10 @@ async function setBadge(text: string, color: string, textColor: string, title: s
 async function announceNewProblems(settings: Settings, problems: readonly Problem[], styles: readonly SeverityStyle[]): Promise<void> {
   const filterKey = await problemFilterDigest(settings);
   const stored = await chrome.storage.session.get([knownEventsKey, filterKeyKey]);
-  const knownIds = stored[filterKeyKey] === filterKey && Array.isArray(stored[knownEventsKey]) ? new Set(stored[knownEventsKey] as string[]) : null;
+  const knownIds = stored[filterKeyKey] === filterKey && Array.isArray(stored[knownEventsKey]) ? stringArray(stored[knownEventsKey]) : null;
   await chrome.storage.session.set({ [knownEventsKey]: problems.map((problem) => problem.eventid), [filterKeyKey]: filterKey });
-  const freshFrom = (minimum: SeverityLevel): Problem[] => newProblems(problems, knownIds, minimum);
+  const fresh = newProblems(problems, knownIds, problemLimit);
+  const freshFrom = (minimum: SeverityLevel): Problem[] => fresh.filter((problem) => problem.severity >= minimum);
   const results = await Promise.allSettled([
     notify(settings, freshFrom(settings.notificationSeverity), styles),
     openPopup(settings, freshFrom(settings.autoPopupSeverity)),
@@ -379,6 +388,7 @@ chrome.permissions.onRemoved.addListener(() => {
 });
 
 listenToNotificationClicks();
+void restoreSchedule();
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (isRefreshMessage(message)) {

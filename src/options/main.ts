@@ -28,12 +28,18 @@ import { customSoundProblem, type SoundChoice } from "../shared/sounds.ts";
 import { loadCustomSound, loadSettings, loadState, onSettingsChanged, saveCustomSound, saveSettings } from "../shared/storage.ts";
 import { durationText, errorText, severityName } from "../shared/texts.ts";
 import { applyTheme } from "../shared/theme.ts";
-import { getDisplaySettings, getHostGroups, getVersion, type HostGroup, majorVersion, ZabbixError } from "../shared/zabbix.ts";
+import { type DisplaySettings, getDisplaySettings, getHostGroups, getVersion, type HostGroup, majorVersion, ZabbixError } from "../shared/zabbix.ts";
 import { bindTabs } from "./tabs.ts";
 
 // Types
 type GroupChoice = "" | "include" | "exclude";
 type StatusKind = "" | "busy" | "ok" | "error";
+
+interface ServerData {
+  readonly version: string;
+  readonly groups: readonly HostGroup[];
+  readonly display: DisplaySettings;
+}
 
 // Constants
 const supportedMajorVersion = 8;
@@ -110,6 +116,9 @@ let groupError = "";
 /** The version of the connected Zabbix, null without a working connection. */
 let serverVersion: string | null = null;
 let editingConnection = true;
+let connecting = false;
+/** The number of the newest check of the connection; an earlier one that answers late no longer counts. */
+let latestCheck = 0;
 let appliedLanguage: string | null = null;
 let notificationsGranted = false;
 let customSoundName: string | null = null;
@@ -125,17 +134,21 @@ async function start(): Promise<void> {
   customSoundName = (await loadCustomSound())?.name ?? null;
   const canConnect = isConfigured(settings) && (await chrome.permissions.contains({ origins: [originPattern(settings.serverUrl)] }));
   editingConnection = !canConnect;
-  fillConnectionForm();
   await applyAppearance();
+  fillConnectionForm();
   bindEvents();
   bindTabs(tabList);
   onSettingsChanged((next) => {
+    const sameConnection = next.serverUrl === settings.serverUrl && next.apiToken === settings.apiToken;
     settings = next;
     void applyAppearance();
+    // Changed on another settings page; what this page connects to it checks itself.
+    if (!sameConnection && !connecting) {
+      void checkStoredConnection();
+    }
   });
   if (canConnect) {
-    showStatus("busy", t("options.connect.testing"));
-    void loadServerData();
+    void checkStoredConnection();
   }
 }
 
@@ -315,7 +328,6 @@ function bindEvents(): void {
   });
   serverUrlInput.addEventListener("input", showPlainTextWarning);
   changeConnectionButton.addEventListener("click", () => {
-    fillConnectionForm();
     clearStatus(connectionStatus);
     editConnection(true);
   });
@@ -323,12 +335,7 @@ function bindEvents(): void {
     editConnection(false);
     showConnectedStatus();
   });
-  toggleTokenButton.addEventListener("click", () => {
-    const show = apiTokenInput.type === "password";
-    apiTokenInput.type = show ? "text" : "password";
-    toggleTokenButton.dataset["text"] = show ? "options.apiToken.hide" : "options.apiToken.show";
-    toggleTokenButton.textContent = t(toggleTokenButton.dataset["text"]);
-  });
+  toggleTokenButton.addEventListener("click", () => showToken(apiTokenInput.type === "password"));
   acknowledgementSelect.addEventListener("change", () => void saveSettings({ acknowledgement: acknowledgementSelect.value as AcknowledgementFilter }));
   showSuppressedInput.addEventListener("change", () => void saveSettings({ showSuppressed: showSuppressedInput.checked }));
   showSymptomsInput.addEventListener("change", () => void saveSettings({ showSymptoms: showSymptomsInput.checked }));
@@ -382,10 +389,17 @@ function showConnection(): void {
   unencryptedTag.hidden = !sendsTokenInPlainText(settings.serverUrl);
 }
 
+/** Opens the form with the stored connection or closes it. */
 function editConnection(editing: boolean): void {
+  if (editing === editingConnection) {
+    return;
+  }
   // The focused control disappears with the form or the summary, so the focus moves on to the other one.
   const moveFocus = connectionCard.contains(document.activeElement);
   editingConnection = editing;
+  if (editing) {
+    fillConnectionForm();
+  }
   showConnection();
   if (moveFocus) {
     (editing ? serverUrlInput : changeConnectionButton).focus();
@@ -395,7 +409,24 @@ function editConnection(editing: boolean): void {
 function fillConnectionForm(): void {
   serverUrlInput.value = settings.serverUrl;
   apiTokenInput.value = settings.apiToken;
+  showToken(false);
   showPlainTextWarning();
+}
+
+function showToken(visible: boolean): void {
+  apiTokenInput.type = visible ? "text" : "password";
+  toggleTokenButton.dataset["text"] = visible ? "options.apiToken.hide" : "options.apiToken.show";
+  toggleTokenButton.textContent = t(toggleTokenButton.dataset["text"]);
+}
+
+/** Closes the form for a working connection or opens it with the reason why there is none. */
+function showConnectionResult(): void {
+  editConnection(serverVersion === null);
+  if (serverVersion === null) {
+    showStatus("error", groupError);
+  } else {
+    showConnectedStatus();
+  }
 }
 
 function showConnectedStatus(): void {
@@ -429,7 +460,7 @@ function showPlainTextWarning(): void {
 }
 
 async function finishConnect(serverUrl: string, apiToken: string, permission: Promise<boolean>): Promise<void> {
-  connectButton.disabled = true;
+  setConnecting(true);
   showStatus("busy", t("options.connect.testing"));
   try {
     if (!(await permission)) {
@@ -437,12 +468,16 @@ async function finishConnect(serverUrl: string, apiToken: string, permission: Pr
       return;
     }
     serverUrlInput.value = serverUrl;
+    const previousUrl = settings.serverUrl;
     settings = await saveSettings({ serverUrl, apiToken });
-    await loadServerData();
+    await releaseServerAccess(previousUrl);
+    if (await loadServerData()) {
+      showConnectionResult();
+    }
   } catch (error) {
     showStatus("error", errorDetail(error));
   } finally {
-    connectButton.disabled = false;
+    setConnecting(false);
     // The button lost the focus while it was disabled.
     if (document.activeElement === document.body) {
       (editingConnection ? connectButton : changeConnectionButton).focus();
@@ -450,31 +485,58 @@ async function finishConnect(serverUrl: string, apiToken: string, permission: Pr
   }
 }
 
-/** Checks the connection and loads what the choices show; a failure opens the form with the reason. */
-async function loadServerData(): Promise<void> {
+function setConnecting(busy: boolean): void {
+  connecting = busy;
+  connectButton.disabled = busy;
+  // Cancelling would not stop the request, so the new connection could be saved after all.
+  cancelConnectionButton.disabled = busy;
+}
+
+/** Gives back the access to a server whose address was replaced, so that only the current one stays reachable. */
+async function releaseServerAccess(previousUrl: string): Promise<void> {
+  if (isValidServerUrl(previousUrl) && originPattern(previousUrl) !== originPattern(settings.serverUrl)) {
+    await removePermission({ origins: [originPattern(previousUrl)] });
+  }
+}
+
+/** Checks the stored connection; a form that was opened meanwhile stays open, because someone is filling it in. */
+async function checkStoredConnection(): Promise<void> {
+  if (!editingConnection) {
+    showStatus("busy", t("options.connect.testing"));
+  }
+  if ((await loadServerData()) && !editingConnection) {
+    showConnectionResult();
+  }
+}
+
+/** Checks the connection and loads what the choices show; returns false if a later check has replaced this one. */
+async function loadServerData(): Promise<boolean> {
+  latestCheck += 1;
+  const check = latestCheck;
   const connection = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
+  let data: ServerData | null = null;
+  let failure = "";
   try {
     // The version first, because it tells a wrong address from a wrong token.
     const version = await getVersion(connection.serverUrl);
     const [groups, display] = await Promise.all([getHostGroups(connection), getDisplaySettings(connection)]);
-    serverVersion = version;
-    hostGroups = groups;
-    severityStyles = display.severityStyles;
-    blinkSeconds = display.blinkSeconds;
-    groupError = "";
+    data = { version, groups, display };
   } catch (error) {
-    serverVersion = null;
-    hostGroups = null;
-    groupError = zabbixErrorText(error);
+    failure = zabbixErrorText(error);
+  }
+  if (check !== latestCheck) {
+    return false;
+  }
+  serverVersion = data?.version ?? null;
+  hostGroups = data?.groups ?? null;
+  groupError = failure;
+  if (data !== null) {
+    severityStyles = data.display.severityStyles;
+    blinkSeconds = data.display.blinkSeconds;
   }
   buildControls();
   showSettings();
-  editConnection(serverVersion === null);
-  if (serverVersion === null) {
-    showStatus("error", groupError);
-  } else {
-    showConnectedStatus();
-  }
+  return true;
 }
 
 function zabbixErrorText(error: unknown): string {
@@ -489,6 +551,15 @@ function showStatus(kind: StatusKind, text: string, output = connectionStatus): 
 function clearStatus(output: HTMLOutputElement): void {
   delete output.dataset["kind"];
   output.textContent = "";
+}
+
+// Permissions
+async function removePermission(permission: chrome.permissions.Permissions): Promise<void> {
+  try {
+    await chrome.permissions.remove(permission);
+  } catch {
+    // A permission that the manifest or a policy grants cannot be removed; the settings alone decide then.
+  }
 }
 
 // Notifications
@@ -511,11 +582,7 @@ async function enableNotifications(request: Promise<boolean>): Promise<void> {
 async function disableNotifications(): Promise<void> {
   clearStatus(notificationStatus);
   settings = await saveSettings({ notifications: false });
-  try {
-    await chrome.permissions.remove(notificationPermission);
-  } catch {
-    // A permission that the manifest requires cannot be removed; the setting alone turns the notifications off.
-  }
+  await removePermission(notificationPermission);
   await updateNotificationPermission();
 }
 
