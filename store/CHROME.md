@@ -15,12 +15,12 @@ Problemon shows the current problems of your self-hosted Zabbix 8.0 in the brows
 
 Features
 • Number of problems on the icon, in the colour of the most severe problem; "?" until Problemon is set up and "!" if Zabbix cannot be reached
-• Popup with tiles per severity (click to filter), a search and the problems with time, host, operational data, duration and acknowledgement status
+• Popup with tiles per severity (click to filter), a search and the problems with time, host, operational data, duration and acknowledgement status, sorted by time, severity or host
 • Links to the event, to the problems of a host and to the problem view in Zabbix
 • Acknowledge problems from the popup, with an optional message
 • The same problems as the problem view of Zabbix 8.0: without problems of disabled hosts and triggers, without problems hidden by dependencies and, if you want, without suppressed problems and symptoms
 • Filters for severities, acknowledgement status and host groups, including nested groups, and wildcard filters for hosts, problems and tags
-• For new problems from a chosen severity, as you choose: desktop notifications, a sound and the popup opening by itself
+• For new problems, as you choose: desktop notifications, a sound and the popup opening by itself, each from its own severity
 • Severity names and colours from your Zabbix, light and dark mode in the colours of the Zabbix themes, English and German
 
 Setup
@@ -43,12 +43,12 @@ Problemon zeigt die aktuellen Probleme deines selbst gehosteten Zabbix 8.0 in de
 
 Funktionen
 • Zahl der Probleme am Symbol, in der Farbe des schwersten Problems; „?“, solange Problemon nicht eingerichtet ist, und „!“, wenn Zabbix nicht erreichbar ist
-• Popup mit Kacheln je Schweregrad (zum Filtern anklicken), einer Suche und den Problemen mit Zeit, Host, Betriebsdaten, Dauer und Bestätigungsstatus
+• Popup mit Kacheln je Schweregrad (zum Filtern anklicken), einer Suche und den Problemen mit Zeit, Host, Betriebsdaten, Dauer und Bestätigungsstatus, sortiert nach Zeit, Schweregrad oder Host
 • Links zum Ereignis, zu den Problemen eines Hosts und zur Problemansicht in Zabbix
 • Probleme im Popup bestätigen, auf Wunsch mit Nachricht
 • Dieselben Probleme wie in der Problemansicht von Zabbix 8.0: ohne Probleme deaktivierter Hosts und Trigger, ohne durch Abhängigkeiten verdeckte Probleme und auf Wunsch ohne unterdrückte Probleme und Symptome
 • Filter für Schweregrade, Bestätigungsstatus und Hostgruppen, auch verschachtelte Gruppen, sowie Platzhalter-Filter für Hosts, Probleme und Tags
-• Bei neuen Problemen ab einem gewählten Schweregrad, je nach Wahl: Desktop-Benachrichtigungen, ein Ton und das Popup, das sich von selbst öffnet
+• Bei neuen Problemen, je nach Wahl: Desktop-Benachrichtigungen, ein Ton und das Popup, das sich von selbst öffnet, jeweils ab einem eigenen Schweregrad
 • Namen und Farben der Schweregrade aus deinem Zabbix, heller und dunkler Modus in den Farben der Zabbix-Designs, Englisch und Deutsch
 
 Einrichtung
@@ -132,6 +132,6 @@ Test setup from github.com/TripleT3005/Problemon (README, "Test environment"):
 ```
 
 ## Verteilung
-- Sichtbarkeit: zuerst „Nicht gelistet“ (nur per Link), später „Öffentlich“
+- Sichtbarkeit: „Öffentlich“
 - Regionen: Alle
 - Preis: Kostenlos

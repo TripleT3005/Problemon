@@ -25,7 +25,7 @@ const languages = [
       filter: "Filter by severity or search, also in dark mode",
       settings: "Connect with an API token and filter like the problem view",
       groups: "Show or hide host groups, nested groups included",
-      alerts: "Notification, sound and popup for new problems",
+      alerts: "Notification, popup and sound, each from its own severity",
     },
   },
   {
@@ -36,7 +36,7 @@ const languages = [
       filter: "Nach Schweregrad filtern oder suchen, auch im dunklen Design",
       settings: "Mit API-Token verbinden und filtern wie in der Problemansicht",
       groups: "Hostgruppen zeigen oder ausblenden, auch verschachtelte",
-      alerts: "Benachrichtigung, Ton und Popup bei neuen Problemen",
+      alerts: "Benachrichtigung, Popup und Ton, jeweils ab eigenem Schweregrad",
     },
   },
 ];
@@ -151,9 +151,11 @@ async function capture(language) {
   await options.click("#notifications");
   await options.locator("#test-notification:enabled").waitFor();
   await options.selectOption("#auto-popup", "new");
+  await options.selectOption("#auto-popup-severity", "4");
   await options.selectOption("#sound", "bell");
+  await options.selectOption("#sound-severity", "5");
   await options.locator("#test-sound:enabled").waitFor();
-  shots.alerts = await cards(options, "#notifications");
+  shots.alerts = await cards(options, "#notifications", "#sound");
 
   await browser.close();
   return shots;
