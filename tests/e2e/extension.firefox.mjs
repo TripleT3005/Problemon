@@ -127,6 +127,18 @@ test("shows the problems in the popup and on the icon", async () => {
   });
 });
 
+test("shows operational data in a column of its own", async () => {
+  await openTab("display");
+  await choose(driver, "#operational-data", "column");
+  await withPopup(async () => {
+    await waitUntil(driver, "the column", async () => (await find(driver, "#opdata-heading")).isDisplayed());
+    await waitUntil(driver, "the problem list", async () => (await driver.findElements({ css: "#problems .opdata-cell" })).length === visibleProblems);
+    assert.equal(await run(driver, `const table = document.querySelector(".table-scroll"); return table.scrollWidth <= table.clientWidth;`), true);
+    await screenshot("popup-opdata-column");
+  });
+  await choose(driver, "#operational-data", "name");
+});
+
 test("sends a test notification and notifies about a new problem", async () => {
   // Headless Firefox has no place to show notifications and closes them at once, so the test collects them on closing.
   await run(driver, "window.shownNotifications = []; chrome.notifications.onClosed.addListener((id) => window.shownNotifications.push(id));");

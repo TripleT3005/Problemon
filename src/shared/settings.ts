@@ -9,6 +9,8 @@ export type ThemePreference = "auto" | "light" | "dark";
 export type AcknowledgementFilter = "all" | "unacknowledged" | "acknowledged";
 export type BadgeCount = "all" | "unacknowledged";
 export type SeverityTiles = "large" | "slim" | "off";
+export type ProblemOrder = "newest" | "oldest" | "severity" | "host";
+export type OperationalData = "name" | "column" | "off";
 
 export interface Settings extends TextFilters {
   readonly serverUrl: string;
@@ -28,6 +30,9 @@ export interface Settings extends TextFilters {
   readonly notifications: boolean;
   readonly autoPopup: AutoPopup;
   readonly sound: SoundChoice;
+  readonly problemOrder: ProblemOrder;
+  /** Where the popup shows the operational data: behind the problem name, in a column of its own or not at all, as in Zabbix. */
+  readonly operationalData: OperationalData;
   /** How the popup shows the number of problems per severity, which also filter the list on a click. */
   readonly severityTiles: SeverityTiles;
   /** New problems blink in the popup for the blink period of Zabbix. */
@@ -43,6 +48,8 @@ export const themeChoices: readonly ThemePreference[] = ["auto", "light", "dark"
 export const acknowledgementChoices: readonly AcknowledgementFilter[] = ["unacknowledged", "acknowledged", "all"];
 export const badgeCountChoices: readonly BadgeCount[] = ["all", "unacknowledged"];
 export const severityTilesChoices: readonly SeverityTiles[] = ["large", "slim", "off"];
+export const problemOrderChoices: readonly ProblemOrder[] = ["newest", "oldest", "severity", "host"];
+export const operationalDataChoices: readonly OperationalData[] = ["name", "column", "off"];
 
 export const defaultSettings: Settings = {
   serverUrl: "",
@@ -66,6 +73,8 @@ export const defaultSettings: Settings = {
   notifications: false,
   autoPopup: "off",
   sound: "off",
+  problemOrder: "newest",
+  operationalData: "name",
   severityTiles: "large",
   blinkNewProblems: true,
   theme: "auto",
@@ -99,6 +108,8 @@ export function normalizeSettings(value: unknown): Settings {
     notifications: flag(stored["notifications"], defaultSettings.notifications),
     autoPopup: choice(stored["autoPopup"], autoPopupChoices, defaultSettings.autoPopup),
     sound: choice(stored["sound"], soundChoices, defaultSettings.sound),
+    problemOrder: choice(stored["problemOrder"], problemOrderChoices, defaultSettings.problemOrder),
+    operationalData: choice(stored["operationalData"], operationalDataChoices, defaultSettings.operationalData),
     severityTiles: choice(stored["severityTiles"], severityTilesChoices, defaultSettings.severityTiles),
     blinkNewProblems: flag(stored["blinkNewProblems"], defaultSettings.blinkNewProblems),
     theme: choice(stored["theme"], themeChoices, defaultSettings.theme),

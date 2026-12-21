@@ -65,6 +65,7 @@ popup.acknowledge.busy = Bestätige …
 column.time = Zeit
 column.host = Host
 column.problem = Problem
+column.opdata = Betriebsdaten
 column.duration = Dauer
 column.ack = Best.
 
@@ -167,6 +168,15 @@ options.sound.fileBroken = Der Browser kann diese Datei nicht abspielen.
 options.notifications.testSent = Testbenachrichtigung gesendet. Erscheint keine, prüfe die Benachrichtigungseinstellungen deines Systems für den Browser, zum Beispiel „Nicht stören“.
 
 options.popup = Popup
+options.problemOrder = Sortierung
+options.problemOrder.newest = Neueste zuerst
+options.problemOrder.oldest = Älteste zuerst
+options.problemOrder.severity = Nach Schweregrad
+options.problemOrder.host = Nach Host
+options.operationalData = Betriebsdaten
+options.operationalData.name = Hinter dem Problemnamen
+options.operationalData.column = In eigener Spalte
+options.operationalData.off = Aus
 options.theme = Design
 options.theme.auto = Automatisch
 options.theme.light = Hell

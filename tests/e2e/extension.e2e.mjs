@@ -350,6 +350,74 @@ test("shows the severity tiles large, slim or not at all", async () => {
   await popup.close();
 });
 
+test("sorts the list as chosen", async () => {
+  await openTab("display");
+  assert.deepEqual(await options.locator("#problem-order option").allTextContents(), ["Newest first", "Oldest first", "By severity", "By host"]);
+  assert.equal(await options.inputValue("#problem-order"), "newest");
+  const popup = await openPage("popup.html", popupViewport);
+  const ends = async () => {
+    const names = await rows(popup).locator(".problem-cell a").allTextContents();
+    return [names.at(0), names.at(-1)].map((name) => name.replace(/ \(.*\)$/, ""));
+  };
+  const expectEnds = (first, last) =>
+    waitFor(`${first} … ${last}`, async () => (await rows(popup).count()) === visibleProblems && (await ends()).join() === [first, last].join(), 10);
+  await expectEnds("HTTP service is down", "Toner is low");
+  await options.selectOption("#problem-order", "oldest");
+  await expectEnds("Toner is low", "HTTP service is down");
+  await options.selectOption("#problem-order", "severity");
+  const severities = async () => {
+    const titles = await rows(popup)
+      .locator(".problem-cell")
+      .evaluateAll((cells) => cells.map((cell) => cell.title));
+    return titles.join();
+  };
+  await waitFor(
+    "the most severe problems first",
+    async () => (await severities()) === "Disaster,High,High,High,Average,Warning,Warning,Information,Not classified",
+    10,
+  );
+  await options.selectOption("#problem-order", "host");
+  await waitFor(
+    "the hosts in their order",
+    async () => {
+      const hosts = await rows(popup).locator(".host-cell").allTextContents();
+      return [...new Set(hosts)].join() === "core-switch,db-01,printer-2nd-floor,web-01,web-02";
+    },
+    10,
+  );
+  await options.selectOption("#problem-order", "newest");
+  await expectEnds("HTTP service is down", "Toner is low");
+  await popup.close();
+});
+
+test("shows operational data behind the name, in a column or not at all", async () => {
+  await openTab("display");
+  const choices = await options.locator("#operational-data option").allTextContents();
+  assert.deepEqual(choices, ["Behind the problem name", "In a separate column", "Off"]);
+  const popup = await openPage("popup.html", popupViewport);
+  const heading = popup.getByRole("columnheader", { name: "Operational data" });
+  const disk = rows(popup).filter({ hasText: "Disk space is critically low" });
+  await disk.waitFor();
+  assert.equal(await heading.count(), 0);
+
+  await options.selectOption("#operational-data", "column");
+  await heading.waitFor();
+  assert.equal(await disk.locator(".problem-cell").textContent(), "Disk space is critically low on /var");
+  assert.equal(await disk.locator(".opdata-cell").textContent(), "Used: 97.2 %");
+  assert.ok(await popup.locator(".table-scroll").evaluate((table) => table.scrollWidth <= table.clientWidth), "all columns fit into the popup");
+  await screenshot(popup.locator("body"), "popup-opdata-column-en");
+  await popup.fill("#search", "97.2");
+  assert.equal(await rows(popup).count(), 1);
+
+  await options.selectOption("#operational-data", "off");
+  await popup.locator("#empty").waitFor();
+  assert.equal(await heading.count(), 0);
+  await popup.fill("#search", "");
+  assert.equal(await disk.textContent().then((text) => text.includes("97.2")), false);
+  await options.selectOption("#operational-data", "name");
+  await popup.close();
+});
+
 test("applies the host group filter", async () => {
   await openTab("filters");
   await setGroup("Production", "include");

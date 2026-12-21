@@ -160,6 +160,19 @@
         <section class="card">
           <h2 data-text="options.popup">Popup</h2>
           <div class="settings">
+            <label for="problem-order" data-text="options.problemOrder">Sort order</label>
+            <select id="problem-order">
+              <option value="newest" data-text="options.problemOrder.newest">Newest first</option>
+              <option value="oldest" data-text="options.problemOrder.oldest">Oldest first</option>
+              <option value="severity" data-text="options.problemOrder.severity">By severity</option>
+              <option value="host" data-text="options.problemOrder.host">By host</option>
+            </select>
+            <label for="operational-data" data-text="options.operationalData">Operational data</label>
+            <select id="operational-data">
+              <option value="name" data-text="options.operationalData.name">Behind the problem name</option>
+              <option value="column" data-text="options.operationalData.column">In a separate column</option>
+              <option value="off" data-text="options.operationalData.off">Off</option>
+            </select>
             <label for="severity-tiles" data-text="options.severityTiles">Severity tiles in the popup</label>
             <select id="severity-tiles">
               <option value="large" data-text="options.severityTiles.large">Large</option>

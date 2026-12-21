@@ -19,7 +19,7 @@ Problemon is a browser extension for Chrome, Edge and Firefox that shows the cur
 
 ### Features
 - Number of problems on the icon, in the colour of the most severe problem; `?` until Problemon is set up and `!` if Zabbix cannot be reached
-- Popup with tiles per severity (click to filter), a search and the problems with time, host, operational data, duration and acknowledgement status
+- Popup with tiles per severity (click to filter), a search and the problems with time, host, operational data, duration and acknowledgement status, sorted by time, severity or host
 - Links to the event, to the problems of a host and to the problem view in Zabbix
 - Acknowledge problems from the popup, with an optional message
 - The same problems as the problem view of Zabbix 8.0: without problems of disabled hosts and triggers, without problems hidden by dependencies and, if you want, without suppressed problems and symptoms
@@ -62,6 +62,8 @@ Once connected, the settings show the connection in one line; *Change* opens the
 | Desktop notification | Off until you switch it on; the browser then asks for permission. A click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
 | Open the popup | Off (default), with only the new problems (*Show all* shows the rest) or with all problems and the new ones highlighted; needs Chrome or Edge 127 or later, or Firefox 149 or later |
 | Play a sound | Off (default), one of five built-in sounds or an own MP3 file of up to 1 MB, which stays in your browser profile; without a file the ding-dong plays. *Play* plays the chosen sound |
+| Sort order | Newest first (default), oldest first, by severity or by host; with the same severity or host the newest problem comes first |
+| Operational data | Behind the problem name (default), in a separate column or off |
 | Severity tiles in the popup | Large (default), slim with only the numbers, or off; a click on a tile shows only its problems |
 | Let new problems blink | On by default: new problems blink in the popup for as long as Zabbix lets them blink (*Administration → General → Trigger displaying options*, 2 minutes by default); if the system reduces motion, they are bold instead |
 | Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
@@ -171,7 +173,7 @@ Problemon ist eine Browser-Erweiterung für Chrome, Edge und Firefox, die die ak
 
 ### Funktionen
 - Zahl der Probleme am Symbol, in der Farbe des schwersten Problems; `?`, solange Problemon nicht eingerichtet ist, und `!`, wenn Zabbix nicht erreichbar ist
-- Popup mit Kacheln je Schweregrad (zum Filtern anklicken), einer Suche und den Problemen mit Zeit, Host, Betriebsdaten, Dauer und Bestätigungsstatus
+- Popup mit Kacheln je Schweregrad (zum Filtern anklicken), einer Suche und den Problemen mit Zeit, Host, Betriebsdaten, Dauer und Bestätigungsstatus, sortiert nach Zeit, Schweregrad oder Host
 - Links zum Ereignis, zu den Problemen eines Hosts und zur Problemansicht in Zabbix
 - Probleme im Popup bestätigen, auf Wunsch mit Nachricht
 - Dieselben Probleme wie in der Problemansicht von Zabbix 8.0: ohne Probleme deaktivierter Hosts und Trigger, ohne durch Abhängigkeiten verdeckte Probleme und auf Wunsch ohne unterdrückte Probleme und Symptome
@@ -214,6 +216,8 @@ Steht die Verbindung, zeigen die Einstellungen sie in einer Zeile; *Ändern* öf
 | Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
 | Popup öffnen | Aus (Standard), nur mit den neuen Problemen (*Alle zeigen* zeigt den Rest) oder mit allen Problemen und den neuen hervorgehoben; braucht Chrome oder Edge ab Version 127 oder Firefox ab Version 149 |
 | Ton abspielen | Aus (Standard), einer von fünf eingebauten Tönen oder eine eigene MP3-Datei bis 1 MB, die in deinem Browserprofil bleibt; ohne Datei erklingt das Ding-dong. *Abspielen* spielt den gewählten Ton |
+| Sortierung | Neueste zuerst (Standard), älteste zuerst, nach Schweregrad oder nach Host; bei gleichem Schweregrad oder Host steht das neueste Problem oben |
+| Betriebsdaten | Hinter dem Problemnamen (Standard), in eigener Spalte oder aus |
 | Schweregrad-Kacheln im Popup | Groß (Standard), schmal nur mit den Zahlen oder aus; ein Klick auf eine Kachel zeigt nur ihre Probleme |
 | Neue Probleme blinken lassen | Standardmäßig an: Neue Probleme blinken im Popup so lange, wie Zabbix sie blinken lässt (*Administration → Allgemein*, standardmäßig 2 Minuten); reduziert das System Bewegungen, sind sie stattdessen fett |
 | Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
