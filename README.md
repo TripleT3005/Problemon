@@ -28,9 +28,9 @@ Problemon is a browser extension for Chrome, Edge and Firefox that shows the cur
 - Severity names and colours from your Zabbix, light and dark mode in the colours of the Zabbix themes, English and German
 
 ### Installation
-- **Chrome:** Chrome Web Store (coming soon)
+- **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/problemon-for-zabbix/edmdbedcnhkciedkadngpilijahmmbll)
 - **Edge:** Edge Add-ons (coming soon)
-- **Firefox:** Firefox Add-ons (coming soon)
+- **Firefox:** [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/problemon/)
 
 Requires Chrome or Edge 123 or later, or Firefox 140 or later.
 
@@ -40,7 +40,7 @@ Manual install from ZIP:
 3. Enable "Developer mode"
 4. Click "Load unpacked" and select the extracted folder
 
-Firefox only keeps extensions that Mozilla has signed, so it gets Problemon from Firefox Add-ons. To try the ZIP for Firefox, `problemon-<version>-firefox.zip`, `about:debugging` → *This Firefox* → *Load Temporary Add-on* loads it until Firefox is closed. For computers without internet access, download the signed file (`.xpi`) from the version list of Problemon on Firefox Add-ons and install it in `about:addons` with the gear menu → *Install Add-on From File*; such an installation does not update itself.
+Firefox only keeps extensions that Mozilla has signed, so it gets Problemon from Firefox Add-ons. To try the ZIP for Firefox, `problemon-<version>-firefox.zip`, `about:debugging` → *This Firefox* → *Load Temporary Add-on* loads it until Firefox is closed. For computers without internet access, download the signed file (`.xpi`) from the [version list](https://addons.mozilla.org/firefox/addon/problemon/versions/) of Problemon on Firefox Add-ons and install it in `about:addons` with the gear menu → *Install Add-on From File*; such an installation does not update itself.
 
 Versions 0.x are published as pre-releases. Changes are listed in the [changelog](CHANGELOG.md).
 
@@ -182,9 +182,9 @@ Problemon ist eine Browser-Erweiterung für Chrome, Edge und Firefox, die die ak
 - Namen und Farben der Schweregrade aus deinem Zabbix, heller und dunkler Modus in den Farben der Zabbix-Designs, Englisch und Deutsch
 
 ### Installation
-- **Chrome:** Chrome Web Store (bald verfügbar)
+- **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/problemon-for-zabbix/edmdbedcnhkciedkadngpilijahmmbll)
 - **Edge:** Edge-Add-ons (bald verfügbar)
-- **Firefox:** Firefox-Add-ons (bald verfügbar)
+- **Firefox:** [Firefox-Add-ons](https://addons.mozilla.org/firefox/addon/problemon/)
 
 Voraussetzung: Chrome oder Edge ab Version 123 oder Firefox ab Version 140.
 
@@ -194,7 +194,7 @@ Manuelle Installation aus der ZIP-Datei:
 3. „Entwicklermodus“ aktivieren
 4. „Entpackte Erweiterung laden“ und den entpackten Ordner auswählen
 
-Firefox behält nur Erweiterungen, die Mozilla signiert hat, und bekommt Problemon deshalb über die Firefox-Add-ons. Zum Ausprobieren der ZIP-Datei für Firefox, `problemon-<Version>-firefox.zip`, lädt `about:debugging` → *Dieser Firefox* → *Temporäres Add-on laden* sie, bis Firefox geschlossen wird. Für Rechner ohne Internetzugang lädst du die signierte Datei (`.xpi`) aus der Versionsliste von Problemon bei den Firefox-Add-ons herunter und installierst sie in `about:addons` über das Zahnradmenü → *Add-on aus Datei installieren*; eine solche Installation aktualisiert sich nicht von selbst.
+Firefox behält nur Erweiterungen, die Mozilla signiert hat, und bekommt Problemon deshalb über die Firefox-Add-ons. Zum Ausprobieren der ZIP-Datei für Firefox, `problemon-<Version>-firefox.zip`, lädt `about:debugging` → *Dieser Firefox* → *Temporäres Add-on laden* sie, bis Firefox geschlossen wird. Für Rechner ohne Internetzugang lädst du die signierte Datei (`.xpi`) aus der [Versionsliste](https://addons.mozilla.org/firefox/addon/problemon/versions/) von Problemon bei den Firefox-Add-ons herunter und installierst sie in `about:addons` über das Zahnradmenü → *Add-on aus Datei installieren*; eine solche Installation aktualisiert sich nicht von selbst.
 
 Versionen 0.x erscheinen als Vorabversionen. Änderungen stehen im [Changelog](CHANGELOG.md).
 
