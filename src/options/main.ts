@@ -23,7 +23,7 @@ import {
   sendsTokenInPlainText,
   type ThemePreference,
 } from "../shared/settings.ts";
-import { defaultSeverityStyles, type SeverityStyle, severityLevels, severityStyle, toSeverityLevel } from "../shared/severity.ts";
+import { defaultSeverityStyles, type SeverityLevel, type SeverityStyle, severityLevels, severityStyle, toSeverityLevel } from "../shared/severity.ts";
 import { customSoundProblem, type SoundChoice } from "../shared/sounds.ts";
 import { loadCustomSound, loadSettings, loadState, onSettingsChanged, saveCustomSound, saveSettings } from "../shared/storage.ts";
 import { durationText, errorText, severityName } from "../shared/texts.ts";
@@ -77,10 +77,12 @@ const refreshSelect = element<HTMLSelectElement>("refresh-seconds");
 const badgeCountSelect = element<HTMLSelectElement>("badge-count");
 const badgeSeveritySelect = element<HTMLSelectElement>("badge-severity");
 const notificationsInput = element<HTMLInputElement>("notifications");
-const newProblemSeveritySelect = element<HTMLSelectElement>("new-problem-severity");
+const notificationSeveritySelect = element<HTMLSelectElement>("notification-severity");
 const autoPopupSelect = element<HTMLSelectElement>("auto-popup");
 const autoPopupHint = element<HTMLElement>("auto-popup-hint");
+const autoPopupSeveritySelect = element<HTMLSelectElement>("auto-popup-severity");
 const soundSelect = element<HTMLSelectElement>("sound");
+const soundSeveritySelect = element<HTMLSelectElement>("sound-severity");
 const testSoundButton = element<HTMLButtonElement>("test-sound");
 const customSoundRow = element<HTMLElement>("custom-sound");
 const soundFileInput = element<HTMLInputElement>("sound-file");
@@ -172,10 +174,12 @@ function buildControls(): void {
     ["0", t("options.badgeSeverity.all")],
     ...severityLevels.filter((level) => level > 0).map((level) => [String(level), severityName(severityStyles, level)] as [string, string]),
   ]);
-  fillSelect(
-    newProblemSeveritySelect,
-    [...severityLevels].map((level) => [String(level), severityName(severityStyles, level)]),
-  );
+  for (const select of [notificationSeveritySelect, autoPopupSeveritySelect, soundSeveritySelect]) {
+    fillSelect(
+      select,
+      severityLevels.map((level) => [String(level), severityName(severityStyles, level)]),
+    );
+  }
   fillSelect(languageSelect, [
     ["", t("options.language.automatic", { language: languageName(automaticLanguage()) })],
     ...languages.map((language) => [language.code, language.name] as [string, string]),
@@ -196,9 +200,14 @@ function showSettings(): void {
   badgeSeveritySelect.value = String(settings.badgeSeverity);
   const notificationsOn = settings.notifications && notificationsGranted;
   notificationsInput.checked = notificationsOn;
-  newProblemSeveritySelect.value = String(settings.newProblemSeverity);
+  notificationSeveritySelect.value = String(settings.notificationSeverity);
+  notificationSeveritySelect.disabled = !notificationsOn;
   autoPopupSelect.value = autoPopupSupported ? settings.autoPopup : "off";
+  autoPopupSeveritySelect.value = String(settings.autoPopupSeverity);
+  autoPopupSeveritySelect.disabled = autoPopupSelect.value === "off";
   soundSelect.value = settings.sound;
+  soundSeveritySelect.value = String(settings.soundSeverity);
+  soundSeveritySelect.disabled = settings.sound === "off";
   testSoundButton.disabled = settings.sound === "off";
   customSoundRow.hidden = settings.sound !== "custom";
   soundFileName.textContent = customSoundName === null ? t("options.sound.fileMissing") : t("options.sound.fileCurrent", { name: customSoundName });
@@ -288,6 +297,10 @@ function fillSelect(select: HTMLSelectElement, options: readonly (readonly [stri
   );
 }
 
+function selectedSeverity(select: HTMLSelectElement): SeverityLevel {
+  return toSeverityLevel(select.value, 0);
+}
+
 function languageName(code: string): string {
   return languages.find((language) => language.code === code)?.name ?? code;
 }
@@ -319,7 +332,7 @@ function bindEvents(): void {
   showSymptomsInput.addEventListener("change", () => void saveSettings({ showSymptoms: showSymptomsInput.checked }));
   refreshSelect.addEventListener("change", () => void saveSettings({ refreshSeconds: Number(refreshSelect.value) }));
   badgeCountSelect.addEventListener("change", () => void saveSettings({ badgeCount: badgeCountSelect.value as BadgeCount }));
-  badgeSeveritySelect.addEventListener("change", () => void saveSettings({ badgeSeverity: toSeverityLevel(badgeSeveritySelect.value, 0) }));
+  badgeSeveritySelect.addEventListener("change", () => void saveSettings({ badgeSeverity: selectedSeverity(badgeSeveritySelect) }));
   notificationsInput.addEventListener("change", () => {
     if (notificationsInput.checked) {
       // The browser only asks for a permission during a click, so the request has to start before anything is awaited.
@@ -331,7 +344,9 @@ function bindEvents(): void {
   testNotificationButton.addEventListener("click", () => void sendTestNotification());
   chrome.permissions.onAdded.addListener(() => void updateNotificationPermission());
   chrome.permissions.onRemoved.addListener(() => void updateNotificationPermission());
-  newProblemSeveritySelect.addEventListener("change", () => void saveSettings({ newProblemSeverity: toSeverityLevel(newProblemSeveritySelect.value, 3) }));
+  notificationSeveritySelect.addEventListener("change", () => void saveSettings({ notificationSeverity: selectedSeverity(notificationSeveritySelect) }));
+  autoPopupSeveritySelect.addEventListener("change", () => void saveSettings({ autoPopupSeverity: selectedSeverity(autoPopupSeveritySelect) }));
+  soundSeveritySelect.addEventListener("change", () => void saveSettings({ soundSeverity: selectedSeverity(soundSeveritySelect) }));
   autoPopupSelect.addEventListener("change", () => void saveSettings({ autoPopup: autoPopupSelect.value as AutoPopup }));
   soundSelect.addEventListener("change", () => {
     clearStatus(soundStatus);

@@ -14,7 +14,7 @@ import {
 } from "../shared/messages.ts";
 import { badgeProblems, badgeText, hostNames, newProblems, summarize } from "../shared/problems.ts";
 import { isConfigured, needsNewCheck, notificationPermission, originPattern, problemFilterDigest, type Settings } from "../shared/settings.ts";
-import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
+import { defaultSeverityStyles, type SeverityLevel, type SeverityStyle, severityStyle } from "../shared/severity.ts";
 import { playSound, playSoundMessage } from "../shared/sounds.ts";
 import {
   loadCustomSound,
@@ -201,11 +201,12 @@ async function announceNewProblems(settings: Settings, problems: readonly Proble
   const stored = await chrome.storage.session.get([knownEventsKey, filterKeyKey]);
   const knownIds = stored[filterKeyKey] === filterKey && Array.isArray(stored[knownEventsKey]) ? new Set(stored[knownEventsKey] as string[]) : null;
   await chrome.storage.session.set({ [knownEventsKey]: problems.map((problem) => problem.eventid), [filterKeyKey]: filterKey });
-  const fresh = newProblems(problems, knownIds, settings.newProblemSeverity);
-  if (fresh.length === 0) {
-    return;
-  }
-  const results = await Promise.allSettled([notify(settings, fresh, styles), openPopup(settings, fresh), playAlarm(settings)]);
+  const freshFrom = (minimum: SeverityLevel): Problem[] => newProblems(problems, knownIds, minimum);
+  const results = await Promise.allSettled([
+    notify(settings, freshFrom(settings.notificationSeverity), styles),
+    openPopup(settings, freshFrom(settings.autoPopupSeverity)),
+    playAlarm(settings, freshFrom(settings.soundSeverity)),
+  ]);
   for (const result of results) {
     if (result.status === "rejected") {
       console.warn("Problemon: announcing new problems failed", result.reason);
@@ -216,7 +217,7 @@ async function announceNewProblems(settings: Settings, problems: readonly Proble
 // Notifications
 async function notify(settings: Settings, fresh: readonly Problem[], styles: readonly SeverityStyle[]): Promise<void> {
   const notifications = chrome.notifications;
-  if (!settings.notifications || notifications === undefined || !(await chrome.permissions.contains(notificationPermission))) {
+  if (fresh.length === 0 || !settings.notifications || notifications === undefined || !(await chrome.permissions.contains(notificationPermission))) {
     return;
   }
   if (fresh.length > maxSingleNotifications) {
@@ -246,7 +247,7 @@ async function notify(settings: Settings, fresh: readonly Problem[], styles: rea
 
 // Popup
 async function openPopup(settings: Settings, fresh: readonly Problem[]): Promise<void> {
-  if (settings.autoPopup === "off" || !canOpenPopupAutomatically(navigator.userAgent)) {
+  if (fresh.length === 0 || settings.autoPopup === "off" || !canOpenPopupAutomatically(navigator.userAgent)) {
     return;
   }
   await savePopupRequest({ mode: settings.autoPopup, eventids: fresh.map((problem) => problem.eventid), createdAt: Date.now() });
@@ -259,8 +260,8 @@ async function openPopup(settings: Settings, fresh: readonly Problem[]): Promise
 }
 
 // Sound
-async function playAlarm(settings: Settings): Promise<void> {
-  if (settings.sound !== "off") {
+async function playAlarm(settings: Settings, fresh: readonly Problem[]): Promise<void> {
+  if (fresh.length > 0 && settings.sound !== "off") {
     const result = await playChosenSound(settings);
     if (!result.ok) {
       console.warn("Problemon: the sound could not be played", result.detail);

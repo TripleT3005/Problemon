@@ -112,19 +112,25 @@
       </div>
 
       <div id="panel-alerts" class="panel" role="tabpanel" aria-labelledby="tab-alerts" hidden>
+        <p class="hint panel-hint" data-text="options.newProblems.hint"></p>
+
         <section class="card">
-          <p class="hint" data-text="options.newProblems.hint"></p>
-          <div class="field">
-            <label for="new-problem-severity" data-text="options.newProblemSeverity">From severity</label>
-            <select id="new-problem-severity"></select>
+          <h2 id="notification-title" data-text="options.notifications.title">Desktop notification</h2>
+          <div class="settings">
+            <label class="check"><input id="notifications" type="checkbox" /> <span data-text="options.notifications">Show a desktop notification</span></label>
+            <p class="hint check-hint" data-text="options.notifications.hint"></p>
+            <label id="notification-severity-label" for="notification-severity" data-text="options.alertSeverity">From severity</label>
+            <select id="notification-severity" aria-labelledby="notification-title notification-severity-label"></select>
+            <div class="actions setting-actions">
+              <button type="button" id="test-notification" class="button-alt" data-text="options.notifications.test">Send test notification</button>
+              <output id="notification-status" class="status"></output>
+            </div>
           </div>
-          <label class="check"><input id="notifications" type="checkbox" /> <span data-text="options.notifications">Show a desktop notification</span></label>
-          <p class="hint check-hint" data-text="options.notifications.hint"></p>
-          <div class="actions notification-actions">
-            <button type="button" id="test-notification" class="button-alt" data-text="options.notifications.test">Send test notification</button>
-            <output id="notification-status" class="status"></output>
-          </div>
-          <div class="field">
+        </section>
+
+        <section class="card">
+          <h2 id="auto-popup-title" data-text="options.popup">Popup</h2>
+          <div class="settings">
             <label for="auto-popup" data-text="options.autoPopup">Open the popup</label>
             <select id="auto-popup">
               <option value="off" data-text="options.autoPopup.off">Off</option>
@@ -132,10 +138,16 @@
               <option value="all" data-text="options.autoPopup.all">With all problems, the new ones highlighted</option>
             </select>
             <p id="auto-popup-hint" class="hint"></p>
+            <label id="auto-popup-severity-label" for="auto-popup-severity" data-text="options.alertSeverity">From severity</label>
+            <select id="auto-popup-severity" aria-labelledby="auto-popup-title auto-popup-severity-label"></select>
           </div>
-          <div class="field">
+        </section>
+
+        <section class="card">
+          <h2 id="sound-title" data-text="options.sound.title">Sound</h2>
+          <div class="settings">
             <label for="sound" data-text="options.sound">Play a sound</label>
-            <div class="sound-row">
+            <div class="actions setting-actions">
               <select id="sound">
                 <option value="off" data-text="options.sound.off">Off</option>
                 <option value="chime" data-text="options.sound.chime">Ding-dong</option>
@@ -146,12 +158,14 @@
                 <option value="custom" data-text="options.sound.custom">Own MP3 file</option>
               </select>
               <button type="button" id="test-sound" class="button-alt" data-text="options.sound.test">Play</button>
+              <output id="sound-status" class="status"></output>
             </div>
-            <div id="custom-sound" hidden>
+            <div id="custom-sound" class="setting-actions" hidden>
               <input id="sound-file" type="file" accept=".mp3,audio/mpeg" data-text-label="options.sound.file" />
               <p id="sound-file-name" class="hint"></p>
             </div>
-            <output id="sound-status" class="status"></output>
+            <label id="sound-severity-label" for="sound-severity" data-text="options.alertSeverity">From severity</label>
+            <select id="sound-severity" aria-labelledby="sound-title sound-severity-label"></select>
           </div>
         </section>
       </div>

@@ -40,7 +40,7 @@ describe("normalizeSettings", () => {
     assert.equal(defaultSettings.blinkNewProblems, true);
     assert.equal(defaultSettings.autoPopup, "off");
     assert.equal(defaultSettings.sound, "off");
-    assert.equal(defaultSettings.newProblemSeverity, 3);
+    assert.deepEqual([defaultSettings.notificationSeverity, defaultSettings.autoPopupSeverity, defaultSettings.soundSeverity], [2, 2, 2]);
   });
 
   test("keeps valid values", () => {
@@ -56,7 +56,9 @@ describe("normalizeSettings", () => {
       excludeTags: ["scope:notice"],
       autoPopup: "new",
       sound: "custom",
-      newProblemSeverity: 5,
+      notificationSeverity: 3,
+      autoPopupSeverity: 4,
+      soundSeverity: 5,
       severityTiles: "slim",
       problemOrder: "host",
       operationalData: "column",
@@ -75,7 +77,7 @@ describe("normalizeSettings", () => {
     assert.deepEqual(settings.excludeTags, ["scope:notice"]);
     assert.equal(settings.autoPopup, "new");
     assert.equal(settings.sound, "custom");
-    assert.equal(settings.newProblemSeverity, 5);
+    assert.deepEqual([settings.notificationSeverity, settings.autoPopupSeverity, settings.soundSeverity], [3, 4, 5]);
     assert.equal(settings.severityTiles, "slim");
     assert.equal(settings.problemOrder, "host");
     assert.equal(settings.operationalData, "column");
@@ -84,10 +86,14 @@ describe("normalizeSettings", () => {
     assert.equal(settings.language, "de");
   });
 
-  test("takes the threshold of the notifications from version 0.2 for new problems", () => {
-    const settings = normalizeSettings({ notificationSeverity: 4 });
-    assert.equal(settings.newProblemSeverity, 4);
-    assert.equal("notificationSeverity" in settings, false);
+  test("takes the shared threshold of earlier versions for all three alerts", () => {
+    for (const stored of [{ newProblemSeverity: 4 }, { notificationSeverity: 4 }]) {
+      const settings = normalizeSettings(stored);
+      assert.deepEqual([settings.notificationSeverity, settings.autoPopupSeverity, settings.soundSeverity], [4, 4, 4]);
+      assert.equal("newProblemSeverity" in settings, false);
+    }
+    const changed = normalizeSettings({ newProblemSeverity: 3, soundSeverity: 5 });
+    assert.deepEqual([changed.notificationSeverity, changed.autoPopupSeverity, changed.soundSeverity], [3, 3, 5]);
   });
 
   test("allows to show no severity at all", () => {

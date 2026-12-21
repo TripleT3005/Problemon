@@ -71,6 +71,8 @@ async function openTab(name) {
 }
 
 async function connect(serverUrl, apiToken) {
+  // The page marks the first tab when it is ready; before that a click would only submit the empty form.
+  await find(driver, '[role="tab"][aria-selected="true"]');
   await fill(driver, "#server-url", serverUrl);
   await fill(driver, "#api-token", apiToken);
   await (await find(driver, "#connect")).click();
@@ -98,8 +100,8 @@ test("starts the background script and asks for the configuration first", async 
   assert.equal(state.error.kind, "notConfigured");
   assert.equal((await badge()).text, "?");
   await withPopup(async () => {
-    await find(driver, "#message-action");
-    assert.match(await textOf(driver, "#message-text"), /API token/);
+    await waitUntil(driver, "the request for an API token", async () => /API token/.test(await textOf(driver, "#message-text")));
+    assert.equal(await (await find(driver, "#message-action")).isDisplayed(), true);
     await screenshot("popup-not-configured");
   });
 });
@@ -145,6 +147,7 @@ test("sends a test notification and notifies about a new problem", async () => {
   await openTab("alerts");
   await (await find(driver, "#notifications")).click();
   await waitUntil(driver, "the test button", async () => (await find(driver, "#test-notification")).isEnabled());
+  assert.equal(await run(driver, `return document.querySelector("#notification-severity").value;`), "2");
   await (await find(driver, "#test-notification")).click();
   await waitUntil(driver, "the test notification", async () => /Test notification sent/.test(await textOf(driver, "#notification-status")));
 
