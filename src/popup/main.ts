@@ -1,5 +1,5 @@
 import { blinkSecondsLeft } from "../shared/blink.ts";
-import { element, externalLink } from "../shared/dom.ts";
+import { element, externalLink, replaceKeepingFocus } from "../shared/dom.ts";
 import { errorDetail } from "../shared/errors.ts";
 import { formatFullTime, formatTime } from "../shared/format.ts";
 import { t, translatePage } from "../shared/i18n.ts";
@@ -167,6 +167,7 @@ function renderTiles(problems: readonly Problem[]): void {
       const tile = document.createElement("button");
       tile.type = "button";
       tile.className = "severity-tile";
+      tile.dataset["focusKey"] = String(level);
       tile.style.backgroundColor = style.color;
       tile.style.color = style.textColor;
       tile.setAttribute("aria-pressed", String(selectedSeverities.has(level)));
@@ -189,7 +190,7 @@ function renderTiles(problems: readonly Problem[]): void {
     });
   severityTiles.classList.toggle("has-selection", selectedSeverities.size > 0);
   severityTiles.classList.toggle("is-slim", slim);
-  severityTiles.replaceChildren(...tiles);
+  replaceKeepingFocus(severityTiles, tiles);
 }
 
 function renderProblems(problems: readonly Problem[]): void {
@@ -204,7 +205,10 @@ function renderProblems(problems: readonly Problem[]): void {
   const nowSeconds = Date.now() / 1000;
   const blinkSeconds = settings.blinkNewProblems ? (state?.blinkSeconds ?? 0) : 0;
   const blinkLeft = shown.map((problem) => blinkSecondsLeft(problem, nowSeconds, blinkSeconds));
-  problemRows.replaceChildren(...shown.map((problem, index) => problemRow(problem, (blinkLeft[index] ?? 0) > 0 || announcedEventids.has(problem.eventid))));
+  replaceKeepingFocus(
+    problemRows,
+    shown.map((problem, index) => problemRow(problem, (blinkLeft[index] ?? 0) > 0 || announcedEventids.has(problem.eventid))),
+  );
   scheduleBlinkEnd(blinkLeft);
   emptyText.hidden = shown.length > 0;
   emptyText.textContent = problems.length > 0 ? t("popup.noMatches") : t("popup.noProblems");
@@ -252,6 +256,9 @@ function problemRow(problem: Problem, blinking: boolean): HTMLTableRowElement {
   const acknowledged = problem.acknowledged ? cell("ack-cell green", t("popup.yes")) : acknowledgeCell(problem);
 
   row.append(time, hosts, name, ...(settings.operationalData === "column" ? [cell("opdata-cell", problem.opdata)] : []), duration, acknowledged);
+  for (const [index, control] of row.querySelectorAll<HTMLElement>("a, button").entries()) {
+    control.dataset["focusKey"] = `${problem.eventid}:${index}`;
+  }
   return row;
 }
 

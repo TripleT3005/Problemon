@@ -1,5 +1,10 @@
+import { isRecord } from "../shared/json.ts";
+
 // Tabs
-/** Shows one panel of settings at a time; the address keeps the chosen tab, so that it survives a reload. */
+/**
+ * Shows one panel of settings at a time and keeps the chosen tab over a reload. The address must not name it, because
+ * Firefox would open a second settings page then instead of showing the open one.
+ */
 export function bindTabs(tabList: HTMLElement): void {
   const tabs = [...tabList.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   const select = (chosen: HTMLButtonElement): void => {
@@ -18,7 +23,7 @@ export function bindTabs(tabList: HTMLElement): void {
     if (tab !== undefined) {
       select(tab);
       tab.focus();
-      history.replaceState(null, "", `#${tabName(tab)}`);
+      history.replaceState({ tab: tab.id }, "");
     }
   };
   for (const [index, tab] of tabs.entries()) {
@@ -31,7 +36,8 @@ export function bindTabs(tabList: HTMLElement): void {
       }
     });
   }
-  const first = tabs.find((tab) => `#${tabName(tab)}` === location.hash) ?? tabs[0];
+  const stored: unknown = history.state;
+  const first = tabs.find((tab) => isRecord(stored) && tab.id === stored["tab"]) ?? tabs[0];
   if (first !== undefined) {
     select(first);
   }
@@ -51,8 +57,4 @@ export function tabTarget(key: string, index: number, count: number): number | n
     default:
       return null;
   }
-}
-
-function tabName(tab: HTMLButtonElement): string {
-  return tab.id.replace(/^tab-/, "");
 }

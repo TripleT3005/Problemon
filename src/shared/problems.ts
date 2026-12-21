@@ -5,7 +5,6 @@ import type { Problem } from "./zabbix.ts";
 // Types
 export interface ProblemSummary {
   readonly total: number;
-  readonly unacknowledged: number;
   /** Number of problems per severity level, index 0 is "Not classified". */
   readonly bySeverity: readonly number[];
   readonly highestSeverity: SeverityLevel | null;
@@ -13,6 +12,8 @@ export interface ProblemSummary {
 
 // Constants
 const maxBadgeNumber = 999;
+/** One for all comparisons, because creating it takes much longer than comparing. */
+const hostCollator = new Intl.Collator(undefined, { numeric: true });
 
 // Sorting
 type Comparison = (left: Problem, right: Problem) => number;
@@ -23,7 +24,7 @@ const comparisons: Readonly<Record<ProblemOrder, Comparison>> = {
   newest: byNewest,
   oldest: (left, right) => byNewest(right, left),
   severity: (left, right) => right.severity - left.severity || byNewest(left, right),
-  host: (left, right) => hostNames(left).localeCompare(hostNames(right), undefined, { numeric: true }) || byNewest(left, right),
+  host: (left, right) => hostCollator.compare(hostNames(left), hostNames(right)) || byNewest(left, right),
 };
 
 /** Problems with the same severity or host are sorted from the newest to the oldest. */
@@ -41,7 +42,6 @@ export function summarize(problems: readonly Problem[]): ProblemSummary {
   const highest = [...severityLevels].reverse().find((level) => (bySeverity[level] ?? 0) > 0) ?? null;
   return {
     total: problems.length,
-    unacknowledged: problems.filter((problem) => !problem.acknowledged).length,
     bySeverity,
     highestSeverity: highest,
   };
@@ -59,12 +59,17 @@ export function badgeText(count: number): string {
 }
 
 // Changes
-/** Problems that were not there at the last check; without an earlier check nothing counts as new. */
-export function newProblems(problems: readonly Problem[], knownEventIds: ReadonlySet<string> | null, minimumSeverity: SeverityLevel): Problem[] {
+/**
+ * Problems that were not there at the last check; without an earlier check nothing counts as new. A list that had
+ * reached the limit left out older problems, so those that move up into it are not new either.
+ */
+export function newProblems(problems: readonly Problem[], knownEventIds: readonly string[] | null, limit: number): Problem[] {
   if (knownEventIds === null) {
     return [];
   }
-  return problems.filter((problem) => !knownEventIds.has(problem.eventid) && problem.severity >= minimumSeverity);
+  const known = new Set(knownEventIds);
+  const oldestKnownId = knownEventIds.length >= limit ? [...knownEventIds].sort(compareIds)[0] : undefined;
+  return problems.filter((problem) => !known.has(problem.eventid) && (oldestKnownId === undefined || compareIds(problem.eventid, oldestKnownId) > 0));
 }
 
 // Searching

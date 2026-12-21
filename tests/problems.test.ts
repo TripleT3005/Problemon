@@ -48,7 +48,6 @@ describe("summarize", () => {
   test("counts per severity and unacknowledged problems", () => {
     const summary = summarize(problems);
     assert.equal(summary.total, 4);
-    assert.equal(summary.unacknowledged, 3);
     assert.deepEqual(summary.bySeverity, [0, 0, 2, 0, 1, 1]);
     assert.equal(summary.highestSeverity, 5);
     assert.equal(summarize([]).highestSeverity, null);
@@ -84,16 +83,21 @@ describe("badge", () => {
 });
 
 describe("newProblems", () => {
+  const fresh = (...args: Parameters<typeof newProblems>) => newProblems(...args).map((item) => item.eventid);
+
   test("reports nothing on the first check", () => {
-    assert.deepEqual(newProblems(problems, null, 0), []);
+    assert.deepEqual(fresh(problems, null, 500), []);
   });
 
-  test("reports unknown problems from the minimum severity", () => {
-    const fresh = newProblems(problems, new Set(["1"]), 3);
-    assert.deepEqual(
-      fresh.map((item) => item.eventid),
-      ["2", "4"],
-    );
+  test("reports the problems that were not known", () => {
+    assert.deepEqual(fresh(problems, ["1", "3"], 500), ["2", "4"]);
+    assert.deepEqual(fresh(problems, [], 500), ["1", "2", "3", "4"]);
+  });
+
+  test("does not report an older problem that moves up into a full list", () => {
+    const shown = [problem("12", 2, 40), problem("10", 2, 30), problem("9", 2, 20)];
+    assert.deepEqual(fresh(shown, ["11", "10"], 2), ["12"]);
+    assert.deepEqual(fresh(shown, ["11", "10"], 3), ["12", "9"], "a list with room left out nothing");
   });
 });
 

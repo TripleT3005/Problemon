@@ -80,6 +80,21 @@ async function connect(serverUrl, apiToken) {
   return options.locator("#connection-status");
 }
 
+/** Holds back the next request of the settings page to Zabbix, like a slow server, until the test answers it. */
+async function holdFirstRequest() {
+  const pattern = "**/api_jsonrpc.php";
+  const { promise: request, resolve } = Promise.withResolvers();
+  await options.route(pattern, (route) => resolve(route), { times: 1 });
+  return {
+    request,
+    answer: async (respond) => {
+      await respond(await request);
+      // The page has handled the answer once it has had a turn of its own.
+      await options.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+    },
+  };
+}
+
 async function setGroup(name, choice) {
   await options.getByRole("combobox", { name, exact: true }).selectOption(choice);
 }
@@ -227,18 +242,61 @@ test("shrinks the working connection to one line that can be opened again", asyn
   assert.ok(await options.locator("#server-url").evaluate((input) => input === document.activeElement));
   await screenshot(card, "options-connection-edit-en");
   await options.fill("#server-url", "https://other.example.com");
+  await options.getByRole("button", { name: "Show", exact: true }).click();
+  assert.equal(await options.getAttribute("#api-token", "type"), "text");
   await cancel.click();
   assert.equal(await options.locator("#connection-form").isVisible(), false);
   assert.match(await options.locator("#connection-status").textContent(), /Connected to Zabbix 8\.0/);
   assert.equal((await storedSettings()).serverUrl, zabbixUrl, "cancelling keeps the connection");
   await change.click();
   assert.equal(await options.inputValue("#server-url"), zabbixUrl, "the form starts from the stored address again");
+  assert.equal(await options.getAttribute("#api-token", "type"), "password", "and hides the token again");
   await cancel.click();
 
   // The page connects by itself when it is opened again.
   await options.reload();
   await options.locator('#connection-status[data-kind="ok"]').waitFor();
   assert.equal(await options.locator("#connection-form").isVisible(), false);
+});
+
+test("keeps an opened connection form and a new connection while an earlier check still runs", async () => {
+  const form = options.locator("#connection-form");
+  const connected = options.locator('#connection-status[data-kind="ok"]');
+  const change = options.getByRole("button", { name: "Change", exact: true });
+
+  let held = await holdFirstRequest();
+  await options.reload();
+  await held.request;
+  await change.click();
+  await options.fill("#server-url", "https://other.example.com");
+  await held.answer((route) => route.continue());
+  await options.getByRole("cell", { name: "Production", exact: true }).waitFor();
+  assert.ok(await form.isVisible(), "the finished check leaves the form open");
+  assert.equal(await options.inputValue("#server-url"), "https://other.example.com");
+  assert.ok(await options.locator("#server-url").evaluate((input) => input === document.activeElement));
+
+  held = await holdFirstRequest();
+  await options.reload();
+  await held.request;
+  assert.equal(await (await connect(zabbixUrl, token)).getAttribute("data-kind"), "ok");
+  await held.answer((route) => route.abort());
+  assert.equal(await form.isVisible(), false, "the failure of the earlier check does not count any more");
+  await connected.waitFor();
+  assert.ok((await options.locator("#groups tr").count()) > 0);
+});
+
+test("follows a connection that another settings page changes", async () => {
+  const other = await openPage("options.html");
+  const result = (kind) => other.locator(`#connection-status[data-kind="${kind}"]`);
+  await result("ok").waitFor();
+  assert.equal(await (await connect(zabbixUrl, "0".repeat(64))).getAttribute("data-kind"), "error");
+  await result("error").waitFor();
+  assert.equal(await other.inputValue("#api-token"), "0".repeat(64));
+  assert.equal(await other.locator("#groups tr").count(), 0);
+  assert.equal(await (await connect(zabbixUrl, token)).getAttribute("data-kind"), "ok");
+  await other.locator("#groups tr").first().waitFor();
+  assert.ok(await other.locator("#connection-form").isVisible(), "an open form is left alone");
+  await other.close();
 });
 
 test("divides the settings into tabs", async () => {
@@ -253,6 +311,7 @@ test("divides the settings into tabs", async () => {
   assert.equal(await options.getByRole("tab", { selected: true }).textContent(), "Popup and icon");
   await options.keyboard.press("End");
   assert.deepEqual(await visiblePanels(), ["panel-general"]);
+  assert.equal(new URL(options.url()).hash, "", "Firefox finds the open page again only by its plain address");
   await options.reload();
   await options.locator("#panel-general").waitFor();
   assert.deepEqual(await visiblePanels(), ["panel-general"], "a reload keeps the tab");
@@ -367,7 +426,8 @@ test("filters by severity and search in the popup", async () => {
   assert.equal(await rows(popup).count(), 3);
   assert.match(await popup.locator("#shown").textContent(), /Shown: 3 of 9/);
   await screenshot(popup.locator("body"), "popup-filter-high-en");
-  await popup.locator(".severity-tile").nth(1).click();
+  await popup.keyboard.press("Enter");
+  assert.equal(await rows(popup).count(), visibleProblems, "the clicked tile keeps the focus while the list is shown anew");
   await popup.fill("#search", "printer");
   assert.equal(await rows(popup).count(), 2);
   await popup.fill("#search", "zzz");
@@ -829,6 +889,29 @@ test("announces new problems in each way from its own severity", async () => {
     assert.deepEqual(await eventNotifications(), []);
   });
   await options.selectOption("#auto-popup", "off");
+
+  await options.evaluate(() => {
+    window.playedSounds = [];
+    chrome.runtime.onMessage.addListener((message) => {
+      if (message.type === "play-sound") {
+        window.playedSounds.push(message.sound);
+      }
+    });
+  });
+  const playedSounds = () => options.evaluate(() => window.playedSounds);
+  await options.selectOption("#sound", "ping");
+  await severity("Sound").selectOption("5");
+  await waitFor("the threshold of the sound", async () => (await storedSettings()).soundSeverity === 5, 10);
+  await withNewProblem(async () => assert.deepEqual(await eventNotifications(), []));
+  assert.deepEqual(await playedSounds(), []);
+  await severity("Sound").selectOption("4");
+  await waitFor("the threshold of the sound", async () => (await storedSettings()).soundSeverity === 4, 10);
+  await withNewProblem(async () => {
+    await waitFor("the sound", async () => (await playedSounds()).length > 0, 10);
+    assert.deepEqual(await playedSounds(), ["ping"]);
+    assert.deepEqual(await eventNotifications(), []);
+  });
+  await options.selectOption("#sound", "off");
   await severity("Desktop notification").selectOption("2");
 });
 
@@ -876,6 +959,37 @@ test("reports a rejected token and recovers", async () => {
   assert.equal(await (await connect(zabbixUrl, token)).getAttribute("data-kind"), "ok");
   await waitForState("the recovery", (next) => next.error === null);
   assert.equal((await badge()).text, String(visibleProblems));
+});
+
+test("gives back the access to a server whose address was replaced", async () => {
+  // Stands in for the prompt of the browser, which the tests cannot answer.
+  await options.evaluate(() => {
+    window.removedOrigins = [];
+    Object.defineProperty(chrome.permissions, "request", { value: async () => true });
+    Object.defineProperty(chrome.permissions, "remove", { value: async ({ origins }) => window.removedOrigins.push(...origins) });
+  });
+  const removedOrigins = () => options.evaluate(() => window.removedOrigins);
+  const zabbixOrigin = `http://${new URL(zabbixUrl).hostname}/*`;
+  assert.equal(await (await connect("http://replaced.invalid/zabbix", token)).getAttribute("data-kind"), "error");
+  assert.deepEqual(await removedOrigins(), [zabbixOrigin]);
+  assert.equal(await (await connect("http://replaced.invalid", token)).getAttribute("data-kind"), "error");
+  assert.deepEqual(await removedOrigins(), [zabbixOrigin], "another path of the same server keeps the access");
+  assert.equal(await (await connect(zabbixUrl, token)).getAttribute("data-kind"), "ok");
+  assert.deepEqual(await removedOrigins(), [zabbixOrigin, "http://replaced.invalid/*"]);
+  await options.reload();
+  await waitForState("the recovery", (next) => next.error === null);
+});
+
+test("checks regularly again after the browser dropped the alarm", async () => {
+  const alarm = () => options.evaluate(() => chrome.alarms.get("poll"));
+  assert.ok(await alarm());
+  const session = await context.newCDPSession(options);
+  await session.send("ServiceWorker.enable");
+  await session.send("ServiceWorker.stopAllWorkers");
+  await options.evaluate(() => chrome.alarms.clear("poll"));
+  await refresh();
+  await waitFor("the alarm", alarm, 10);
+  await session.detach();
 });
 
 test("uses German in a German browser", async () => {
