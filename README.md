@@ -64,7 +64,7 @@ Once connected, the settings show the connection in one line; *Change* opens the
 | Play a sound | Off (default), one of five built-in sounds or an own MP3 file of up to 1 MB, which stays in your browser profile; without a file the ding-dong plays. *Play* plays the chosen sound |
 | Sort order | Newest first (default), oldest first, by severity or by host; with the same severity or host the newest problem comes first |
 | Operational data | Behind the problem name (default), in a separate column or off |
-| Severity tiles in the popup | Large (default), slim with only the numbers, or off; a click on a tile shows only its problems |
+| Severity tiles in the popup | Large (default), slim with only the numbers, or off; a click on a tile shows only its problems, so without the tiles this filter is gone too |
 | Let new problems blink | On by default: new problems blink in the popup for as long as Zabbix lets them blink (*Administration → General → Trigger displaying options*, 2 minutes by default); if the system reduces motion, they are bold instead |
 | Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
 | Check every | 30 seconds to 15 minutes |
@@ -218,7 +218,7 @@ Steht die Verbindung, zeigen die Einstellungen sie in einer Zeile; *Ändern* öf
 | Ton abspielen | Aus (Standard), einer von fünf eingebauten Tönen oder eine eigene MP3-Datei bis 1 MB, die in deinem Browserprofil bleibt; ohne Datei erklingt das Ding-dong. *Abspielen* spielt den gewählten Ton |
 | Sortierung | Neueste zuerst (Standard), älteste zuerst, nach Schweregrad oder nach Host; bei gleichem Schweregrad oder Host steht das neueste Problem oben |
 | Betriebsdaten | Hinter dem Problemnamen (Standard), in eigener Spalte oder aus |
-| Schweregrad-Kacheln im Popup | Groß (Standard), schmal nur mit den Zahlen oder aus; ein Klick auf eine Kachel zeigt nur ihre Probleme |
+| Schweregrad-Kacheln im Popup | Groß (Standard), schmal nur mit den Zahlen oder aus; ein Klick auf eine Kachel zeigt nur ihre Probleme, ohne die Kacheln fällt also auch dieser Filter weg |
 | Neue Probleme blinken lassen | Standardmäßig an: Neue Probleme blinken im Popup so lange, wie Zabbix sie blinken lässt (*Administration → Allgemein*, standardmäßig 2 Minuten); reduziert das System Bewegungen, sind sie stattdessen fett |
 | Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
 | Prüfen alle | 30 Sekunden bis 15 Minuten |

@@ -378,6 +378,8 @@ test("shows the severity tiles large, slim or not at all", async () => {
   await openTab("display");
   assert.deepEqual(await options.locator("#severity-tiles option").allTextContents(), ["Large", "Slim, only the numbers", "Off"]);
   assert.equal(await options.inputValue("#severity-tiles"), "large");
+  const offHint = options.locator("#severity-tiles-hint");
+  assert.equal(await offHint.isVisible(), false);
   const popup = await openPage("popup.html", popupViewport);
   await rows(popup)
     .nth(visibleProblems - 1)
@@ -399,6 +401,8 @@ test("shows the severity tiles large, slim or not at all", async () => {
 
   await options.selectOption("#severity-tiles", "off");
   await tiles.waitFor({ state: "hidden" });
+  await offHint.getByText("can no longer be filtered by severity").waitFor();
+  await screenshot(options, "options-tiles-off-en");
   assert.equal(await rows(popup).count(), visibleProblems, "the filter of the tiles ends with them");
   await screenshot(popup.locator("body"), "popup-tiles-off-en");
   await options.selectOption("#severity-tiles", "large");

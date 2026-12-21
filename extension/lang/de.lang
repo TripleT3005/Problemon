@@ -187,6 +187,7 @@ options.severityTiles = Schweregrad-Kacheln im Popup
 options.severityTiles.large = Groß
 options.severityTiles.slim = Schmal, nur die Zahlen
 options.severityTiles.off = Aus
+options.severityTiles.offHint = Ohne die Kacheln lässt sich die Liste im Popup nicht mehr nach Schweregrad filtern. Die Suche bleibt.
 options.blink = Neue Probleme blinken lassen
 options.blink.hint = So lange, wie Zabbix neue Probleme blinken lässt, derzeit {duration}; einstellbar in Zabbix unter Administration → Allgemein.
 options.blink.off = Zabbix lässt keine Probleme blinken: Die Blinkdauer unter Administration → Allgemein ist 0.

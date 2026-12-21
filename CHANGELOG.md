@@ -16,6 +16,8 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 #### Changed
 - New problems are announced from *Warning* instead of *Average* by default; a severity saved by an earlier version stays and applies to all three.
 - The popup shows the newest problems first instead of the most severe ones, like the dashboard of Zabbix; the settings bring the old order back.
+- The settings button in the popup shows a gear instead of a symbol that looked like a sun.
+- The settings point out that the filter by severity is gone when the severity tiles are switched off.
 - The settings are divided into tabs, and the connection takes only one line once it works; *Change* opens it again.
 - Releases contain one ZIP for Chrome and Edge and one for Firefox, each with only the manifest entries its browser reads; Edge Add-ons refused the shared ZIP.
 
@@ -29,6 +31,8 @@ Alle wichtigen Änderungen an Problemon for Zabbix, gegliedert nach Version im S
 #### Geändert
 - Neue Probleme werden standardmäßig ab *Warnung* statt ab *Durchschnittlich* gemeldet; ein von einer früheren Version gespeicherter Schweregrad bleibt und gilt für alle drei.
 - Das Popup zeigt die neuesten Probleme zuerst statt der schwersten, wie das Dashboard von Zabbix; in den Einstellungen lässt sich die bisherige Sortierung wählen.
+- Der Einstellungsknopf im Popup zeigt ein Zahnrad statt eines Symbols, das wie eine Sonne aussah.
+- Die Einstellungen weisen darauf hin, dass mit ausgeschalteten Schweregrad-Kacheln auch der Filter nach Schweregrad wegfällt.
 - Die Einstellungen sind in Reiter gegliedert, und die Verbindung nimmt nur noch eine Zeile ein, sobald sie steht; *Ändern* öffnet sie wieder.
 - Releases enthalten eine ZIP-Datei für Chrome und Edge und eine für Firefox, jede nur mit den Manifest-Einträgen, die ihr Browser liest; Edge Add-ons hatte die gemeinsame ZIP-Datei abgelehnt.
 
