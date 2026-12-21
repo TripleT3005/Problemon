@@ -26,6 +26,7 @@ const messageAction = element<HTMLButtonElement>("message-action");
 const severityTiles = element<HTMLElement>("severity-tiles");
 const problemList = element<HTMLElement>("problem-list");
 const searchInput = element<HTMLInputElement>("search");
+const operationalDataHeading = element<HTMLElement>("opdata-heading");
 const problemRows = element<HTMLTableSectionElement>("problems");
 const emptyText = element<HTMLElement>("empty");
 const updatedText = element<HTMLElement>("updated");
@@ -126,7 +127,7 @@ function render(): void {
   const configured = isConfigured(settings);
   openZabbixButton.hidden = !configured;
   renderMessage();
-  const problems = sortProblems(state?.problems ?? []);
+  const problems = sortProblems(state?.problems ?? [], settings.problemOrder);
   // Before the first successful check zeros and "No problems" would look like an all-clear.
   const hasData = state !== null && (state.error === null || problems.length > 0);
   if (settings.severityTiles === "off") {
@@ -197,8 +198,9 @@ function renderProblems(problems: readonly Problem[]): void {
     (problem) =>
       (!showOnlyAnnounced || announcedEventids.has(problem.eventid)) &&
       (selectedSeverities.size === 0 || selectedSeverities.has(problem.severity)) &&
-      matchesSearch(problem, search),
+      matchesSearch(problem, search, settings.operationalData !== "off"),
   );
+  operationalDataHeading.hidden = settings.operationalData !== "column";
   const nowSeconds = Date.now() / 1000;
   const blinkSeconds = settings.blinkNewProblems ? (state?.blinkSeconds ?? 0) : 0;
   const blinkLeft = shown.map((problem) => blinkSecondsLeft(problem, nowSeconds, blinkSeconds));
@@ -237,7 +239,7 @@ function problemRow(problem: Problem, blinking: boolean): HTMLTableRowElement {
   name.style.backgroundColor = style.color;
   name.style.color = style.textColor;
   name.title = severityName(state?.severityStyles ?? [], problem.severity);
-  const text = problem.opdata === "" ? problem.name : `${problem.name} (${problem.opdata})`;
+  const text = settings.operationalData === "name" && problem.opdata !== "" ? `${problem.name} (${problem.opdata})` : problem.name;
   name.append(externalLink(eventUrl(settings.serverUrl, problem), text));
   if (problem.suppressed) {
     const suppressed = document.createElement("span");
@@ -249,7 +251,7 @@ function problemRow(problem: Problem, blinking: boolean): HTMLTableRowElement {
   const duration = cell("duration-cell", durationText(Date.now() / 1000 - problem.clock));
   const acknowledged = problem.acknowledged ? cell("ack-cell green", t("popup.yes")) : acknowledgeCell(problem);
 
-  row.append(time, hosts, name, duration, acknowledged);
+  row.append(time, hosts, name, ...(settings.operationalData === "column" ? [cell("opdata-cell", problem.opdata)] : []), duration, acknowledged);
   return row;
 }
 

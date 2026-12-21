@@ -14,7 +14,9 @@ import {
   isValidServerUrl,
   normalizeServerUrl,
   notificationPermission,
+  type OperationalData,
   originPattern,
+  type ProblemOrder,
   refreshChoices,
   type Settings,
   type SeverityTiles,
@@ -87,6 +89,8 @@ const soundStatus = element<HTMLOutputElement>("sound-status");
 const testNotificationButton = element<HTMLButtonElement>("test-notification");
 const notificationStatus = element<HTMLOutputElement>("notification-status");
 const themeSelect = element<HTMLSelectElement>("theme");
+const problemOrderSelect = element<HTMLSelectElement>("problem-order");
+const operationalDataSelect = element<HTMLSelectElement>("operational-data");
 const severityTilesSelect = element<HTMLSelectElement>("severity-tiles");
 const blinkInput = element<HTMLInputElement>("blink-new-problems");
 const blinkHint = element<HTMLElement>("blink-hint");
@@ -200,6 +204,8 @@ function showSettings(): void {
   soundFileName.textContent = customSoundName === null ? t("options.sound.fileMissing") : t("options.sound.fileCurrent", { name: customSoundName });
   testNotificationButton.disabled = !notificationsOn;
   themeSelect.value = settings.theme;
+  problemOrderSelect.value = settings.problemOrder;
+  operationalDataSelect.value = settings.operationalData;
   severityTilesSelect.value = settings.severityTiles;
   blinkInput.checked = settings.blinkNewProblems;
   languageSelect.value = settings.language;
@@ -334,6 +340,8 @@ function bindEvents(): void {
   testSoundButton.addEventListener("click", () => void playTestSound());
   soundFileInput.addEventListener("change", () => void chooseSoundFile());
   themeSelect.addEventListener("change", () => void saveSettings({ theme: themeSelect.value as ThemePreference }));
+  problemOrderSelect.addEventListener("change", () => void saveSettings({ problemOrder: problemOrderSelect.value as ProblemOrder }));
+  operationalDataSelect.addEventListener("change", () => void saveSettings({ operationalData: operationalDataSelect.value as OperationalData }));
   severityTilesSelect.addEventListener("change", () => void saveSettings({ severityTiles: severityTilesSelect.value as SeverityTiles }));
   blinkInput.addEventListener("change", () => void saveSettings({ blinkNewProblems: blinkInput.checked }));
   languageSelect.addEventListener("change", () => void saveSettings({ language: languageSelect.value }));

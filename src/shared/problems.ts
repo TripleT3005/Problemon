@@ -1,4 +1,4 @@
-import type { BadgeCount } from "./settings.ts";
+import type { BadgeCount, ProblemOrder } from "./settings.ts";
 import { type SeverityLevel, severityLevels } from "./severity.ts";
 import type { Problem } from "./zabbix.ts";
 
@@ -15,9 +15,20 @@ export interface ProblemSummary {
 const maxBadgeNumber = 999;
 
 // Sorting
-/** Most severe first, newest first within a severity. */
-export function sortProblems(problems: readonly Problem[]): Problem[] {
-  return [...problems].sort((left, right) => right.severity - left.severity || right.clock - left.clock || compareIds(right.eventid, left.eventid));
+type Comparison = (left: Problem, right: Problem) => number;
+
+const byNewest: Comparison = (left, right) => right.clock - left.clock || compareIds(right.eventid, left.eventid);
+
+const comparisons: Readonly<Record<ProblemOrder, Comparison>> = {
+  newest: byNewest,
+  oldest: (left, right) => byNewest(right, left),
+  severity: (left, right) => right.severity - left.severity || byNewest(left, right),
+  host: (left, right) => hostNames(left).localeCompare(hostNames(right), undefined, { numeric: true }) || byNewest(left, right),
+};
+
+/** Problems with the same severity or host are sorted from the newest to the oldest. */
+export function sortProblems(problems: readonly Problem[], order: ProblemOrder): Problem[] {
+  return [...problems].sort(comparisons[order]);
 }
 
 function compareIds(left: string, right: string): number {
@@ -57,9 +68,10 @@ export function newProblems(problems: readonly Problem[], knownEventIds: Readonl
 }
 
 // Searching
-export function matchesSearch(problem: Problem, search: string): boolean {
+/** Operational data that the list does not show is not searched either, as nobody could see why a problem matches. */
+export function matchesSearch(problem: Problem, search: string, withOperationalData: boolean): boolean {
   const words = search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  const text = [problem.name, problem.opdata, ...problem.hosts.map((host) => host.name)].join(" ").toLocaleLowerCase();
+  const text = [problem.name, ...(withOperationalData ? [problem.opdata] : []), ...problem.hosts.map((host) => host.name)].join(" ").toLocaleLowerCase();
   return words.every((word) => text.includes(word));
 }
 

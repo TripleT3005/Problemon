@@ -22,11 +22,25 @@ function problem(eventid: string, severity: SeverityLevel, clock: number, acknow
 const problems = [problem("1", 2, 100), problem("2", 5, 50, true), problem("3", 2, 200), problem("4", 4, 10)];
 
 describe("sortProblems", () => {
+  const order = (...args: Parameters<typeof sortProblems>) => sortProblems(...args).map((item) => item.eventid);
+
+  test("sorts by time in both directions", () => {
+    assert.deepEqual(order(problems, "newest"), ["3", "1", "2", "4"]);
+    assert.deepEqual(order(problems, "oldest"), ["4", "2", "1", "3"]);
+  });
+
+  test("shows the newer event first when both started in the same second", () => {
+    assert.deepEqual(order([problem("9", 2, 100), problem("10", 2, 100)], "newest"), ["10", "9"]);
+  });
+
   test("sorts by severity, then newest first", () => {
-    assert.deepEqual(
-      sortProblems(problems).map((item) => item.eventid),
-      ["2", "4", "3", "1"],
-    );
+    assert.deepEqual(order(problems, "severity"), ["2", "4", "3", "1"]);
+  });
+
+  test("sorts by host with numbers in their order, then newest first", () => {
+    const on = (name: string, item: Problem): Problem => ({ ...item, hosts: [{ hostid: name, name }] });
+    const hosts = [on("web-10", problem("1", 2, 300)), on("web-2", problem("2", 2, 100)), on("web-2", problem("3", 2, 200))];
+    assert.deepEqual(order(hosts, "host"), ["3", "2", "1"]);
   });
 });
 
@@ -85,10 +99,16 @@ describe("newProblems", () => {
 
 describe("matchesSearch", () => {
   test("finds every word in name, operational data or host", () => {
-    assert.equal(matchesSearch(problem("1", 2, 0), "web problem"), true);
-    assert.equal(matchesSearch(problem("1", 2, 0), "WEB-01"), true);
-    assert.equal(matchesSearch(problem("1", 2, 0), "db"), false);
-    assert.equal(matchesSearch(problem("1", 2, 0), "  "), true);
+    assert.equal(matchesSearch(problem("1", 2, 0), "web problem", true), true);
+    assert.equal(matchesSearch(problem("1", 2, 0), "WEB-01", true), true);
+    assert.equal(matchesSearch(problem("1", 2, 0), "db", true), false);
+    assert.equal(matchesSearch(problem("1", 2, 0), "  ", true), true);
+  });
+
+  test("leaves out operational data that is not shown", () => {
+    const item = { ...problem("1", 2, 0), opdata: "Used: 97 %" };
+    assert.equal(matchesSearch(item, "used", true), true);
+    assert.equal(matchesSearch(item, "used", false), false);
   });
 });
 

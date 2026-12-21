@@ -173,6 +173,11 @@ body {
   overflow-wrap: anywhere;
 }
 
+.opdata-cell {
+  max-width: 140px;
+  overflow-wrap: anywhere;
+}
+
 /* New problems blink like in the frontend of Zabbix, for as long as its blink period lasts. */
 @keyframes problem-blink {
   50% {
