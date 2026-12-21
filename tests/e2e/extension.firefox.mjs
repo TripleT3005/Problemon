@@ -145,6 +145,7 @@ test("sends a test notification and notifies about a new problem", async () => {
   await openTab("alerts");
   await (await find(driver, "#notifications")).click();
   await waitUntil(driver, "the test button", async () => (await find(driver, "#test-notification")).isEnabled());
+  assert.equal(await run(driver, `return document.querySelector("#notification-severity").value;`), "2");
   await (await find(driver, "#test-notification")).click();
   await waitUntil(driver, "the test notification", async () => /Test notification sent/.test(await textOf(driver, "#notification-status")));
 

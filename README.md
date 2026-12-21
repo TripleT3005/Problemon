@@ -24,7 +24,7 @@ Problemon is a browser extension for Chrome, Edge and Firefox that shows the cur
 - Acknowledge problems from the popup, with an optional message
 - The same problems as the problem view of Zabbix 8.0: without problems of disabled hosts and triggers, without problems hidden by dependencies and, if you want, without suppressed problems and symptoms
 - Filters for severities, acknowledgement status and host groups, including nested groups, and wildcard filters for hosts, problems and tags
-- For new problems from a chosen severity, as you choose: desktop notifications, a sound and the popup opening by itself
+- For new problems, as you choose: desktop notifications, a sound and the popup opening by itself, each from its own severity
 - Severity names and colours from your Zabbix, light and dark mode in the colours of the Zabbix themes, English and German
 
 ### Installation
@@ -58,7 +58,7 @@ Once connected, the settings show the connection in one line; *Change* opens the
 | Show symptoms | Also problems that Zabbix marked as symptoms of a cause |
 | Host groups | *Show* limits the problems to the marked groups, *Hide* always leaves groups out; nested groups follow their parent group, as in Zabbix |
 | Hosts, problems and tags | One pattern per line, `*` for any text, upper and lower case do not matter; hosts by their visible name, tags as `name` or `name:value`. *Show only* needs a match in each filled field, *Hide* leaves out matching problems. The filters also apply to the number on the icon and to the notifications |
-| New problems: from severity | Which problems count for the notification, the popup and the sound; a problem is new if it was not there at the last check, and a change of the filters starts anew |
+| New problems: from severity | From which severity new problems show a notification, open the popup or play the sound, set for each of them (default: *Warning*); a problem is new if it was not there at the last check, and a change of the filters starts anew |
 | Desktop notification | Off until you switch it on; the browser then asks for permission. A click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
 | Open the popup | Off (default), with only the new problems (*Show all* shows the rest) or with all problems and the new ones highlighted; needs Chrome or Edge 127 or later, or Firefox 149 or later |
 | Play a sound | Off (default), one of five built-in sounds or an own MP3 file of up to 1 MB, which stays in your browser profile; without a file the ding-dong plays. *Play* plays the chosen sound |
@@ -178,7 +178,7 @@ Problemon ist eine Browser-Erweiterung für Chrome, Edge und Firefox, die die ak
 - Probleme im Popup bestätigen, auf Wunsch mit Nachricht
 - Dieselben Probleme wie in der Problemansicht von Zabbix 8.0: ohne Probleme deaktivierter Hosts und Trigger, ohne durch Abhängigkeiten verdeckte Probleme und auf Wunsch ohne unterdrückte Probleme und Symptome
 - Filter für Schweregrade, Bestätigungsstatus und Hostgruppen, auch verschachtelte Gruppen, sowie Platzhalter-Filter für Hosts, Probleme und Tags
-- Bei neuen Problemen ab einem gewählten Schweregrad, je nach Wahl: Desktop-Benachrichtigungen, ein Ton und das Popup, das sich von selbst öffnet
+- Bei neuen Problemen, je nach Wahl: Desktop-Benachrichtigungen, ein Ton und das Popup, das sich von selbst öffnet, jeweils ab einem eigenen Schweregrad
 - Namen und Farben der Schweregrade aus deinem Zabbix, heller und dunkler Modus in den Farben der Zabbix-Designs, Englisch und Deutsch
 
 ### Installation
@@ -212,7 +212,7 @@ Steht die Verbindung, zeigen die Einstellungen sie in einer Zeile; *Ändern* öf
 | Symptome zeigen | Auch Probleme, die Zabbix als Symptom einer Ursache markiert hat |
 | Hostgruppen | *Zeigen* beschränkt die Probleme auf die markierten Gruppen, *Ausblenden* lässt Gruppen immer weg; verschachtelte Gruppen folgen wie in Zabbix ihrer übergeordneten Gruppe |
 | Hosts, Probleme und Tags | Ein Muster pro Zeile, `*` für beliebigen Text, Groß- und Kleinschreibung spielt keine Rolle; Hosts mit ihrem sichtbaren Namen, Tags als `Name` oder `Name:Wert`. *Nur zeigen* verlangt einen Treffer in jedem ausgefüllten Feld, *Ausblenden* lässt passende Probleme weg. Die Filter gelten auch für die Zahl am Symbol und die Benachrichtigungen |
-| Neue Probleme: ab Schweregrad | Welche Probleme für Benachrichtigung, Popup und Ton zählen; ein Problem ist neu, wenn es bei der letzten Prüfung noch nicht da war, und nach einer Änderung der Filter beginnt die Zählung neu |
+| Neue Probleme: ab Schweregrad | Ab welchem Schweregrad neue Probleme eine Benachrichtigung zeigen, das Popup öffnen oder den Ton abspielen, für jedes einzeln (Standard: *Warnung*); ein Problem ist neu, wenn es bei der letzten Prüfung noch nicht da war, und nach einer Änderung der Filter beginnt die Zählung neu |
 | Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
 | Popup öffnen | Aus (Standard), nur mit den neuen Problemen (*Alle zeigen* zeigt den Rest) oder mit allen Problemen und den neuen hervorgehoben; braucht Chrome oder Edge ab Version 127 oder Firefox ab Version 149 |
 | Ton abspielen | Aus (Standard), einer von fünf eingebauten Tönen oder eine eigene MP3-Datei bis 1 MB, die in deinem Browserprofil bleibt; ohne Datei erklingt das Ding-dong. *Abspielen* spielt den gewählten Ton |

@@ -104,6 +104,63 @@ function backgroundBrightness(page) {
   });
 }
 
+// New problems
+/** Raises the memory problem of the test Zabbix, runs the checks and waits until it is resolved again. */
+async function withNewProblem(check) {
+  const [item] = await callZabbix(zabbixUrl, "item.get", { output: ["itemid"], filter: { key_: "vm.memory.utilization" } }, token);
+  const clock = Math.floor(Date.now() / 1000);
+  await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "96.3", clock }], token);
+  try {
+    const problem = await waitFor(
+      "the new problem",
+      async () => {
+        await refresh();
+        return (await readState())?.problems.find((candidate) => candidate.name === "High memory utilization");
+      },
+      stateTimeoutSeconds,
+    );
+    await check(problem);
+  } finally {
+    await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
+  }
+  await waitFor(
+    "the resolved problem",
+    async () => {
+      await refresh();
+      return (await readState())?.problems.length === visibleProblems;
+    },
+    stateTimeoutSeconds,
+  );
+}
+
+/**
+ * Waits for the popup that the extension opened by itself, and closes it. Playwright does not hand out popups of the
+ * toolbar as pages, so this finds the popup through the DevTools protocol and checks that it took the request.
+ */
+async function closeOpenedPopup() {
+  const session = await context.newCDPSession(options);
+  const popupTarget = await waitFor(
+    "the opened popup",
+    async () => {
+      const { targetInfos } = await session.send("Target.getTargets");
+      return targetInfos.find((target) => target.type === "page" && target.url.endsWith("/pages/popup.html")) ?? null;
+    },
+    stateTimeoutSeconds,
+  );
+  await waitFor(
+    "the request taken by the popup",
+    async () => !("popupRequest" in (await options.evaluate(() => chrome.storage.session.get("popupRequest")))),
+    10,
+  );
+  await session.send("Target.closeTarget", { targetId: popupTarget.targetId });
+  await session.detach();
+}
+
+async function eventNotifications() {
+  const notifications = await options.evaluate(() => chrome.notifications.getAll());
+  return Object.keys(notifications).filter((id) => id.startsWith("event:"));
+}
+
 // Setup
 before(async () => {
   mkdirSync(outputFolder, { recursive: true });
@@ -577,38 +634,8 @@ test("opens the popup with only the new problems", async () => {
   assert.match(await options.locator("#auto-popup-hint").textContent(), /as if you had clicked the icon/);
   await autoPopup.selectOption("new");
   await screenshot(options.locator(".card", { has: autoPopup }), "options-new-problems-en");
-  const [item] = await callZabbix(zabbixUrl, "item.get", { output: ["itemid"], filter: { key_: "vm.memory.utilization" } }, token);
-  const clock = Math.floor(Date.now() / 1000);
-  await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "96.3", clock }], token);
-  try {
-    await waitFor(
-      "the new problem",
-      async () => {
-        await refresh();
-        return (await readState())?.problems.some((problem) => problem.name === "High memory utilization");
-      },
-      stateTimeoutSeconds,
-    );
-    // Playwright does not hand out popups of the toolbar as pages, so the test finds the popup through the DevTools
-    // protocol and checks that it took the request; the list is checked on a popup page opened with the same request.
-    const session = await context.newCDPSession(options);
-    const popupTarget = await waitFor(
-      "the opened popup",
-      async () => {
-        const { targetInfos } = await session.send("Target.getTargets");
-        return targetInfos.find((target) => target.type === "page" && target.url.endsWith("/pages/popup.html")) ?? null;
-      },
-      stateTimeoutSeconds,
-    );
-    await waitFor(
-      "the request taken by the popup",
-      async () => !("popupRequest" in (await options.evaluate(() => chrome.storage.session.get("popupRequest")))),
-      10,
-    );
-    await session.send("Target.closeTarget", { targetId: popupTarget.targetId });
-    await session.detach();
-
-    const eventid = (await readState()).problems.find((problem) => problem.name === "High memory utilization").eventid;
+  await withNewProblem(async ({ eventid }) => {
+    await closeOpenedPopup();
     const request = (mode) =>
       options.evaluate(
         ([chosen, id]) => chrome.storage.session.set({ popupRequest: { mode: chosen, eventids: [id], createdAt: Date.now() } }),
@@ -640,18 +667,8 @@ test("opens the popup with only the new problems", async () => {
     assert.equal(await all.locator("#new-only").isHidden(), true);
     assert.deepEqual(await all.locator("#problems tr.is-new .problem-cell").allTextContents(), ["High memory utilization (Used: 96.3 %)"]);
     await all.close();
-  } finally {
-    await autoPopup.selectOption("off");
-    await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
-  }
-  await waitFor(
-    "the resolved problem",
-    async () => {
-      await refresh();
-      return (await readState())?.problems.length === visibleProblems;
-    },
-    stateTimeoutSeconds,
-  );
+  });
+  await autoPopup.selectOption("off");
 });
 
 test("plays the chosen sound and an own MP3 file", async () => {
@@ -769,7 +786,8 @@ test("sends notifications only after they are switched on", async () => {
   assert.equal(await options.isDisabled("#test-notification"), true);
   await options.check("#notifications");
   await options.waitForFunction(() => !document.querySelector("#test-notification").disabled);
-  assert.equal(await options.inputValue("#new-problem-severity"), "3");
+  assert.equal(await options.isEnabled("#notification-severity"), true);
+  assert.equal(await options.inputValue("#notification-severity"), "2");
   await options.click("#test-notification");
   await options.locator("#notification-status").getByText("Test notification sent").waitFor();
   assert.ok("test" in (await options.evaluate(() => chrome.notifications.getAll())));
@@ -777,36 +795,35 @@ test("sends notifications only after they are switched on", async () => {
 });
 
 test("notifies about a new problem", async () => {
-  const [item] = await callZabbix(zabbixUrl, "item.get", { output: ["itemid"], filter: { key_: "vm.memory.utilization" } }, token);
-  const clock = Math.floor(Date.now() / 1000);
-  await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "96.3", clock }], token);
-  try {
-    await waitFor(
-      "the new problem",
-      async () => {
-        await refresh();
-        return (await readState())?.problems.some((problem) => problem.name === "High memory utilization");
-      },
-      stateTimeoutSeconds,
-    );
-    const notifications = await options.evaluate(() => chrome.notifications.getAll());
-    assert.ok(
-      Object.keys(notifications).some((id) => id.startsWith("event:")),
-      JSON.stringify(notifications),
-    );
+  await withNewProblem(async () => {
+    assert.equal((await waitFor("the notification", async () => (await eventNotifications()).length > 0 && eventNotifications(), 10)).length, 1);
     const { knownEventFilter } = await options.evaluate(() => chrome.storage.session.get("knownEventFilter"));
     assert.match(knownEventFilter, /^[0-9a-f]{64}$/, "only a digest of the filter key, which names the token");
-  } finally {
-    await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
-  }
-  await waitFor(
-    "the resolved problem",
-    async () => {
-      await refresh();
-      return (await readState())?.problems.length === visibleProblems;
-    },
-    stateTimeoutSeconds,
-  );
+  });
+});
+
+test("announces new problems in each way from its own severity", async () => {
+  await openTab("alerts");
+  const severity = (name) => options.getByRole("combobox", { name: `${name} From severity`, exact: true });
+  assert.equal(await severity("Popup").isDisabled(), true, "no severity for an alert that is off");
+  assert.equal(await severity("Sound").isDisabled(), true);
+  await options.evaluate(async () => {
+    const shown = Object.keys(await chrome.notifications.getAll());
+    await Promise.all(shown.map((id) => chrome.notifications.clear(id)));
+  });
+  await severity("Desktop notification").selectOption("5");
+  await options.selectOption("#auto-popup", "new");
+  await severity("Popup").selectOption("4");
+  await waitFor("the thresholds", async () => (await storedSettings()).autoPopupSeverity === 4, 10);
+  assert.equal((await storedSettings()).notificationSeverity, 5);
+  await screenshot(options, "options-alerts-en");
+  // The problem is of severity high, so only the popup announces it.
+  await withNewProblem(async () => {
+    await closeOpenedPopup();
+    assert.deepEqual(await eventNotifications(), []);
+  });
+  await options.selectOption("#auto-popup", "off");
+  await severity("Desktop notification").selectOption("2");
 });
 
 test("lets a new problem blink for the blink period of Zabbix", async () => {
@@ -814,18 +831,7 @@ test("lets a new problem blink for the blink period of Zabbix", async () => {
   assert.equal((await readState()).blinkSeconds, 120);
   assert.equal(await options.isChecked("#blink-new-problems"), true);
   assert.match(await options.locator("#blink-hint").textContent(), /currently 2m;/);
-  const [item] = await callZabbix(zabbixUrl, "item.get", { output: ["itemid"], filter: { key_: "vm.memory.utilization" } }, token);
-  const clock = Math.floor(Date.now() / 1000);
-  await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "96.3", clock }], token);
-  try {
-    await waitFor(
-      "the new problem",
-      async () => {
-        await refresh();
-        return (await readState())?.problems.some((problem) => problem.name === "High memory utilization");
-      },
-      stateTimeoutSeconds,
-    );
+  await withNewProblem(async () => {
     const popup = await openPage("popup.html", popupViewport);
     const fresh = rows(popup).filter({ hasText: "High memory utilization" });
     await fresh.waitFor();
@@ -846,17 +852,7 @@ test("lets a new problem blink for the blink period of Zabbix", async () => {
     await popup.locator("#problems tr.is-new").waitFor({ state: "detached" });
     await options.check("#blink-new-problems");
     await popup.close();
-  } finally {
-    await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
-  }
-  await waitFor(
-    "the resolved problem",
-    async () => {
-      await refresh();
-      return (await readState())?.problems.length === visibleProblems;
-    },
-    stateTimeoutSeconds,
-  );
+  });
 });
 
 test("reports a rejected token and recovers", async () => {

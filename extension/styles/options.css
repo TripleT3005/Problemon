@@ -109,6 +109,10 @@
   gap: 12px;
 }
 
+.panel-hint {
+  margin: 0 4px;
+}
+
 /* Settings */
 .settings {
   display: grid;
@@ -128,13 +132,14 @@
   font-weight: 600;
 }
 
-.settings > select {
+.settings select {
   min-width: 220px;
   max-width: 100%;
 }
 
 .settings > .check,
-.settings > .hint {
+.settings > .hint,
+.settings > .setting-actions {
   grid-column: 2;
   margin-block: 0;
 }
@@ -150,7 +155,8 @@
   }
 
   .settings > .check,
-  .settings > .hint {
+  .settings > .hint,
+  .settings > .setting-actions {
     grid-column: 1;
   }
 
@@ -174,11 +180,6 @@
   justify-self: start;
   padding: 0;
   font-weight: 600;
-}
-
-.field select {
-  justify-self: start;
-  min-width: 220px;
 }
 
 .input-row {
@@ -211,10 +212,6 @@ input::-ms-reveal {
   background: color-mix(in srgb, var(--orange) 12%, var(--surface));
 }
 
-.check-hint {
-  margin: 0 0 12px 26px;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -232,21 +229,6 @@ input::-ms-reveal {
 
 .status[data-kind="error"] {
   color: var(--red);
-}
-
-.sound-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-#custom-sound {
-  margin-top: 4px;
-}
-
-.notification-actions {
-  margin: 0 0 12px 26px;
 }
 
 .saved-hint {
@@ -276,8 +258,7 @@ input::-ms-reveal {
 }
 
 /* Host groups */
-.card > h2 + .hint,
-.card > .hint:first-child {
+.card > h2 + .hint {
   margin: 0 0 8px;
 }
 
