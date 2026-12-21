@@ -14,23 +14,32 @@ import {
   isValidServerUrl,
   normalizeServerUrl,
   notificationPermission,
+  type OperationalData,
   originPattern,
+  type ProblemOrder,
   refreshChoices,
   type Settings,
   type SeverityTiles,
   sendsTokenInPlainText,
   type ThemePreference,
 } from "../shared/settings.ts";
-import { defaultSeverityStyles, type SeverityStyle, severityLevels, severityStyle, toSeverityLevel } from "../shared/severity.ts";
+import { defaultSeverityStyles, type SeverityLevel, type SeverityStyle, severityLevels, severityStyle, toSeverityLevel } from "../shared/severity.ts";
 import { customSoundProblem, type SoundChoice } from "../shared/sounds.ts";
 import { loadCustomSound, loadSettings, loadState, onSettingsChanged, saveCustomSound, saveSettings } from "../shared/storage.ts";
 import { durationText, errorText, severityName } from "../shared/texts.ts";
 import { applyTheme } from "../shared/theme.ts";
-import { getDisplaySettings, getHostGroups, getVersion, type HostGroup, majorVersion, ZabbixError } from "../shared/zabbix.ts";
+import { type DisplaySettings, getDisplaySettings, getHostGroups, getVersion, type HostGroup, majorVersion, ZabbixError } from "../shared/zabbix.ts";
+import { bindTabs } from "./tabs.ts";
 
 // Types
 type GroupChoice = "" | "include" | "exclude";
 type StatusKind = "" | "busy" | "ok" | "error";
+
+interface ServerData {
+  readonly version: string;
+  readonly groups: readonly HostGroup[];
+  readonly display: DisplaySettings;
+}
 
 // Constants
 const supportedMajorVersion = 8;
@@ -40,13 +49,20 @@ const autoPopupSupported = canOpenPopupAutomatically(navigator.userAgent);
 const textFilterSaveDelayMs = 800;
 
 // Elements
+const connectionCard = element<HTMLElement>("connection");
+const connectionSummary = element<HTMLElement>("connection-summary");
+const connectionAddress = element<HTMLElement>("connection-address");
+const unencryptedTag = element<HTMLElement>("connection-unencrypted");
 const connectionForm = element<HTMLFormElement>("connection-form");
 const serverUrlInput = element<HTMLInputElement>("server-url");
 const apiTokenInput = element<HTMLInputElement>("api-token");
 const plainTextWarning = element<HTMLParagraphElement>("plain-text-warning");
 const toggleTokenButton = element<HTMLButtonElement>("toggle-token");
 const connectButton = element<HTMLButtonElement>("connect");
+const cancelConnectionButton = element<HTMLButtonElement>("cancel-connection");
+const changeConnectionButton = element<HTMLButtonElement>("change-connection");
 const connectionStatus = element<HTMLOutputElement>("connection-status");
+const tabList = element<HTMLElement>("tabs");
 const severityChoices = element<HTMLElement>("severities");
 const acknowledgementSelect = element<HTMLSelectElement>("acknowledgement");
 const showSuppressedInput = element<HTMLInputElement>("show-suppressed");
@@ -67,10 +83,12 @@ const refreshSelect = element<HTMLSelectElement>("refresh-seconds");
 const badgeCountSelect = element<HTMLSelectElement>("badge-count");
 const badgeSeveritySelect = element<HTMLSelectElement>("badge-severity");
 const notificationsInput = element<HTMLInputElement>("notifications");
-const newProblemSeveritySelect = element<HTMLSelectElement>("new-problem-severity");
+const notificationSeveritySelect = element<HTMLSelectElement>("notification-severity");
 const autoPopupSelect = element<HTMLSelectElement>("auto-popup");
 const autoPopupHint = element<HTMLElement>("auto-popup-hint");
+const autoPopupSeveritySelect = element<HTMLSelectElement>("auto-popup-severity");
 const soundSelect = element<HTMLSelectElement>("sound");
+const soundSeveritySelect = element<HTMLSelectElement>("sound-severity");
 const testSoundButton = element<HTMLButtonElement>("test-sound");
 const customSoundRow = element<HTMLElement>("custom-sound");
 const soundFileInput = element<HTMLInputElement>("sound-file");
@@ -79,7 +97,10 @@ const soundStatus = element<HTMLOutputElement>("sound-status");
 const testNotificationButton = element<HTMLButtonElement>("test-notification");
 const notificationStatus = element<HTMLOutputElement>("notification-status");
 const themeSelect = element<HTMLSelectElement>("theme");
+const problemOrderSelect = element<HTMLSelectElement>("problem-order");
+const operationalDataSelect = element<HTMLSelectElement>("operational-data");
 const severityTilesSelect = element<HTMLSelectElement>("severity-tiles");
+const severityTilesHint = element<HTMLElement>("severity-tiles-hint");
 const blinkInput = element<HTMLInputElement>("blink-new-problems");
 const blinkHint = element<HTMLElement>("blink-hint");
 const languageSelect = element<HTMLSelectElement>("language");
@@ -92,6 +113,12 @@ let severityStyles: readonly SeverityStyle[] = defaultSeverityStyles;
 let blinkSeconds = defaultBlinkSeconds;
 let hostGroups: readonly HostGroup[] | null = null;
 let groupError = "";
+/** The version of the connected Zabbix, null without a working connection. */
+let serverVersion: string | null = null;
+let editingConnection = true;
+let connecting = false;
+/** The number of the newest check of the connection; an earlier one that answers late no longer counts. */
+let latestCheck = 0;
 let appliedLanguage: string | null = null;
 let notificationsGranted = false;
 let customSoundName: string | null = null;
@@ -105,17 +132,23 @@ async function start(): Promise<void> {
   blinkSeconds = state?.blinkSeconds ?? defaultBlinkSeconds;
   notificationsGranted = await chrome.permissions.contains(notificationPermission);
   customSoundName = (await loadCustomSound())?.name ?? null;
-  serverUrlInput.value = settings.serverUrl;
-  apiTokenInput.value = settings.apiToken;
-  showPlainTextWarning();
+  const canConnect = isConfigured(settings) && (await chrome.permissions.contains({ origins: [originPattern(settings.serverUrl)] }));
+  editingConnection = !canConnect;
   await applyAppearance();
+  fillConnectionForm();
   bindEvents();
+  bindTabs(tabList);
   onSettingsChanged((next) => {
+    const sameConnection = next.serverUrl === settings.serverUrl && next.apiToken === settings.apiToken;
     settings = next;
     void applyAppearance();
+    // Changed on another settings page; what this page connects to it checks itself.
+    if (!sameConnection && !connecting) {
+      void checkStoredConnection();
+    }
   });
-  if (isConfigured(settings) && (await chrome.permissions.contains({ origins: [originPattern(settings.serverUrl)] }))) {
-    void loadServerData();
+  if (canConnect) {
+    void checkStoredConnection();
   }
 }
 
@@ -124,9 +157,10 @@ async function applyAppearance(): Promise<void> {
   applyTheme(settings.theme);
   if (appliedLanguage !== settings.language) {
     if (appliedLanguage !== null) {
-      // The status was written in the previous language and only reports on the last click.
+      // The statuses were written in the previous language; only that of a working connection is written anew.
       clearStatus(connectionStatus);
       clearStatus(notificationStatus);
+      clearStatus(soundStatus);
     }
     applyLanguage(await loadTexts(settings.language));
     appliedLanguage = settings.language;
@@ -135,6 +169,7 @@ async function applyAppearance(): Promise<void> {
     versionText.textContent = t("options.version", { version: manifest.version });
     projectLink.replaceChildren(externalLink(manifest.homepage_url ?? "", t("options.project")));
     buildControls();
+    showConnectedStatus();
   }
   showSettings();
 }
@@ -153,10 +188,12 @@ function buildControls(): void {
     ["0", t("options.badgeSeverity.all")],
     ...severityLevels.filter((level) => level > 0).map((level) => [String(level), severityName(severityStyles, level)] as [string, string]),
   ]);
-  fillSelect(
-    newProblemSeveritySelect,
-    [...severityLevels].map((level) => [String(level), severityName(severityStyles, level)]),
-  );
+  for (const select of [notificationSeveritySelect, autoPopupSeveritySelect, soundSeveritySelect]) {
+    fillSelect(
+      select,
+      severityLevels.map((level) => [String(level), severityName(severityStyles, level)]),
+    );
+  }
   fillSelect(languageSelect, [
     ["", t("options.language.automatic", { language: languageName(automaticLanguage()) })],
     ...languages.map((language) => [language.code, language.name] as [string, string]),
@@ -165,6 +202,7 @@ function buildControls(): void {
 }
 
 function showSettings(): void {
+  showConnection();
   for (const input of severityChoices.querySelectorAll<HTMLInputElement>("input[data-level]")) {
     input.checked = settings.severities.includes(toSeverityLevel(input.dataset["level"], 0));
   }
@@ -176,15 +214,23 @@ function showSettings(): void {
   badgeSeveritySelect.value = String(settings.badgeSeverity);
   const notificationsOn = settings.notifications && notificationsGranted;
   notificationsInput.checked = notificationsOn;
-  newProblemSeveritySelect.value = String(settings.newProblemSeverity);
+  notificationSeveritySelect.value = String(settings.notificationSeverity);
+  notificationSeveritySelect.disabled = !notificationsOn;
   autoPopupSelect.value = autoPopupSupported ? settings.autoPopup : "off";
+  autoPopupSeveritySelect.value = String(settings.autoPopupSeverity);
+  autoPopupSeveritySelect.disabled = autoPopupSelect.value === "off";
   soundSelect.value = settings.sound;
+  soundSeveritySelect.value = String(settings.soundSeverity);
+  soundSeveritySelect.disabled = settings.sound === "off";
   testSoundButton.disabled = settings.sound === "off";
   customSoundRow.hidden = settings.sound !== "custom";
   soundFileName.textContent = customSoundName === null ? t("options.sound.fileMissing") : t("options.sound.fileCurrent", { name: customSoundName });
   testNotificationButton.disabled = !notificationsOn;
   themeSelect.value = settings.theme;
+  problemOrderSelect.value = settings.problemOrder;
+  operationalDataSelect.value = settings.operationalData;
   severityTilesSelect.value = settings.severityTiles;
+  severityTilesHint.hidden = settings.severityTiles !== "off";
   blinkInput.checked = settings.blinkNewProblems;
   languageSelect.value = settings.language;
   showGroupChoices();
@@ -266,6 +312,10 @@ function fillSelect(select: HTMLSelectElement, options: readonly (readonly [stri
   );
 }
 
+function selectedSeverity(select: HTMLSelectElement): SeverityLevel {
+  return toSeverityLevel(select.value, 0);
+}
+
 function languageName(code: string): string {
   return languages.find((language) => language.code === code)?.name ?? code;
 }
@@ -277,18 +327,21 @@ function bindEvents(): void {
     connect();
   });
   serverUrlInput.addEventListener("input", showPlainTextWarning);
-  toggleTokenButton.addEventListener("click", () => {
-    const show = apiTokenInput.type === "password";
-    apiTokenInput.type = show ? "text" : "password";
-    toggleTokenButton.dataset["text"] = show ? "options.apiToken.hide" : "options.apiToken.show";
-    toggleTokenButton.textContent = t(toggleTokenButton.dataset["text"]);
+  changeConnectionButton.addEventListener("click", () => {
+    clearStatus(connectionStatus);
+    editConnection(true);
   });
+  cancelConnectionButton.addEventListener("click", () => {
+    editConnection(false);
+    showConnectedStatus();
+  });
+  toggleTokenButton.addEventListener("click", () => showToken(apiTokenInput.type === "password"));
   acknowledgementSelect.addEventListener("change", () => void saveSettings({ acknowledgement: acknowledgementSelect.value as AcknowledgementFilter }));
   showSuppressedInput.addEventListener("change", () => void saveSettings({ showSuppressed: showSuppressedInput.checked }));
   showSymptomsInput.addEventListener("change", () => void saveSettings({ showSymptoms: showSymptomsInput.checked }));
   refreshSelect.addEventListener("change", () => void saveSettings({ refreshSeconds: Number(refreshSelect.value) }));
   badgeCountSelect.addEventListener("change", () => void saveSettings({ badgeCount: badgeCountSelect.value as BadgeCount }));
-  badgeSeveritySelect.addEventListener("change", () => void saveSettings({ badgeSeverity: toSeverityLevel(badgeSeveritySelect.value, 0) }));
+  badgeSeveritySelect.addEventListener("change", () => void saveSettings({ badgeSeverity: selectedSeverity(badgeSeveritySelect) }));
   notificationsInput.addEventListener("change", () => {
     if (notificationsInput.checked) {
       // The browser only asks for a permission during a click, so the request has to start before anything is awaited.
@@ -300,7 +353,9 @@ function bindEvents(): void {
   testNotificationButton.addEventListener("click", () => void sendTestNotification());
   chrome.permissions.onAdded.addListener(() => void updateNotificationPermission());
   chrome.permissions.onRemoved.addListener(() => void updateNotificationPermission());
-  newProblemSeveritySelect.addEventListener("change", () => void saveSettings({ newProblemSeverity: toSeverityLevel(newProblemSeveritySelect.value, 3) }));
+  notificationSeveritySelect.addEventListener("change", () => void saveSettings({ notificationSeverity: selectedSeverity(notificationSeveritySelect) }));
+  autoPopupSeveritySelect.addEventListener("change", () => void saveSettings({ autoPopupSeverity: selectedSeverity(autoPopupSeveritySelect) }));
+  soundSeveritySelect.addEventListener("change", () => void saveSettings({ soundSeverity: selectedSeverity(soundSeveritySelect) }));
   autoPopupSelect.addEventListener("change", () => void saveSettings({ autoPopup: autoPopupSelect.value as AutoPopup }));
   soundSelect.addEventListener("change", () => {
     clearStatus(soundStatus);
@@ -309,6 +364,8 @@ function bindEvents(): void {
   testSoundButton.addEventListener("click", () => void playTestSound());
   soundFileInput.addEventListener("change", () => void chooseSoundFile());
   themeSelect.addEventListener("change", () => void saveSettings({ theme: themeSelect.value as ThemePreference }));
+  problemOrderSelect.addEventListener("change", () => void saveSettings({ problemOrder: problemOrderSelect.value as ProblemOrder }));
+  operationalDataSelect.addEventListener("change", () => void saveSettings({ operationalData: operationalDataSelect.value as OperationalData }));
   severityTilesSelect.addEventListener("change", () => void saveSettings({ severityTiles: severityTilesSelect.value as SeverityTiles }));
   blinkInput.addEventListener("change", () => void saveSettings({ blinkNewProblems: blinkInput.checked }));
   languageSelect.addEventListener("change", () => void saveSettings({ language: languageSelect.value }));
@@ -321,6 +378,65 @@ function bindEvents(): void {
 }
 
 // Connection
+/** With a working connection the card shrinks to the address and the status, until the connection is to be changed. */
+function showConnection(): void {
+  connectionCard.classList.toggle("is-compact", !editingConnection);
+  connectionForm.hidden = !editingConnection;
+  connectionSummary.hidden = editingConnection;
+  changeConnectionButton.hidden = editingConnection;
+  cancelConnectionButton.hidden = serverVersion === null;
+  connectionAddress.textContent = settings.serverUrl;
+  unencryptedTag.hidden = !sendsTokenInPlainText(settings.serverUrl);
+}
+
+/** Opens the form with the stored connection or closes it. */
+function editConnection(editing: boolean): void {
+  if (editing === editingConnection) {
+    return;
+  }
+  // The focused control disappears with the form or the summary, so the focus moves on to the other one.
+  const moveFocus = connectionCard.contains(document.activeElement);
+  editingConnection = editing;
+  if (editing) {
+    fillConnectionForm();
+  }
+  showConnection();
+  if (moveFocus) {
+    (editing ? serverUrlInput : changeConnectionButton).focus();
+  }
+}
+
+function fillConnectionForm(): void {
+  serverUrlInput.value = settings.serverUrl;
+  apiTokenInput.value = settings.apiToken;
+  showToken(false);
+  showPlainTextWarning();
+}
+
+function showToken(visible: boolean): void {
+  apiTokenInput.type = visible ? "text" : "password";
+  toggleTokenButton.dataset["text"] = visible ? "options.apiToken.hide" : "options.apiToken.show";
+  toggleTokenButton.textContent = t(toggleTokenButton.dataset["text"]);
+}
+
+/** Closes the form for a working connection or opens it with the reason why there is none. */
+function showConnectionResult(): void {
+  editConnection(serverVersion === null);
+  if (serverVersion === null) {
+    showStatus("error", groupError);
+  } else {
+    showConnectedStatus();
+  }
+}
+
+function showConnectedStatus(): void {
+  if (serverVersion === null || editingConnection) {
+    return;
+  }
+  const versionHint = majorVersion(serverVersion) === supportedMajorVersion ? "" : ` ${t("options.connect.otherVersion", { version: serverVersion })}`;
+  showStatus("ok", `${t("options.connect.success", { version: serverVersion })}${versionHint}`);
+}
+
 function connect(): void {
   const serverUrl = normalizeServerUrl(serverUrlInput.value);
   const apiToken = apiTokenInput.value.trim();
@@ -344,7 +460,7 @@ function showPlainTextWarning(): void {
 }
 
 async function finishConnect(serverUrl: string, apiToken: string, permission: Promise<boolean>): Promise<void> {
-  connectButton.disabled = true;
+  setConnecting(true);
   showStatus("busy", t("options.connect.testing"));
   try {
     if (!(await permission)) {
@@ -352,36 +468,75 @@ async function finishConnect(serverUrl: string, apiToken: string, permission: Pr
       return;
     }
     serverUrlInput.value = serverUrl;
+    const previousUrl = settings.serverUrl;
     settings = await saveSettings({ serverUrl, apiToken });
-    const version = await getVersion(serverUrl);
-    await loadServerData();
-    if (groupError !== "") {
-      showStatus("error", groupError);
-      return;
+    await releaseServerAccess(previousUrl);
+    if (await loadServerData()) {
+      showConnectionResult();
     }
-    const versionHint = majorVersion(version) === supportedMajorVersion ? "" : ` ${t("options.connect.otherVersion", { version })}`;
-    showStatus("ok", `${t("options.connect.success", { version })}${versionHint}`);
   } catch (error) {
-    showStatus("error", zabbixErrorText(error));
+    showStatus("error", errorDetail(error));
   } finally {
-    connectButton.disabled = false;
+    setConnecting(false);
+    // The button lost the focus while it was disabled.
+    if (document.activeElement === document.body) {
+      (editingConnection ? connectButton : changeConnectionButton).focus();
+    }
   }
 }
 
-async function loadServerData(): Promise<void> {
+function setConnecting(busy: boolean): void {
+  connecting = busy;
+  connectButton.disabled = busy;
+  // Cancelling would not stop the request, so the new connection could be saved after all.
+  cancelConnectionButton.disabled = busy;
+}
+
+/** Gives back the access to a server whose address was replaced, so that only the current one stays reachable. */
+async function releaseServerAccess(previousUrl: string): Promise<void> {
+  if (isValidServerUrl(previousUrl) && originPattern(previousUrl) !== originPattern(settings.serverUrl)) {
+    await removePermission({ origins: [originPattern(previousUrl)] });
+  }
+}
+
+/** Checks the stored connection; a form that was opened meanwhile stays open, because someone is filling it in. */
+async function checkStoredConnection(): Promise<void> {
+  if (!editingConnection) {
+    showStatus("busy", t("options.connect.testing"));
+  }
+  if ((await loadServerData()) && !editingConnection) {
+    showConnectionResult();
+  }
+}
+
+/** Checks the connection and loads what the choices show; returns false if a later check has replaced this one. */
+async function loadServerData(): Promise<boolean> {
+  latestCheck += 1;
+  const check = latestCheck;
   const connection = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
+  let data: ServerData | null = null;
+  let failure = "";
   try {
+    // The version first, because it tells a wrong address from a wrong token.
+    const version = await getVersion(connection.serverUrl);
     const [groups, display] = await Promise.all([getHostGroups(connection), getDisplaySettings(connection)]);
-    hostGroups = groups;
-    severityStyles = display.severityStyles;
-    blinkSeconds = display.blinkSeconds;
-    groupError = "";
+    data = { version, groups, display };
   } catch (error) {
-    hostGroups = null;
-    groupError = zabbixErrorText(error);
+    failure = zabbixErrorText(error);
+  }
+  if (check !== latestCheck) {
+    return false;
+  }
+  serverVersion = data?.version ?? null;
+  hostGroups = data?.groups ?? null;
+  groupError = failure;
+  if (data !== null) {
+    severityStyles = data.display.severityStyles;
+    blinkSeconds = data.display.blinkSeconds;
   }
   buildControls();
   showSettings();
+  return true;
 }
 
 function zabbixErrorText(error: unknown): string {
@@ -396,6 +551,15 @@ function showStatus(kind: StatusKind, text: string, output = connectionStatus): 
 function clearStatus(output: HTMLOutputElement): void {
   delete output.dataset["kind"];
   output.textContent = "";
+}
+
+// Permissions
+async function removePermission(permission: chrome.permissions.Permissions): Promise<void> {
+  try {
+    await chrome.permissions.remove(permission);
+  } catch {
+    // A permission that the manifest or a policy grants cannot be removed; the settings alone decide then.
+  }
 }
 
 // Notifications
@@ -418,11 +582,7 @@ async function enableNotifications(request: Promise<boolean>): Promise<void> {
 async function disableNotifications(): Promise<void> {
   clearStatus(notificationStatus);
   settings = await saveSettings({ notifications: false });
-  try {
-    await chrome.permissions.remove(notificationPermission);
-  } catch {
-    // A permission that the manifest requires cannot be removed; the setting alone turns the notifications off.
-  }
+  await removePermission(notificationPermission);
   await updateNotificationPermission();
 }
 

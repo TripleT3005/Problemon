@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
+    "package": "node scripts/package.ts",
     "watch": "tsc --watch",
     "check": "biome ci --error-on-warnings",
     "format": "biome check --write",

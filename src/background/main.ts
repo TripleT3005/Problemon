@@ -2,6 +2,7 @@ import { canOpenPopupAutomatically } from "../shared/autoPopup.ts";
 import { defaultBlinkSeconds } from "../shared/blink.ts";
 import { errorDetail } from "../shared/errors.ts";
 import { t } from "../shared/i18n.ts";
+import { stringArray } from "../shared/json.ts";
 import { loadTexts } from "../shared/localization.ts";
 import {
   type AcknowledgeMessage,
@@ -14,7 +15,7 @@ import {
 } from "../shared/messages.ts";
 import { badgeProblems, badgeText, hostNames, newProblems, summarize } from "../shared/problems.ts";
 import { isConfigured, needsNewCheck, notificationPermission, originPattern, problemFilterDigest, type Settings } from "../shared/settings.ts";
-import { defaultSeverityStyles, type SeverityStyle, severityStyle } from "../shared/severity.ts";
+import { defaultSeverityStyles, type SeverityLevel, type SeverityStyle, severityStyle } from "../shared/severity.ts";
 import { playSound, playSoundMessage } from "../shared/sounds.ts";
 import {
   loadCustomSound,
@@ -65,6 +66,13 @@ async function schedule(): Promise<void> {
     await chrome.alarms.create(alarmName, { periodInMinutes: settings.refreshSeconds / 60 });
   }
   await poll();
+}
+
+/** Firefox drops the alarm when the extension is switched off and sends no event when it is switched on again. */
+async function restoreSchedule(): Promise<void> {
+  if ((await chrome.alarms.get(alarmName)) === undefined) {
+    await schedule();
+  }
 }
 
 /** Starts a check; a request during a running check repeats it afterwards, so that changed settings are not lost. */
@@ -199,13 +207,15 @@ async function setBadge(text: string, color: string, textColor: string, title: s
 async function announceNewProblems(settings: Settings, problems: readonly Problem[], styles: readonly SeverityStyle[]): Promise<void> {
   const filterKey = await problemFilterDigest(settings);
   const stored = await chrome.storage.session.get([knownEventsKey, filterKeyKey]);
-  const knownIds = stored[filterKeyKey] === filterKey && Array.isArray(stored[knownEventsKey]) ? new Set(stored[knownEventsKey] as string[]) : null;
+  const knownIds = stored[filterKeyKey] === filterKey && Array.isArray(stored[knownEventsKey]) ? stringArray(stored[knownEventsKey]) : null;
   await chrome.storage.session.set({ [knownEventsKey]: problems.map((problem) => problem.eventid), [filterKeyKey]: filterKey });
-  const fresh = newProblems(problems, knownIds, settings.newProblemSeverity);
-  if (fresh.length === 0) {
-    return;
-  }
-  const results = await Promise.allSettled([notify(settings, fresh, styles), openPopup(settings, fresh), playAlarm(settings)]);
+  const fresh = newProblems(problems, knownIds, problemLimit);
+  const freshFrom = (minimum: SeverityLevel): Problem[] => fresh.filter((problem) => problem.severity >= minimum);
+  const results = await Promise.allSettled([
+    notify(settings, freshFrom(settings.notificationSeverity), styles),
+    openPopup(settings, freshFrom(settings.autoPopupSeverity)),
+    playAlarm(settings, freshFrom(settings.soundSeverity)),
+  ]);
   for (const result of results) {
     if (result.status === "rejected") {
       console.warn("Problemon: announcing new problems failed", result.reason);
@@ -216,7 +226,7 @@ async function announceNewProblems(settings: Settings, problems: readonly Proble
 // Notifications
 async function notify(settings: Settings, fresh: readonly Problem[], styles: readonly SeverityStyle[]): Promise<void> {
   const notifications = chrome.notifications;
-  if (!settings.notifications || notifications === undefined || !(await chrome.permissions.contains(notificationPermission))) {
+  if (fresh.length === 0 || !settings.notifications || notifications === undefined || !(await chrome.permissions.contains(notificationPermission))) {
     return;
   }
   if (fresh.length > maxSingleNotifications) {
@@ -246,7 +256,7 @@ async function notify(settings: Settings, fresh: readonly Problem[], styles: rea
 
 // Popup
 async function openPopup(settings: Settings, fresh: readonly Problem[]): Promise<void> {
-  if (settings.autoPopup === "off" || !canOpenPopupAutomatically(navigator.userAgent)) {
+  if (fresh.length === 0 || settings.autoPopup === "off" || !canOpenPopupAutomatically(navigator.userAgent)) {
     return;
   }
   await savePopupRequest({ mode: settings.autoPopup, eventids: fresh.map((problem) => problem.eventid), createdAt: Date.now() });
@@ -259,8 +269,8 @@ async function openPopup(settings: Settings, fresh: readonly Problem[]): Promise
 }
 
 // Sound
-async function playAlarm(settings: Settings): Promise<void> {
-  if (settings.sound !== "off") {
+async function playAlarm(settings: Settings, fresh: readonly Problem[]): Promise<void> {
+  if (fresh.length > 0 && settings.sound !== "off") {
     const result = await playChosenSound(settings);
     if (!result.ok) {
       console.warn("Problemon: the sound could not be played", result.detail);
@@ -378,6 +388,7 @@ chrome.permissions.onRemoved.addListener(() => {
 });
 
 listenToNotificationClicks();
+void restoreSchedule();
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (isRefreshMessage(message)) {

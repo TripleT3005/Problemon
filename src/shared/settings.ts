@@ -9,6 +9,8 @@ export type ThemePreference = "auto" | "light" | "dark";
 export type AcknowledgementFilter = "all" | "unacknowledged" | "acknowledged";
 export type BadgeCount = "all" | "unacknowledged";
 export type SeverityTiles = "large" | "slim" | "off";
+export type ProblemOrder = "newest" | "oldest" | "severity" | "host";
+export type OperationalData = "name" | "column" | "off";
 
 export interface Settings extends TextFilters {
   readonly serverUrl: string;
@@ -23,11 +25,16 @@ export interface Settings extends TextFilters {
   readonly badgeCount: BadgeCount;
   /** Only problems from this severity count on the icon; 0 counts all. */
   readonly badgeSeverity: SeverityLevel;
-  /** Problems from this severity count as new for the notifications and the popup. */
-  readonly newProblemSeverity: SeverityLevel;
   readonly notifications: boolean;
+  /** Only new problems from this severity show a notification; the popup and the sound have their own threshold. */
+  readonly notificationSeverity: SeverityLevel;
   readonly autoPopup: AutoPopup;
+  readonly autoPopupSeverity: SeverityLevel;
   readonly sound: SoundChoice;
+  readonly soundSeverity: SeverityLevel;
+  readonly problemOrder: ProblemOrder;
+  /** Where the popup shows the operational data: behind the problem name, in a column of its own or not at all, as in Zabbix. */
+  readonly operationalData: OperationalData;
   /** How the popup shows the number of problems per severity, which also filter the list on a click. */
   readonly severityTiles: SeverityTiles;
   /** New problems blink in the popup for the blink period of Zabbix. */
@@ -43,6 +50,10 @@ export const themeChoices: readonly ThemePreference[] = ["auto", "light", "dark"
 export const acknowledgementChoices: readonly AcknowledgementFilter[] = ["unacknowledged", "acknowledged", "all"];
 export const badgeCountChoices: readonly BadgeCount[] = ["all", "unacknowledged"];
 export const severityTilesChoices: readonly SeverityTiles[] = ["large", "slim", "off"];
+export const problemOrderChoices: readonly ProblemOrder[] = ["newest", "oldest", "severity", "host"];
+export const operationalDataChoices: readonly OperationalData[] = ["name", "column", "off"];
+
+const defaultAlertSeverity: SeverityLevel = 2;
 
 export const defaultSettings: Settings = {
   serverUrl: "",
@@ -62,10 +73,14 @@ export const defaultSettings: Settings = {
   excludeTags: [],
   badgeCount: "all",
   badgeSeverity: 0,
-  newProblemSeverity: 3,
   notifications: false,
+  notificationSeverity: defaultAlertSeverity,
   autoPopup: "off",
+  autoPopupSeverity: defaultAlertSeverity,
   sound: "off",
+  soundSeverity: defaultAlertSeverity,
+  problemOrder: "newest",
+  operationalData: "name",
   severityTiles: "large",
   blinkNewProblems: true,
   theme: "auto",
@@ -76,6 +91,8 @@ export const defaultSettings: Settings = {
 export function normalizeSettings(value: unknown): Settings {
   const stored = isRecord(value) ? value : {};
   const severities = Array.isArray(stored["severities"]) ? [...new Set(stored["severities"].filter(isSeverityLevel))].sort() : defaultSettings.severities;
+  // Version 0.3 had one threshold for all three, version 0.2 only that of the notifications.
+  const sharedSeverity = toSeverityLevel(stored["newProblemSeverity"] ?? stored["notificationSeverity"], defaultAlertSeverity);
   return {
     serverUrl: typeof stored["serverUrl"] === "string" ? normalizeServerUrl(stored["serverUrl"]) : defaultSettings.serverUrl,
     apiToken: typeof stored["apiToken"] === "string" ? stored["apiToken"].trim() : defaultSettings.apiToken,
@@ -94,11 +111,14 @@ export function normalizeSettings(value: unknown): Settings {
     excludeTags: normalizePatterns(stored["excludeTags"]),
     badgeCount: choice(stored["badgeCount"], badgeCountChoices, defaultSettings.badgeCount),
     badgeSeverity: toSeverityLevel(stored["badgeSeverity"], defaultSettings.badgeSeverity),
-    // Up to version 0.2 the threshold only applied to notifications.
-    newProblemSeverity: toSeverityLevel(stored["newProblemSeverity"] ?? stored["notificationSeverity"], defaultSettings.newProblemSeverity),
     notifications: flag(stored["notifications"], defaultSettings.notifications),
+    notificationSeverity: toSeverityLevel(stored["notificationSeverity"], sharedSeverity),
     autoPopup: choice(stored["autoPopup"], autoPopupChoices, defaultSettings.autoPopup),
+    autoPopupSeverity: toSeverityLevel(stored["autoPopupSeverity"], sharedSeverity),
     sound: choice(stored["sound"], soundChoices, defaultSettings.sound),
+    soundSeverity: toSeverityLevel(stored["soundSeverity"], sharedSeverity),
+    problemOrder: choice(stored["problemOrder"], problemOrderChoices, defaultSettings.problemOrder),
+    operationalData: choice(stored["operationalData"], operationalDataChoices, defaultSettings.operationalData),
     severityTiles: choice(stored["severityTiles"], severityTilesChoices, defaultSettings.severityTiles),
     blinkNewProblems: flag(stored["blinkNewProblems"], defaultSettings.blinkNewProblems),
     theme: choice(stored["theme"], themeChoices, defaultSettings.theme),

@@ -1,5 +1,5 @@
 import { blinkSecondsLeft } from "../shared/blink.ts";
-import { element, externalLink } from "../shared/dom.ts";
+import { element, externalLink, replaceKeepingFocus } from "../shared/dom.ts";
 import { errorDetail } from "../shared/errors.ts";
 import { formatFullTime, formatTime } from "../shared/format.ts";
 import { t, translatePage } from "../shared/i18n.ts";
@@ -26,6 +26,7 @@ const messageAction = element<HTMLButtonElement>("message-action");
 const severityTiles = element<HTMLElement>("severity-tiles");
 const problemList = element<HTMLElement>("problem-list");
 const searchInput = element<HTMLInputElement>("search");
+const operationalDataHeading = element<HTMLElement>("opdata-heading");
 const problemRows = element<HTMLTableSectionElement>("problems");
 const emptyText = element<HTMLElement>("empty");
 const updatedText = element<HTMLElement>("updated");
@@ -126,7 +127,7 @@ function render(): void {
   const configured = isConfigured(settings);
   openZabbixButton.hidden = !configured;
   renderMessage();
-  const problems = sortProblems(state?.problems ?? []);
+  const problems = sortProblems(state?.problems ?? [], settings.problemOrder);
   // Before the first successful check zeros and "No problems" would look like an all-clear.
   const hasData = state !== null && (state.error === null || problems.length > 0);
   if (settings.severityTiles === "off") {
@@ -166,6 +167,7 @@ function renderTiles(problems: readonly Problem[]): void {
       const tile = document.createElement("button");
       tile.type = "button";
       tile.className = "severity-tile";
+      tile.dataset["focusKey"] = String(level);
       tile.style.backgroundColor = style.color;
       tile.style.color = style.textColor;
       tile.setAttribute("aria-pressed", String(selectedSeverities.has(level)));
@@ -188,7 +190,7 @@ function renderTiles(problems: readonly Problem[]): void {
     });
   severityTiles.classList.toggle("has-selection", selectedSeverities.size > 0);
   severityTiles.classList.toggle("is-slim", slim);
-  severityTiles.replaceChildren(...tiles);
+  replaceKeepingFocus(severityTiles, tiles);
 }
 
 function renderProblems(problems: readonly Problem[]): void {
@@ -197,12 +199,16 @@ function renderProblems(problems: readonly Problem[]): void {
     (problem) =>
       (!showOnlyAnnounced || announcedEventids.has(problem.eventid)) &&
       (selectedSeverities.size === 0 || selectedSeverities.has(problem.severity)) &&
-      matchesSearch(problem, search),
+      matchesSearch(problem, search, settings.operationalData !== "off"),
   );
+  operationalDataHeading.hidden = settings.operationalData !== "column";
   const nowSeconds = Date.now() / 1000;
   const blinkSeconds = settings.blinkNewProblems ? (state?.blinkSeconds ?? 0) : 0;
   const blinkLeft = shown.map((problem) => blinkSecondsLeft(problem, nowSeconds, blinkSeconds));
-  problemRows.replaceChildren(...shown.map((problem, index) => problemRow(problem, (blinkLeft[index] ?? 0) > 0 || announcedEventids.has(problem.eventid))));
+  replaceKeepingFocus(
+    problemRows,
+    shown.map((problem, index) => problemRow(problem, (blinkLeft[index] ?? 0) > 0 || announcedEventids.has(problem.eventid))),
+  );
   scheduleBlinkEnd(blinkLeft);
   emptyText.hidden = shown.length > 0;
   emptyText.textContent = problems.length > 0 ? t("popup.noMatches") : t("popup.noProblems");
@@ -237,7 +243,7 @@ function problemRow(problem: Problem, blinking: boolean): HTMLTableRowElement {
   name.style.backgroundColor = style.color;
   name.style.color = style.textColor;
   name.title = severityName(state?.severityStyles ?? [], problem.severity);
-  const text = problem.opdata === "" ? problem.name : `${problem.name} (${problem.opdata})`;
+  const text = settings.operationalData === "name" && problem.opdata !== "" ? `${problem.name} (${problem.opdata})` : problem.name;
   name.append(externalLink(eventUrl(settings.serverUrl, problem), text));
   if (problem.suppressed) {
     const suppressed = document.createElement("span");
@@ -249,7 +255,10 @@ function problemRow(problem: Problem, blinking: boolean): HTMLTableRowElement {
   const duration = cell("duration-cell", durationText(Date.now() / 1000 - problem.clock));
   const acknowledged = problem.acknowledged ? cell("ack-cell green", t("popup.yes")) : acknowledgeCell(problem);
 
-  row.append(time, hosts, name, duration, acknowledged);
+  row.append(time, hosts, name, ...(settings.operationalData === "column" ? [cell("opdata-cell", problem.opdata)] : []), duration, acknowledged);
+  for (const [index, control] of row.querySelectorAll<HTMLElement>("a, button").entries()) {
+    control.dataset["focusKey"] = `${problem.eventid}:${index}`;
+  }
   return row;
 }
 

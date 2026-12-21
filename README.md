@@ -19,28 +19,28 @@ Problemon is a browser extension for Chrome, Edge and Firefox that shows the cur
 
 ### Features
 - Number of problems on the icon, in the colour of the most severe problem; `?` until Problemon is set up and `!` if Zabbix cannot be reached
-- Popup with tiles per severity (click to filter), a search and the problems with time, host, operational data, duration and acknowledgement status
+- Popup with tiles per severity (click to filter), a search and the problems with time, host, operational data, duration and acknowledgement status, sorted by time, severity or host
 - Links to the event, to the problems of a host and to the problem view in Zabbix
 - Acknowledge problems from the popup, with an optional message
 - The same problems as the problem view of Zabbix 8.0: without problems of disabled hosts and triggers, without problems hidden by dependencies and, if you want, without suppressed problems and symptoms
 - Filters for severities, acknowledgement status and host groups, including nested groups, and wildcard filters for hosts, problems and tags
-- For new problems from a chosen severity, as you choose: desktop notifications, a sound and the popup opening by itself
+- For new problems, as you choose: desktop notifications, a sound and the popup opening by itself, each from its own severity
 - Severity names and colours from your Zabbix, light and dark mode in the colours of the Zabbix themes, English and German
 
 ### Installation
-- **Chrome:** Chrome Web Store (coming soon)
+- **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/problemon-for-zabbix/edmdbedcnhkciedkadngpilijahmmbll)
 - **Edge:** Edge Add-ons (coming soon)
-- **Firefox:** Firefox Add-ons (coming soon)
+- **Firefox:** [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/problemon/)
 
 Requires Chrome or Edge 123 or later, or Firefox 140 or later.
 
 Manual install from ZIP:
-1. Download the latest ZIP from [Releases](../../releases) and extract it to a folder that stays in place, because the browser loads the extension from there
+1. Download `problemon-<version>-chromium.zip` of the latest version from [Releases](../../releases) and extract it to a folder that stays in place, because the browser loads the extension from there
 2. Open `chrome://extensions` (Edge: `edge://extensions`)
 3. Enable "Developer mode"
 4. Click "Load unpacked" and select the extracted folder
 
-Firefox only keeps extensions that Mozilla has signed, so it gets Problemon from Firefox Add-ons. To try the ZIP, `about:debugging` → *This Firefox* → *Load Temporary Add-on* loads it until Firefox is closed. For computers without internet access, download the signed file (`.xpi`) from the version list of Problemon on Firefox Add-ons and install it in `about:addons` with the gear menu → *Install Add-on From File*; such an installation does not update itself.
+Firefox only keeps extensions that Mozilla has signed, so it gets Problemon from Firefox Add-ons. To try the ZIP for Firefox, `problemon-<version>-firefox.zip`, `about:debugging` → *This Firefox* → *Load Temporary Add-on* loads it until Firefox is closed. For computers without internet access, download the signed file (`.xpi`) from the [version list](https://addons.mozilla.org/firefox/addon/problemon/versions/) of Problemon on Firefox Add-ons and install it in `about:addons` with the gear menu → *Install Add-on From File*; such an installation does not update itself.
 
 Versions 0.x are published as pre-releases. Changes are listed in the [changelog](CHANGELOG.md).
 
@@ -48,7 +48,7 @@ Versions 0.x are published as pre-releases. Changes are listed in the [changelog
 
 After the installation the settings open. Enter the address you open Zabbix with, for example `https://zabbix.example.com` or `http://zabbix.example.com:8080/zabbix`, and an API token. You create the token in Zabbix under *User settings → API tokens*; the user of the token needs read access to the hosts whose problems you want to see, and to acknowledge problems in the popup a role that allows *Acknowledge problems* and, for a message, *Add problem comments*. When you click *Save and connect*, the browser asks for access to the address of your Zabbix server. Problemon only works with this permission.
 
-The settings are saved automatically:
+Once connected, the settings show the connection in one line; *Change* opens the address and the token again. The other settings are divided into the tabs *Shown problems*, *New problems*, *Popup and icon* and *General* and are saved automatically:
 
 | Setting | Meaning |
 |---|---|
@@ -58,14 +58,16 @@ The settings are saved automatically:
 | Show symptoms | Also problems that Zabbix marked as symptoms of a cause |
 | Host groups | *Show* limits the problems to the marked groups, *Hide* always leaves groups out; nested groups follow their parent group, as in Zabbix |
 | Hosts, problems and tags | One pattern per line, `*` for any text, upper and lower case do not matter; hosts by their visible name, tags as `name` or `name:value`. *Show only* needs a match in each filled field, *Hide* leaves out matching problems. The filters also apply to the number on the icon and to the notifications |
-| Check every | 30 seconds to 15 minutes |
-| Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
-| New problems: from severity | Which problems count for the notification, the popup and the sound; a problem is new if it was not there at the last check, and a change of the filters starts anew |
+| New problems: from severity | From which severity new problems show a notification, open the popup or play the sound, set for each of them (default: *Warning*); a problem is new if it was not there at the last check, and a change of the filters starts anew |
 | Desktop notification | Off until you switch it on; the browser then asks for permission. A click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
 | Open the popup | Off (default), with only the new problems (*Show all* shows the rest) or with all problems and the new ones highlighted; needs Chrome or Edge 127 or later, or Firefox 149 or later |
 | Play a sound | Off (default), one of five built-in sounds or an own MP3 file of up to 1 MB, which stays in your browser profile; without a file the ding-dong plays. *Play* plays the chosen sound |
-| Severity tiles in the popup | Large (default), slim with only the numbers, or off; a click on a tile shows only its problems |
+| Sort order | Newest first (default), oldest first, by severity or by host; with the same severity or host the newest problem comes first |
+| Operational data | Behind the problem name (default), in a separate column or off |
+| Severity tiles in the popup | Large (default), slim with only the numbers, or off; a click on a tile shows only its problems, so without the tiles this filter is gone too |
 | Let new problems blink | On by default: new problems blink in the popup for as long as Zabbix lets them blink (*Administration → General → Trigger displaying options*, 2 minutes by default); if the system reduces motion, they are bold instead |
+| Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
+| Check every | 30 seconds to 15 minutes |
 | Theme and language | Automatic follows the browser |
 
 The operating system can still hold notifications back, for example with Do not disturb or with its notification settings for the browser, in companies also through a policy. Problemon cannot detect this; the test notification shows whether they get through. If a policy blocks the permission itself, Problemon works without notifications.
@@ -74,7 +76,7 @@ Click the icon to open the popup. A click on a severity tile shows only the prob
 
 ### How it works
 
-Problemon is a Manifest V3 extension without libraries. A background script (in Chrome and Edge a service worker) asks the [Zabbix API](https://www.zabbix.com/documentation/8.0/en/manual/api) at the chosen interval with the same parameters the problem view of Zabbix 8.0 uses (`problem.get` and `trigger.get`), keeps the result for the popup and updates the icon. The popup and the settings page only read this result; the popup asks for a new check when it opens. When you acknowledge a problem, the popup hands it to the background script, which sends it to Zabbix (`event.acknowledge`) and checks again. The built-in sounds are made in code with the Web Audio API and played as a WAV file, so that Problemon ships no sound files; Chrome and Edge play them in an offscreen document, because their service worker has no audio, Firefox in its background page.
+Problemon is a Manifest V3 extension without libraries. A background script (in Chrome and Edge a service worker) asks the [Zabbix API](https://www.zabbix.com/documentation/8.0/en/manual/api) at the chosen interval with the same parameters the problem view of Zabbix 8.0 uses (`problem.get` and `trigger.get`), keeps the result, at most the 500 newest problems, for the popup and updates the icon. The popup and the settings page only read this result; the popup asks for a new check when it opens. When you acknowledge a problem, the popup hands it to the background script, which sends it to Zabbix (`event.acknowledge`) and checks again. The built-in sounds are made in code with the Web Audio API and played as a WAV file, so that Problemon ships no sound files; Chrome and Edge play them in an offscreen document, because their service worker has no audio, Firefox in its background page.
 
 The texts are in [`extension/lang`](extension/lang) as `key = text` files, so that anyone can translate them; see [LANGUAGES.md](LANGUAGES.md).
 
@@ -82,7 +84,7 @@ The texts are in [`extension/lang`](extension/lang) as `key = text` files, so th
 
 Problemon only connects to the Zabbix server you enter, and only after you have allowed the browser to access its address. It sends JSON-RPC requests to `api_jsonrpc.php` with your API token in the `Authorization` header and without cookies:
 
-- `apiinfo.version` when you connect, to show the version
+- `apiinfo.version` when you connect or open the settings, to show the version
 - `settings.get` for the names and colours of the severities and the blink period
 - `hostgroup.get` for the list of host groups and the group filter, `host.get` if you hide host groups
 - `problem.get` and `trigger.get` for the problems, with their tags if you filter by tags; the filters for hosts, problems and tags work in the browser and are not sent
@@ -92,7 +94,7 @@ With an `https` address the requests are encrypted; with `http` the token travel
 
 The address, the token, the settings and an own sound file are stored in the local storage of the extension in your browser profile and are not synced. The problems are kept in the session storage of the browser until it is closed. There are no other network accesses, no telemetry and no update check; updates come through the browser's extension store.
 
-Permissions: `storage` for the settings and the last result, `alarms` for the regular check, `notifications` for the desktop notifications, requested only when you switch them on, `offscreen` in Chrome and Edge for the hidden page that plays the sound, and access to the address of your Zabbix server, which the browser asks for when you connect.
+Permissions: `storage` for the settings and the last result, `alarms` for the regular check, `notifications` for the desktop notifications, requested only when you switch them on, `offscreen` in Chrome and Edge for the hidden page that plays the sound, and access to the address of your Zabbix server, which the browser asks for when you connect and which Problemon gives back when you change the address.
 
 When you install Problemon, Firefox shows that it transmits authentication information and personal communications: these are the API token and the optional message you write when you acknowledge a problem, and both only go to the Zabbix server you enter.
 
@@ -100,14 +102,17 @@ When you install Problemon, Firefox shows that it transmits authentication infor
 
 ### Building
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.18 or newer.
 
 ```sh
 npm ci
-npm run build   # compiles src to extension/scripts
-npm test        # unit tests
-npm run check   # format and lint with Biome
+npm run build     # compiles src to extension/scripts
+npm test          # unit tests
+npm run check     # format and lint with Biome
+npm run package   # writes the add-on for Chrome and Edge and for Firefox to dist/
 ```
+
+After the build, the folder `extension` loads unpacked in every browser. Its manifest names the background for Chrome and Edge and for Firefox, which Edge Add-ons refuses, so `npm run package` writes the packages of the release to `dist/chromium` and `dist/firefox`, each with only the entries of its browser.
 
 `npm run watch` compiles on every change. The icons are rendered from [`assets/icons/icon.svg`](assets/icons/icon.svg) with [`render-icons.mjs`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/render-icons.mjs).
 
@@ -141,7 +146,7 @@ The tests reach Firefox on port 4444. If it is taken or reserved, set `PROBLEMON
 
 #### Releases
 
-A release is created automatically when a new version in [`extension/manifest.json`](extension/manifest.json) reaches `main`. Each version needs a section with English and German notes in [CHANGELOG.md](CHANGELOG.md), which becomes the release notes; the release workflow checks it, also in its dry run in pull requests. The release ZIP contains the `extension` folder with the compiled scripts and the `LICENSE`. It comes with a `.sha256` file, a VirusTotal scan link in the release notes and a build provenance attestation, which `gh attestation verify problemon-<version>.zip --repo TripleT3005/Problemon` checks.
+A release is created automatically when a new version in [`extension/manifest.json`](extension/manifest.json) reaches `main`. Each version needs a section with English and German notes in [CHANGELOG.md](CHANGELOG.md), which becomes the release notes; the release workflow checks it, also in its dry run in pull requests. The release has two ZIPs from `npm run package`: `problemon-<version>-chromium.zip` for Chrome and Edge and `problemon-<version>-firefox.zip` for Firefox, each with the content of the `extension` folder including the compiled scripts, but with the manifest of its browser, and the `LICENSE`. Each ZIP comes with a `.sha256` file, a VirusTotal scan link in the release notes and a build provenance attestation, which for example `gh attestation verify problemon-<version>-chromium.zip --repo TripleT3005/Problemon` checks.
 
 <!-- /web:skip -->
 
@@ -168,28 +173,28 @@ Problemon ist eine Browser-Erweiterung für Chrome, Edge und Firefox, die die ak
 
 ### Funktionen
 - Zahl der Probleme am Symbol, in der Farbe des schwersten Problems; `?`, solange Problemon nicht eingerichtet ist, und `!`, wenn Zabbix nicht erreichbar ist
-- Popup mit Kacheln je Schweregrad (zum Filtern anklicken), einer Suche und den Problemen mit Zeit, Host, Betriebsdaten, Dauer und Bestätigungsstatus
+- Popup mit Kacheln je Schweregrad (zum Filtern anklicken), einer Suche und den Problemen mit Zeit, Host, Betriebsdaten, Dauer und Bestätigungsstatus, sortiert nach Zeit, Schweregrad oder Host
 - Links zum Ereignis, zu den Problemen eines Hosts und zur Problemansicht in Zabbix
 - Probleme im Popup bestätigen, auf Wunsch mit Nachricht
 - Dieselben Probleme wie in der Problemansicht von Zabbix 8.0: ohne Probleme deaktivierter Hosts und Trigger, ohne durch Abhängigkeiten verdeckte Probleme und auf Wunsch ohne unterdrückte Probleme und Symptome
 - Filter für Schweregrade, Bestätigungsstatus und Hostgruppen, auch verschachtelte Gruppen, sowie Platzhalter-Filter für Hosts, Probleme und Tags
-- Bei neuen Problemen ab einem gewählten Schweregrad, je nach Wahl: Desktop-Benachrichtigungen, ein Ton und das Popup, das sich von selbst öffnet
+- Bei neuen Problemen, je nach Wahl: Desktop-Benachrichtigungen, ein Ton und das Popup, das sich von selbst öffnet, jeweils ab einem eigenen Schweregrad
 - Namen und Farben der Schweregrade aus deinem Zabbix, heller und dunkler Modus in den Farben der Zabbix-Designs, Englisch und Deutsch
 
 ### Installation
-- **Chrome:** Chrome Web Store (bald verfügbar)
+- **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/problemon-for-zabbix/edmdbedcnhkciedkadngpilijahmmbll)
 - **Edge:** Edge-Add-ons (bald verfügbar)
-- **Firefox:** Firefox-Add-ons (bald verfügbar)
+- **Firefox:** [Firefox-Add-ons](https://addons.mozilla.org/firefox/addon/problemon/)
 
 Voraussetzung: Chrome oder Edge ab Version 123 oder Firefox ab Version 140.
 
 Manuelle Installation aus der ZIP-Datei:
-1. Die neueste ZIP-Datei unter [Releases](../../releases) herunterladen und in einen Ordner entpacken, der bestehen bleibt, denn der Browser lädt die Erweiterung von dort
+1. `problemon-<Version>-chromium.zip` der neuesten Version unter [Releases](../../releases) herunterladen und in einen Ordner entpacken, der bestehen bleibt, denn der Browser lädt die Erweiterung von dort
 2. `chrome://extensions` öffnen (Edge: `edge://extensions`)
 3. „Entwicklermodus“ aktivieren
 4. „Entpackte Erweiterung laden“ und den entpackten Ordner auswählen
 
-Firefox behält nur Erweiterungen, die Mozilla signiert hat, und bekommt Problemon deshalb über die Firefox-Add-ons. Zum Ausprobieren der ZIP-Datei lädt `about:debugging` → *Dieser Firefox* → *Temporäres Add-on laden* sie, bis Firefox geschlossen wird. Für Rechner ohne Internetzugang lädst du die signierte Datei (`.xpi`) aus der Versionsliste von Problemon bei den Firefox-Add-ons herunter und installierst sie in `about:addons` über das Zahnradmenü → *Add-on aus Datei installieren*; eine solche Installation aktualisiert sich nicht von selbst.
+Firefox behält nur Erweiterungen, die Mozilla signiert hat, und bekommt Problemon deshalb über die Firefox-Add-ons. Zum Ausprobieren der ZIP-Datei für Firefox, `problemon-<Version>-firefox.zip`, lädt `about:debugging` → *Dieser Firefox* → *Temporäres Add-on laden* sie, bis Firefox geschlossen wird. Für Rechner ohne Internetzugang lädst du die signierte Datei (`.xpi`) aus der [Versionsliste](https://addons.mozilla.org/firefox/addon/problemon/versions/) von Problemon bei den Firefox-Add-ons herunter und installierst sie in `about:addons` über das Zahnradmenü → *Add-on aus Datei installieren*; eine solche Installation aktualisiert sich nicht von selbst.
 
 Versionen 0.x erscheinen als Vorabversionen. Änderungen stehen im [Changelog](CHANGELOG.md).
 
@@ -197,7 +202,7 @@ Versionen 0.x erscheinen als Vorabversionen. Änderungen stehen im [Changelog](C
 
 Nach der Installation öffnen sich die Einstellungen. Trag die Adresse ein, mit der du Zabbix öffnest, zum Beispiel `https://zabbix.example.com` oder `http://zabbix.example.com:8080/zabbix`, und ein API-Token. Das Token legst du in Zabbix unter *Benutzereinstellungen → API-Token* an; der Benutzer des Tokens braucht Lesezugriff auf die Hosts, deren Probleme du sehen willst, und zum Bestätigen im Popup eine Rolle, die Probleme bestätigen und, für eine Nachricht, kommentieren darf (*Acknowledge problems* und *Add problem comments*). Wenn du auf *Speichern und verbinden* klickst, fragt der Browser nach dem Zugriff auf die Adresse deines Zabbix-Servers. Ohne diese Berechtigung funktioniert Problemon nicht.
 
-Die Einstellungen werden automatisch gespeichert:
+Steht die Verbindung, zeigen die Einstellungen sie in einer Zeile; *Ändern* öffnet Adresse und Token wieder. Die übrigen Einstellungen sind in die Reiter *Angezeigte Probleme*, *Neue Probleme*, *Popup und Symbol* und *Allgemein* gegliedert und werden automatisch gespeichert:
 
 | Einstellung | Bedeutung |
 |---|---|
@@ -207,14 +212,16 @@ Die Einstellungen werden automatisch gespeichert:
 | Symptome zeigen | Auch Probleme, die Zabbix als Symptom einer Ursache markiert hat |
 | Hostgruppen | *Zeigen* beschränkt die Probleme auf die markierten Gruppen, *Ausblenden* lässt Gruppen immer weg; verschachtelte Gruppen folgen wie in Zabbix ihrer übergeordneten Gruppe |
 | Hosts, Probleme und Tags | Ein Muster pro Zeile, `*` für beliebigen Text, Groß- und Kleinschreibung spielt keine Rolle; Hosts mit ihrem sichtbaren Namen, Tags als `Name` oder `Name:Wert`. *Nur zeigen* verlangt einen Treffer in jedem ausgefüllten Feld, *Ausblenden* lässt passende Probleme weg. Die Filter gelten auch für die Zahl am Symbol und die Benachrichtigungen |
-| Prüfen alle | 30 Sekunden bis 15 Minuten |
-| Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
-| Neue Probleme: ab Schweregrad | Welche Probleme für Benachrichtigung, Popup und Ton zählen; ein Problem ist neu, wenn es bei der letzten Prüfung noch nicht da war, und nach einer Änderung der Filter beginnt die Zählung neu |
+| Neue Probleme: ab Schweregrad | Ab welchem Schweregrad neue Probleme eine Benachrichtigung zeigen, das Popup öffnen oder den Ton abspielen, für jedes einzeln (Standard: *Warnung*); ein Problem ist neu, wenn es bei der letzten Prüfung noch nicht da war, und nach einer Änderung der Filter beginnt die Zählung neu |
 | Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
 | Popup öffnen | Aus (Standard), nur mit den neuen Problemen (*Alle zeigen* zeigt den Rest) oder mit allen Problemen und den neuen hervorgehoben; braucht Chrome oder Edge ab Version 127 oder Firefox ab Version 149 |
 | Ton abspielen | Aus (Standard), einer von fünf eingebauten Tönen oder eine eigene MP3-Datei bis 1 MB, die in deinem Browserprofil bleibt; ohne Datei erklingt das Ding-dong. *Abspielen* spielt den gewählten Ton |
-| Schweregrad-Kacheln im Popup | Groß (Standard), schmal nur mit den Zahlen oder aus; ein Klick auf eine Kachel zeigt nur ihre Probleme |
+| Sortierung | Neueste zuerst (Standard), älteste zuerst, nach Schweregrad oder nach Host; bei gleichem Schweregrad oder Host steht das neueste Problem oben |
+| Betriebsdaten | Hinter dem Problemnamen (Standard), in eigener Spalte oder aus |
+| Schweregrad-Kacheln im Popup | Groß (Standard), schmal nur mit den Zahlen oder aus; ein Klick auf eine Kachel zeigt nur ihre Probleme, ohne die Kacheln fällt also auch dieser Filter weg |
 | Neue Probleme blinken lassen | Standardmäßig an: Neue Probleme blinken im Popup so lange, wie Zabbix sie blinken lässt (*Administration → Allgemein*, standardmäßig 2 Minuten); reduziert das System Bewegungen, sind sie stattdessen fett |
+| Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
+| Prüfen alle | 30 Sekunden bis 15 Minuten |
 | Design und Sprache | Automatisch folgt dem Browser |
 
 Das Betriebssystem kann Benachrichtigungen trotzdem zurückhalten, etwa mit „Nicht stören“ oder über seine Benachrichtigungseinstellungen für den Browser, in Unternehmen auch per Richtlinie. Das kann Problemon nicht erkennen; die Testbenachrichtigung zeigt, ob sie ankommen. Sperrt eine Richtlinie die Berechtigung selbst, funktioniert Problemon ohne Benachrichtigungen.
@@ -223,7 +230,7 @@ Ein Klick auf das Symbol öffnet das Popup. Ein Klick auf eine Schweregrad-Kache
 
 ### Funktionsweise
 
-Problemon ist eine Erweiterung nach Manifest V3 ohne Bibliotheken. Ein Hintergrundskript (in Chrome und Edge ein Service Worker) fragt die [Zabbix-API](https://www.zabbix.com/documentation/8.0/en/manual/api) im gewählten Abstand mit denselben Parametern ab, die die Problemansicht von Zabbix 8.0 nutzt (`problem.get` und `trigger.get`), hält das Ergebnis für das Popup bereit und aktualisiert das Symbol. Popup und Einstellungsseite lesen nur dieses Ergebnis; das Popup fordert beim Öffnen eine neue Prüfung an. Bestätigst du ein Problem, gibt das Popup es an das Hintergrundskript weiter, das es an Zabbix sendet (`event.acknowledge`) und neu prüft. Die eingebauten Töne entstehen im Code mit der Web-Audio-API und werden als WAV-Datei abgespielt, damit Problemon keine Tondateien mitliefert; Chrome und Edge spielen sie in einem Offscreen-Dokument ab, weil ihr Service Worker keinen Ton ausgeben kann, Firefox in seiner Hintergrundseite.
+Problemon ist eine Erweiterung nach Manifest V3 ohne Bibliotheken. Ein Hintergrundskript (in Chrome und Edge ein Service Worker) fragt die [Zabbix-API](https://www.zabbix.com/documentation/8.0/en/manual/api) im gewählten Abstand mit denselben Parametern ab, die die Problemansicht von Zabbix 8.0 nutzt (`problem.get` und `trigger.get`), hält das Ergebnis, höchstens die 500 neuesten Probleme, für das Popup bereit und aktualisiert das Symbol. Popup und Einstellungsseite lesen nur dieses Ergebnis; das Popup fordert beim Öffnen eine neue Prüfung an. Bestätigst du ein Problem, gibt das Popup es an das Hintergrundskript weiter, das es an Zabbix sendet (`event.acknowledge`) und neu prüft. Die eingebauten Töne entstehen im Code mit der Web-Audio-API und werden als WAV-Datei abgespielt, damit Problemon keine Tondateien mitliefert; Chrome und Edge spielen sie in einem Offscreen-Dokument ab, weil ihr Service Worker keinen Ton ausgeben kann, Firefox in seiner Hintergrundseite.
 
 Die Texte liegen in [`extension/lang`](extension/lang) als Dateien im Format `Schlüssel = Text`, damit jede und jeder sie übersetzen kann; siehe [LANGUAGES.md](LANGUAGES.md).
 
@@ -231,7 +238,7 @@ Die Texte liegen in [`extension/lang`](extension/lang) als Dateien im Format `Sc
 
 Problemon verbindet sich nur mit dem Zabbix-Server, den du einträgst, und erst, nachdem du dem Browser den Zugriff auf dessen Adresse erlaubt hast. Es sendet JSON-RPC-Anfragen an `api_jsonrpc.php`, mit deinem API-Token im Header `Authorization` und ohne Cookies:
 
-- `apiinfo.version` beim Verbinden, um die Version anzuzeigen
+- `apiinfo.version` beim Verbinden und beim Öffnen der Einstellungen, um die Version anzuzeigen
 - `settings.get` für Namen und Farben der Schweregrade und die Blinkdauer
 - `hostgroup.get` für die Liste der Hostgruppen und den Gruppenfilter, `host.get`, wenn du Hostgruppen ausblendest
 - `problem.get` und `trigger.get` für die Probleme, mit ihren Tags, wenn du nach Tags filterst; die Filter für Hosts, Probleme und Tags wirken im Browser und werden nicht gesendet
@@ -241,7 +248,7 @@ Mit einer `https`-Adresse sind die Anfragen verschlüsselt; mit `http` geht das 
 
 Adresse, Token, Einstellungen und eine eigene Tondatei liegen im lokalen Speicher der Erweiterung in deinem Browserprofil und werden nicht synchronisiert. Die Probleme bleiben im Sitzungsspeicher des Browsers, bis er geschlossen wird. Weitere Netzwerkzugriffe, Telemetrie oder eine Update-Prüfung gibt es nicht; Updates kommen über den Erweiterungs-Store des Browsers.
 
-Berechtigungen: `storage` für die Einstellungen und das letzte Ergebnis, `alarms` für die regelmäßige Prüfung, `notifications` für die Desktop-Benachrichtigungen, erst angefragt, wenn du sie einschaltest, `offscreen` in Chrome und Edge für die unsichtbare Seite, die den Ton abspielt, und Zugriff auf die Adresse deines Zabbix-Servers, nach dem der Browser beim Verbinden fragt.
+Berechtigungen: `storage` für die Einstellungen und das letzte Ergebnis, `alarms` für die regelmäßige Prüfung, `notifications` für die Desktop-Benachrichtigungen, erst angefragt, wenn du sie einschaltest, `offscreen` in Chrome und Edge für die unsichtbare Seite, die den Ton abspielt, und Zugriff auf die Adresse deines Zabbix-Servers, nach dem der Browser beim Verbinden fragt und den Problemon zurückgibt, wenn du die Adresse änderst.
 
 Bei der Installation zeigt Firefox an, dass Problemon Authentifizierungsdaten und persönliche Kommunikation überträgt: Das sind das API-Token und die optionale Nachricht, die du beim Bestätigen eines Problems schreibst, und beides geht nur an den Zabbix-Server, den du einträgst.
 
@@ -249,14 +256,17 @@ Bei der Installation zeigt Firefox an, dass Problemon Authentifizierungsdaten un
 
 ### Bauen
 
-Du brauchst [Node.js](https://nodejs.org) 22 oder neuer.
+Du brauchst [Node.js](https://nodejs.org) 22.18 oder neuer.
 
 ```sh
 npm ci
-npm run build   # übersetzt src nach extension/scripts
-npm test        # Unit-Tests
-npm run check   # Format und Lint mit Biome
+npm run build     # übersetzt src nach extension/scripts
+npm test          # Unit-Tests
+npm run check     # Format und Lint mit Biome
+npm run package   # schreibt das Add-on für Chrome und Edge und für Firefox nach dist/
 ```
+
+Nach dem Bauen lässt sich der Ordner `extension` in jedem Browser entpackt laden. Sein Manifest nennt den Hintergrund für Chrome und Edge und für Firefox, was Edge Add-ons ablehnt; `npm run package` schreibt deshalb die Pakete des Releases nach `dist/chromium` und `dist/firefox`, jedes nur mit den Einträgen seines Browsers.
 
 `npm run watch` übersetzt bei jeder Änderung neu. Die Symbole werden aus [`assets/icons/icon.svg`](assets/icons/icon.svg) mit [`render-icons.mjs`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/render-icons.mjs) erzeugt.
 
@@ -290,7 +300,7 @@ Die Tests erreichen Firefox über Port 4444. Ist er belegt oder reserviert, setz
 
 #### Releases
 
-Ein Release entsteht automatisch, sobald eine neue Version in [`extension/manifest.json`](extension/manifest.json) auf `main` landet. Jede Version braucht einen Abschnitt mit englischen und deutschen Notizen in [CHANGELOG.md](CHANGELOG.md), der zu den Release-Notizen wird; der Release-Workflow prüft ihn, auch in seinem Probelauf in Pull Requests. Die Release-ZIP enthält den Ordner `extension` mit den übersetzten Skripten und die `LICENSE`. Dazu gibt es eine `.sha256`-Datei, einen VirusTotal-Link in den Release-Notizen und einen Herkunftsnachweis, den `gh attestation verify problemon-<Version>.zip --repo TripleT3005/Problemon` prüft.
+Ein Release entsteht automatisch, sobald eine neue Version in [`extension/manifest.json`](extension/manifest.json) auf `main` landet. Jede Version braucht einen Abschnitt mit englischen und deutschen Notizen in [CHANGELOG.md](CHANGELOG.md), der zu den Release-Notizen wird; der Release-Workflow prüft ihn, auch in seinem Probelauf in Pull Requests. Das Release hat zwei ZIP-Dateien aus `npm run package`: `problemon-<Version>-chromium.zip` für Chrome und Edge und `problemon-<Version>-firefox.zip` für Firefox, jeweils mit dem Inhalt des Ordners `extension` samt übersetzten Skripten, aber mit dem Manifest ihres Browsers, und der `LICENSE`. Zu jeder ZIP gibt es eine `.sha256`-Datei, einen VirusTotal-Link in den Release-Notizen und einen Herkunftsnachweis, den zum Beispiel `gh attestation verify problemon-<Version>-chromium.zip --repo TripleT3005/Problemon` prüft.
 
 <!-- /web:skip -->
 

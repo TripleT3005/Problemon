@@ -24,6 +24,8 @@ describe("normalizeSettings", () => {
         badgeSeverity: 9,
         notifications: "yes",
         severityTiles: "tiny",
+        problemOrder: "random",
+        operationalData: true,
         blinkNewProblems: 1,
         includeHosts: "web-*",
         autoPopup: "always",
@@ -33,10 +35,12 @@ describe("normalizeSettings", () => {
       defaultSettings,
     );
     assert.equal(defaultSettings.severityTiles, "large");
+    assert.equal(defaultSettings.problemOrder, "newest");
+    assert.equal(defaultSettings.operationalData, "name");
     assert.equal(defaultSettings.blinkNewProblems, true);
     assert.equal(defaultSettings.autoPopup, "off");
     assert.equal(defaultSettings.sound, "off");
-    assert.equal(defaultSettings.newProblemSeverity, 3);
+    assert.deepEqual([defaultSettings.notificationSeverity, defaultSettings.autoPopupSeverity, defaultSettings.soundSeverity], [2, 2, 2]);
   });
 
   test("keeps valid values", () => {
@@ -52,8 +56,12 @@ describe("normalizeSettings", () => {
       excludeTags: ["scope:notice"],
       autoPopup: "new",
       sound: "custom",
-      newProblemSeverity: 5,
+      notificationSeverity: 3,
+      autoPopupSeverity: 4,
+      soundSeverity: 5,
       severityTiles: "slim",
+      problemOrder: "host",
+      operationalData: "column",
       blinkNewProblems: false,
       theme: "dark",
       language: "de",
@@ -69,17 +77,23 @@ describe("normalizeSettings", () => {
     assert.deepEqual(settings.excludeTags, ["scope:notice"]);
     assert.equal(settings.autoPopup, "new");
     assert.equal(settings.sound, "custom");
-    assert.equal(settings.newProblemSeverity, 5);
+    assert.deepEqual([settings.notificationSeverity, settings.autoPopupSeverity, settings.soundSeverity], [3, 4, 5]);
     assert.equal(settings.severityTiles, "slim");
+    assert.equal(settings.problemOrder, "host");
+    assert.equal(settings.operationalData, "column");
     assert.equal(settings.blinkNewProblems, false);
     assert.equal(settings.theme, "dark");
     assert.equal(settings.language, "de");
   });
 
-  test("takes the threshold of the notifications from version 0.2 for new problems", () => {
-    const settings = normalizeSettings({ notificationSeverity: 4 });
-    assert.equal(settings.newProblemSeverity, 4);
-    assert.equal("notificationSeverity" in settings, false);
+  test("takes the shared threshold of earlier versions for all three alerts", () => {
+    for (const stored of [{ newProblemSeverity: 4 }, { notificationSeverity: 4 }]) {
+      const settings = normalizeSettings(stored);
+      assert.deepEqual([settings.notificationSeverity, settings.autoPopupSeverity, settings.soundSeverity], [4, 4, 4]);
+      assert.equal("newProblemSeverity" in settings, false);
+    }
+    const changed = normalizeSettings({ newProblemSeverity: 3, soundSeverity: 5 });
+    assert.deepEqual([changed.notificationSeverity, changed.autoPopupSeverity, changed.soundSeverity], [3, 3, 5]);
   });
 
   test("allows to show no severity at all", () => {
@@ -127,6 +141,7 @@ describe("sendsTokenInPlainText", () => {
 describe("needsNewCheck", () => {
   test("asks Zabbix again only for settings that change the problems or the interval", () => {
     assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, theme: "dark", language: "de", badgeSeverity: 4, notifications: true }), false);
+    assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, problemOrder: "severity", operationalData: "column" }), false);
     assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, refreshSeconds: 300 }), true);
     assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, severities: [5] }), true);
     assert.equal(needsNewCheck(defaultSettings, { ...defaultSettings, apiToken: "other" }), true);

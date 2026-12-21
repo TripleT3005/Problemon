@@ -65,12 +65,34 @@ function refresh() {
 }
 
 // Options page
+function openTab(name) {
+  return options.click(`#tab-${name}`);
+}
+
 async function connect(serverUrl, apiToken) {
+  if (await options.locator("#change-connection").isVisible()) {
+    await options.click("#change-connection");
+  }
   await options.fill("#server-url", serverUrl);
   await options.fill("#api-token", apiToken);
   await options.click("#connect");
   await options.waitForFunction(() => ["ok", "error"].includes(document.querySelector("#connection-status")?.dataset.kind ?? ""));
   return options.locator("#connection-status");
+}
+
+/** Holds back the next request of the settings page to Zabbix, like a slow server, until the test answers it. */
+async function holdFirstRequest() {
+  const pattern = "**/api_jsonrpc.php";
+  const { promise: request, resolve } = Promise.withResolvers();
+  await options.route(pattern, (route) => resolve(route), { times: 1 });
+  return {
+    request,
+    answer: async (respond) => {
+      await respond(await request);
+      // The page has handled the answer once it has had a turn of its own.
+      await options.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+    },
+  };
 }
 
 async function setGroup(name, choice) {
@@ -95,6 +117,63 @@ function backgroundBrightness(page) {
     const [red, green, blue] = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number);
     return red + green + blue;
   });
+}
+
+// New problems
+/** Raises the memory problem of the test Zabbix, runs the checks and waits until it is resolved again. */
+async function withNewProblem(check) {
+  const [item] = await callZabbix(zabbixUrl, "item.get", { output: ["itemid"], filter: { key_: "vm.memory.utilization" } }, token);
+  const clock = Math.floor(Date.now() / 1000);
+  await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "96.3", clock }], token);
+  try {
+    const problem = await waitFor(
+      "the new problem",
+      async () => {
+        await refresh();
+        return (await readState())?.problems.find((candidate) => candidate.name === "High memory utilization");
+      },
+      stateTimeoutSeconds,
+    );
+    await check(problem);
+  } finally {
+    await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
+  }
+  await waitFor(
+    "the resolved problem",
+    async () => {
+      await refresh();
+      return (await readState())?.problems.length === visibleProblems;
+    },
+    stateTimeoutSeconds,
+  );
+}
+
+/**
+ * Waits for the popup that the extension opened by itself, and closes it. Playwright does not hand out popups of the
+ * toolbar as pages, so this finds the popup through the DevTools protocol and checks that it took the request.
+ */
+async function closeOpenedPopup() {
+  const session = await context.newCDPSession(options);
+  const popupTarget = await waitFor(
+    "the opened popup",
+    async () => {
+      const { targetInfos } = await session.send("Target.getTargets");
+      return targetInfos.find((target) => target.type === "page" && target.url.endsWith("/pages/popup.html")) ?? null;
+    },
+    stateTimeoutSeconds,
+  );
+  await waitFor(
+    "the request taken by the popup",
+    async () => !("popupRequest" in (await options.evaluate(() => chrome.storage.session.get("popupRequest")))),
+    10,
+  );
+  await session.send("Target.closeTarget", { targetId: popupTarget.targetId });
+  await session.detach();
+}
+
+async function eventNotifications() {
+  const notifications = await options.evaluate(() => chrome.notifications.getAll());
+  return Object.keys(notifications).filter((id) => id.startsWith("event:"));
 }
 
 // Setup
@@ -145,20 +224,120 @@ test("connects to Zabbix 8.0 and lists the host groups", async () => {
   await screenshot(options, "options-light-en");
 });
 
+test("shrinks the working connection to one line that can be opened again", async () => {
+  const card = options.locator("#connection");
+  const change = options.getByRole("button", { name: "Change", exact: true });
+  const cancel = options.getByRole("button", { name: "Cancel", exact: true });
+  assert.equal(await options.locator("#connection-form").isVisible(), false);
+  assert.equal(await options.locator("#connection-address").textContent(), zabbixUrl);
+  // The test Zabbix uses http, which only matters when it does not run on the same computer as the browser.
+  const isLocal = new URL(zabbixUrl).hostname === "localhost";
+  assert.equal(await options.getByText("unencrypted", { exact: true }).isVisible(), !isLocal);
+  assert.ok((await card.boundingBox()).height < 60, "one line");
+  assert.ok(await change.evaluate((button) => button === document.activeElement), "the focus moves on from the hidden form");
+
+  await change.click();
+  assert.equal(await options.inputValue("#server-url"), zabbixUrl);
+  assert.equal(await options.locator("#connection-status").textContent(), "");
+  assert.ok(await options.locator("#server-url").evaluate((input) => input === document.activeElement));
+  await screenshot(card, "options-connection-edit-en");
+  await options.fill("#server-url", "https://other.example.com");
+  await options.getByRole("button", { name: "Show", exact: true }).click();
+  assert.equal(await options.getAttribute("#api-token", "type"), "text");
+  await cancel.click();
+  assert.equal(await options.locator("#connection-form").isVisible(), false);
+  assert.match(await options.locator("#connection-status").textContent(), /Connected to Zabbix 8\.0/);
+  assert.equal((await storedSettings()).serverUrl, zabbixUrl, "cancelling keeps the connection");
+  await change.click();
+  assert.equal(await options.inputValue("#server-url"), zabbixUrl, "the form starts from the stored address again");
+  assert.equal(await options.getAttribute("#api-token", "type"), "password", "and hides the token again");
+  await cancel.click();
+
+  // The page connects by itself when it is opened again.
+  await options.reload();
+  await options.locator('#connection-status[data-kind="ok"]').waitFor();
+  assert.equal(await options.locator("#connection-form").isVisible(), false);
+});
+
+test("keeps an opened connection form and a new connection while an earlier check still runs", async () => {
+  const form = options.locator("#connection-form");
+  const connected = options.locator('#connection-status[data-kind="ok"]');
+  const change = options.getByRole("button", { name: "Change", exact: true });
+
+  let held = await holdFirstRequest();
+  await options.reload();
+  await held.request;
+  await change.click();
+  await options.fill("#server-url", "https://other.example.com");
+  await held.answer((route) => route.continue());
+  await options.getByRole("cell", { name: "Production", exact: true }).waitFor();
+  assert.ok(await form.isVisible(), "the finished check leaves the form open");
+  assert.equal(await options.inputValue("#server-url"), "https://other.example.com");
+  assert.ok(await options.locator("#server-url").evaluate((input) => input === document.activeElement));
+
+  held = await holdFirstRequest();
+  await options.reload();
+  await held.request;
+  assert.equal(await (await connect(zabbixUrl, token)).getAttribute("data-kind"), "ok");
+  await held.answer((route) => route.abort());
+  assert.equal(await form.isVisible(), false, "the failure of the earlier check does not count any more");
+  await connected.waitFor();
+  assert.ok((await options.locator("#groups tr").count()) > 0);
+});
+
+test("follows a connection that another settings page changes", async () => {
+  const other = await openPage("options.html");
+  const result = (kind) => other.locator(`#connection-status[data-kind="${kind}"]`);
+  await result("ok").waitFor();
+  assert.equal(await (await connect(zabbixUrl, "0".repeat(64))).getAttribute("data-kind"), "error");
+  await result("error").waitFor();
+  assert.equal(await other.inputValue("#api-token"), "0".repeat(64));
+  assert.equal(await other.locator("#groups tr").count(), 0);
+  assert.equal(await (await connect(zabbixUrl, token)).getAttribute("data-kind"), "ok");
+  await other.locator("#groups tr").first().waitFor();
+  assert.ok(await other.locator("#connection-form").isVisible(), "an open form is left alone");
+  await other.close();
+});
+
+test("divides the settings into tabs", async () => {
+  const tabs = options.getByRole("tab");
+  assert.deepEqual(await tabs.allTextContents(), ["Shown problems", "New problems", "Popup and icon", "General"]);
+  const visiblePanels = () => options.locator('[role="tabpanel"]:visible').evaluateAll((panels) => panels.map((panel) => panel.id));
+  assert.deepEqual(await visiblePanels(), ["panel-filters"]);
+  await tabs.nth(1).click();
+  assert.deepEqual(await visiblePanels(), ["panel-alerts"]);
+  await options.keyboard.press("ArrowRight");
+  assert.deepEqual(await visiblePanels(), ["panel-display"]);
+  assert.equal(await options.getByRole("tab", { selected: true }).textContent(), "Popup and icon");
+  await options.keyboard.press("End");
+  assert.deepEqual(await visiblePanels(), ["panel-general"]);
+  assert.equal(new URL(options.url()).hash, "", "Firefox finds the open page again only by its plain address");
+  await options.reload();
+  await options.locator("#panel-general").waitFor();
+  assert.deepEqual(await visiblePanels(), ["panel-general"], "a reload keeps the tab");
+  await options.locator('#connection-status[data-kind="ok"]').waitFor();
+  await options.setViewportSize({ width: 420, height: 800 });
+  assert.ok(await options.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "nothing sticks out of a narrow window");
+  await screenshot(options, "options-narrow-en");
+  await options.setViewportSize(pageViewport);
+});
+
 test("keeps clicks beside a setting on the card", async () => {
-  const card = await options.locator(".card", { has: options.locator("#badge-count") }).boundingBox();
-  const checkRow = options.locator("label.check", { has: options.locator("#notifications") });
-  for (const control of [options.locator('label[for="badge-count"]'), checkRow]) {
+  await openTab("display");
+  const card = await options.locator(".card", { has: options.locator("#severity-tiles") }).boundingBox();
+  const checkRow = options.locator("label.check", { has: options.locator("#blink-new-problems") });
+  for (const control of [options.locator('label[for="severity-tiles"]'), checkRow]) {
     const box = await control.boundingBox();
-    assert.ok(box.x + box.width < card.x + card.width / 2, "the label ends in the left half of the card");
+    assert.ok(box.x + box.width < card.x + card.width * 0.75, "the label ends well before the edge of the card");
   }
-  const checked = await options.isChecked("#notifications");
+  const checked = await options.isChecked("#blink-new-problems");
   const row = await checkRow.boundingBox();
   await options.mouse.click(card.x + card.width - 40, row.y + row.height / 2);
-  assert.equal(await options.isChecked("#notifications"), checked);
+  assert.equal(await options.isChecked("#blink-new-problems"), checked);
 });
 
 test("keeps quick changes in a row and the focus", async () => {
+  await openTab("filters");
   // Two changes in the same task, faster than any storage event, so that neither may start from the old settings.
   await options.evaluate(() => {
     for (const input of [...document.querySelectorAll(".severity-choice input")].slice(0, 2)) {
@@ -229,10 +408,11 @@ test("shows the problems like the problem view of Zabbix", async () => {
 });
 
 test("counts only problems from the chosen severity on the icon", async () => {
+  await openTab("display");
   assert.deepEqual(await options.locator("#badge-severity option").allTextContents(), ["All", "Information", "Warning", "Average", "High", "Disaster"]);
   await options.selectOption("#badge-severity", "4");
   await waitFor("the number of high problems", async () => (await badge()).text === "4", stateTimeoutSeconds);
-  await screenshot(options.locator(".card", { has: options.locator("#badge-severity") }), "options-updates-en");
+  await screenshot(options.locator(".card", { has: options.locator("#badge-severity") }), "options-icon-en");
   await options.selectOption("#badge-severity", "0");
   await waitFor("the number of all problems", async () => (await badge()).text === String(visibleProblems), stateTimeoutSeconds);
 });
@@ -246,7 +426,8 @@ test("filters by severity and search in the popup", async () => {
   assert.equal(await rows(popup).count(), 3);
   assert.match(await popup.locator("#shown").textContent(), /Shown: 3 of 9/);
   await screenshot(popup.locator("body"), "popup-filter-high-en");
-  await popup.locator(".severity-tile").nth(1).click();
+  await popup.keyboard.press("Enter");
+  assert.equal(await rows(popup).count(), visibleProblems, "the clicked tile keeps the focus while the list is shown anew");
   await popup.fill("#search", "printer");
   assert.equal(await rows(popup).count(), 2);
   await popup.fill("#search", "zzz");
@@ -256,8 +437,11 @@ test("filters by severity and search in the popup", async () => {
 });
 
 test("shows the severity tiles large, slim or not at all", async () => {
+  await openTab("display");
   assert.deepEqual(await options.locator("#severity-tiles option").allTextContents(), ["Large", "Slim, only the numbers", "Off"]);
   assert.equal(await options.inputValue("#severity-tiles"), "large");
+  const offHint = options.locator("#severity-tiles-hint");
+  assert.equal(await offHint.isVisible(), false);
   const popup = await openPage("popup.html", popupViewport);
   await rows(popup)
     .nth(visibleProblems - 1)
@@ -279,13 +463,84 @@ test("shows the severity tiles large, slim or not at all", async () => {
 
   await options.selectOption("#severity-tiles", "off");
   await tiles.waitFor({ state: "hidden" });
+  await offHint.getByText("can no longer be filtered by severity").waitFor();
+  await screenshot(options, "options-tiles-off-en");
   assert.equal(await rows(popup).count(), visibleProblems, "the filter of the tiles ends with them");
   await screenshot(popup.locator("body"), "popup-tiles-off-en");
   await options.selectOption("#severity-tiles", "large");
   await popup.close();
 });
 
+test("sorts the list as chosen", async () => {
+  await openTab("display");
+  assert.deepEqual(await options.locator("#problem-order option").allTextContents(), ["Newest first", "Oldest first", "By severity", "By host"]);
+  assert.equal(await options.inputValue("#problem-order"), "newest");
+  const popup = await openPage("popup.html", popupViewport);
+  const ends = async () => {
+    const names = await rows(popup).locator(".problem-cell a").allTextContents();
+    return [names.at(0), names.at(-1)].map((name) => name.replace(/ \(.*\)$/, ""));
+  };
+  const expectEnds = (first, last) =>
+    waitFor(`${first} … ${last}`, async () => (await rows(popup).count()) === visibleProblems && (await ends()).join() === [first, last].join(), 10);
+  await expectEnds("HTTP service is down", "Toner is low");
+  await options.selectOption("#problem-order", "oldest");
+  await expectEnds("Toner is low", "HTTP service is down");
+  await options.selectOption("#problem-order", "severity");
+  const severities = async () => {
+    const titles = await rows(popup)
+      .locator(".problem-cell")
+      .evaluateAll((cells) => cells.map((cell) => cell.title));
+    return titles.join();
+  };
+  await waitFor(
+    "the most severe problems first",
+    async () => (await severities()) === "Disaster,High,High,High,Average,Warning,Warning,Information,Not classified",
+    10,
+  );
+  await options.selectOption("#problem-order", "host");
+  await waitFor(
+    "the hosts in their order",
+    async () => {
+      const hosts = await rows(popup).locator(".host-cell").allTextContents();
+      return [...new Set(hosts)].join() === "core-switch,db-01,printer-2nd-floor,web-01,web-02";
+    },
+    10,
+  );
+  await options.selectOption("#problem-order", "newest");
+  await expectEnds("HTTP service is down", "Toner is low");
+  await popup.close();
+});
+
+test("shows operational data behind the name, in a column or not at all", async () => {
+  await openTab("display");
+  const choices = await options.locator("#operational-data option").allTextContents();
+  assert.deepEqual(choices, ["Behind the problem name", "In a separate column", "Off"]);
+  const popup = await openPage("popup.html", popupViewport);
+  const heading = popup.getByRole("columnheader", { name: "Operational data" });
+  const disk = rows(popup).filter({ hasText: "Disk space is critically low" });
+  await disk.waitFor();
+  assert.equal(await heading.count(), 0);
+
+  await options.selectOption("#operational-data", "column");
+  await heading.waitFor();
+  assert.equal(await disk.locator(".problem-cell").textContent(), "Disk space is critically low on /var");
+  assert.equal(await disk.locator(".opdata-cell").textContent(), "Used: 97.2 %");
+  assert.ok(await popup.locator(".table-scroll").evaluate((table) => table.scrollWidth <= table.clientWidth), "all columns fit into the popup");
+  await screenshot(popup.locator("body"), "popup-opdata-column-en");
+  await popup.fill("#search", "97.2");
+  assert.equal(await rows(popup).count(), 1);
+
+  await options.selectOption("#operational-data", "off");
+  await popup.locator("#empty").waitFor();
+  assert.equal(await heading.count(), 0);
+  await popup.fill("#search", "");
+  assert.equal(await disk.textContent().then((text) => text.includes("97.2")), false);
+  await options.selectOption("#operational-data", "name");
+  await popup.close();
+});
+
 test("applies the host group filter", async () => {
+  await openTab("filters");
   await setGroup("Production", "include");
   let state = await waitForState("the included group", (next) => next.problems.length === 6);
   assert.ok(state.problems.every((problem) => ["web-01", "web-02", "db-01"].includes(problem.hosts[0].name)));
@@ -342,6 +597,7 @@ test("filters hosts, problems and tags with wildcards", async () => {
 });
 
 test("follows the colour scheme of the browser and the theme setting", async () => {
+  await openTab("general");
   const popup = await openPage("popup.html", popupViewport);
   await rows(popup)
     .nth(visibleProblems - 1)
@@ -359,15 +615,20 @@ test("follows the colour scheme of the browser and the theme setting", async () 
   await options.emulateMedia({ colorScheme: "light" });
   await options.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   await screenshot(options, "options-dark-en");
-  await screenshot(options.locator(".card", { has: options.locator("#server-url") }), "options-connection-dark-en");
+  for (const tab of ["filters", "alerts", "display"]) {
+    await openTab(tab);
+    await screenshot(options, `options-${tab}-dark-en`);
+  }
+  await openTab("general");
   await options.selectOption("#theme", "auto");
   await popup.close();
 });
 
 test("switches to German in the settings", async () => {
+  await openTab("general");
   await options.selectOption("#language", "de");
   await options.waitForFunction(() => document.documentElement.lang === "de");
-  assert.equal(await options.locator("#connection-status").textContent(), "", "no status in the previous language");
+  assert.match(await options.locator("#connection-status").textContent(), /Verbunden mit Zabbix 8\.0/);
   const popup = await openPage("popup.html", popupViewport);
   await rows(popup)
     .nth(visibleProblems - 1)
@@ -385,7 +646,10 @@ test("switches to German in the settings", async () => {
   await screenshot(popup.locator("body"), "popup-light-de");
   await popup.emulateMedia({ colorScheme: "dark" });
   await screenshot(popup.locator("body"), "popup-dark-de");
-  await screenshot(options, "options-light-de");
+  for (const tab of ["filters", "alerts", "display", "general"]) {
+    await openTab(tab);
+    await screenshot(options, `options-${tab}-light-de`);
+  }
   await options.selectOption("#language", "");
   await options.waitForFunction(() => document.documentElement.lang === "en");
   await popup.close();
@@ -430,43 +694,14 @@ test("links to the event and the host in Zabbix", async () => {
 });
 
 test("opens the popup with only the new problems", async () => {
+  await openTab("alerts");
   const autoPopup = options.getByRole("combobox", { name: "Open the popup", exact: true });
   assert.equal(await autoPopup.isEnabled(), true);
   assert.match(await options.locator("#auto-popup-hint").textContent(), /as if you had clicked the icon/);
   await autoPopup.selectOption("new");
   await screenshot(options.locator(".card", { has: autoPopup }), "options-new-problems-en");
-  const [item] = await callZabbix(zabbixUrl, "item.get", { output: ["itemid"], filter: { key_: "vm.memory.utilization" } }, token);
-  const clock = Math.floor(Date.now() / 1000);
-  await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "96.3", clock }], token);
-  try {
-    await waitFor(
-      "the new problem",
-      async () => {
-        await refresh();
-        return (await readState())?.problems.some((problem) => problem.name === "High memory utilization");
-      },
-      stateTimeoutSeconds,
-    );
-    // Playwright does not hand out popups of the toolbar as pages, so the test finds the popup through the DevTools
-    // protocol and checks that it took the request; the list is checked on a popup page opened with the same request.
-    const session = await context.newCDPSession(options);
-    const popupTarget = await waitFor(
-      "the opened popup",
-      async () => {
-        const { targetInfos } = await session.send("Target.getTargets");
-        return targetInfos.find((target) => target.type === "page" && target.url.endsWith("/pages/popup.html")) ?? null;
-      },
-      stateTimeoutSeconds,
-    );
-    await waitFor(
-      "the request taken by the popup",
-      async () => !("popupRequest" in (await options.evaluate(() => chrome.storage.session.get("popupRequest")))),
-      10,
-    );
-    await session.send("Target.closeTarget", { targetId: popupTarget.targetId });
-    await session.detach();
-
-    const eventid = (await readState()).problems.find((problem) => problem.name === "High memory utilization").eventid;
+  await withNewProblem(async ({ eventid }) => {
+    await closeOpenedPopup();
     const request = (mode) =>
       options.evaluate(
         ([chosen, id]) => chrome.storage.session.set({ popupRequest: { mode: chosen, eventids: [id], createdAt: Date.now() } }),
@@ -498,21 +733,12 @@ test("opens the popup with only the new problems", async () => {
     assert.equal(await all.locator("#new-only").isHidden(), true);
     assert.deepEqual(await all.locator("#problems tr.is-new .problem-cell").allTextContents(), ["High memory utilization (Used: 96.3 %)"]);
     await all.close();
-  } finally {
-    await autoPopup.selectOption("off");
-    await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
-  }
-  await waitFor(
-    "the resolved problem",
-    async () => {
-      await refresh();
-      return (await readState())?.problems.length === visibleProblems;
-    },
-    stateTimeoutSeconds,
-  );
+  });
+  await autoPopup.selectOption("off");
 });
 
 test("plays the chosen sound and an own MP3 file", async () => {
+  await openTab("alerts");
   const sound = options.getByRole("combobox", { name: "Play a sound", exact: true });
   assert.equal(await sound.inputValue(), "off");
   assert.equal(await options.isDisabled("#test-sound"), true);
@@ -605,6 +831,7 @@ test("acknowledges a problem with a message from the popup", async () => {
 });
 
 test("explains a declined notification permission", async () => {
+  await openTab("alerts");
   // Stands in for a click on "Deny" or a policy that blocks the permission.
   await options.evaluate(() => {
     Object.defineProperty(chrome.permissions, "request", { value: async () => false });
@@ -625,7 +852,8 @@ test("sends notifications only after they are switched on", async () => {
   assert.equal(await options.isDisabled("#test-notification"), true);
   await options.check("#notifications");
   await options.waitForFunction(() => !document.querySelector("#test-notification").disabled);
-  assert.equal(await options.inputValue("#new-problem-severity"), "3");
+  assert.equal(await options.isEnabled("#notification-severity"), true);
+  assert.equal(await options.inputValue("#notification-severity"), "2");
   await options.click("#test-notification");
   await options.locator("#notification-status").getByText("Test notification sent").waitFor();
   assert.ok("test" in (await options.evaluate(() => chrome.notifications.getAll())));
@@ -633,54 +861,66 @@ test("sends notifications only after they are switched on", async () => {
 });
 
 test("notifies about a new problem", async () => {
-  const [item] = await callZabbix(zabbixUrl, "item.get", { output: ["itemid"], filter: { key_: "vm.memory.utilization" } }, token);
-  const clock = Math.floor(Date.now() / 1000);
-  await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "96.3", clock }], token);
-  try {
-    await waitFor(
-      "the new problem",
-      async () => {
-        await refresh();
-        return (await readState())?.problems.some((problem) => problem.name === "High memory utilization");
-      },
-      stateTimeoutSeconds,
-    );
-    const notifications = await options.evaluate(() => chrome.notifications.getAll());
-    assert.ok(
-      Object.keys(notifications).some((id) => id.startsWith("event:")),
-      JSON.stringify(notifications),
-    );
+  await withNewProblem(async () => {
+    assert.equal((await waitFor("the notification", async () => (await eventNotifications()).length > 0 && eventNotifications(), 10)).length, 1);
     const { knownEventFilter } = await options.evaluate(() => chrome.storage.session.get("knownEventFilter"));
     assert.match(knownEventFilter, /^[0-9a-f]{64}$/, "only a digest of the filter key, which names the token");
-  } finally {
-    await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
-  }
-  await waitFor(
-    "the resolved problem",
-    async () => {
-      await refresh();
-      return (await readState())?.problems.length === visibleProblems;
-    },
-    stateTimeoutSeconds,
-  );
+  });
+});
+
+test("announces new problems in each way from its own severity", async () => {
+  await openTab("alerts");
+  const severity = (name) => options.getByRole("combobox", { name: `${name} From severity`, exact: true });
+  assert.equal(await severity("Popup").isDisabled(), true, "no severity for an alert that is off");
+  assert.equal(await severity("Sound").isDisabled(), true);
+  await options.evaluate(async () => {
+    const shown = Object.keys(await chrome.notifications.getAll());
+    await Promise.all(shown.map((id) => chrome.notifications.clear(id)));
+  });
+  await severity("Desktop notification").selectOption("5");
+  await options.selectOption("#auto-popup", "new");
+  await severity("Popup").selectOption("4");
+  await waitFor("the thresholds", async () => (await storedSettings()).autoPopupSeverity === 4, 10);
+  assert.equal((await storedSettings()).notificationSeverity, 5);
+  await screenshot(options, "options-alerts-en");
+  // The problem is of severity high, so only the popup announces it.
+  await withNewProblem(async () => {
+    await closeOpenedPopup();
+    assert.deepEqual(await eventNotifications(), []);
+  });
+  await options.selectOption("#auto-popup", "off");
+
+  await options.evaluate(() => {
+    window.playedSounds = [];
+    chrome.runtime.onMessage.addListener((message) => {
+      if (message.type === "play-sound") {
+        window.playedSounds.push(message.sound);
+      }
+    });
+  });
+  const playedSounds = () => options.evaluate(() => window.playedSounds);
+  await options.selectOption("#sound", "ping");
+  await severity("Sound").selectOption("5");
+  await waitFor("the threshold of the sound", async () => (await storedSettings()).soundSeverity === 5, 10);
+  await withNewProblem(async () => assert.deepEqual(await eventNotifications(), []));
+  assert.deepEqual(await playedSounds(), []);
+  await severity("Sound").selectOption("4");
+  await waitFor("the threshold of the sound", async () => (await storedSettings()).soundSeverity === 4, 10);
+  await withNewProblem(async () => {
+    await waitFor("the sound", async () => (await playedSounds()).length > 0, 10);
+    assert.deepEqual(await playedSounds(), ["ping"]);
+    assert.deepEqual(await eventNotifications(), []);
+  });
+  await options.selectOption("#sound", "off");
+  await severity("Desktop notification").selectOption("2");
 });
 
 test("lets a new problem blink for the blink period of Zabbix", async () => {
+  await openTab("display");
   assert.equal((await readState()).blinkSeconds, 120);
   assert.equal(await options.isChecked("#blink-new-problems"), true);
   assert.match(await options.locator("#blink-hint").textContent(), /currently 2m;/);
-  const [item] = await callZabbix(zabbixUrl, "item.get", { output: ["itemid"], filter: { key_: "vm.memory.utilization" } }, token);
-  const clock = Math.floor(Date.now() / 1000);
-  await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "96.3", clock }], token);
-  try {
-    await waitFor(
-      "the new problem",
-      async () => {
-        await refresh();
-        return (await readState())?.problems.some((problem) => problem.name === "High memory utilization");
-      },
-      stateTimeoutSeconds,
-    );
+  await withNewProblem(async () => {
     const popup = await openPage("popup.html", popupViewport);
     const fresh = rows(popup).filter({ hasText: "High memory utilization" });
     await fresh.waitFor();
@@ -701,17 +941,7 @@ test("lets a new problem blink for the blink period of Zabbix", async () => {
     await popup.locator("#problems tr.is-new").waitFor({ state: "detached" });
     await options.check("#blink-new-problems");
     await popup.close();
-  } finally {
-    await pushValues(zabbixUrl, [{ itemid: item.itemid, value: "61.5", clock: clock + 1 }], token);
-  }
-  await waitFor(
-    "the resolved problem",
-    async () => {
-      await refresh();
-      return (await readState())?.problems.length === visibleProblems;
-    },
-    stateTimeoutSeconds,
-  );
+  });
 });
 
 test("reports a rejected token and recovers", async () => {
@@ -729,6 +959,37 @@ test("reports a rejected token and recovers", async () => {
   assert.equal(await (await connect(zabbixUrl, token)).getAttribute("data-kind"), "ok");
   await waitForState("the recovery", (next) => next.error === null);
   assert.equal((await badge()).text, String(visibleProblems));
+});
+
+test("gives back the access to a server whose address was replaced", async () => {
+  // Stands in for the prompt of the browser, which the tests cannot answer.
+  await options.evaluate(() => {
+    window.removedOrigins = [];
+    Object.defineProperty(chrome.permissions, "request", { value: async () => true });
+    Object.defineProperty(chrome.permissions, "remove", { value: async ({ origins }) => window.removedOrigins.push(...origins) });
+  });
+  const removedOrigins = () => options.evaluate(() => window.removedOrigins);
+  const zabbixOrigin = `http://${new URL(zabbixUrl).hostname}/*`;
+  assert.equal(await (await connect("http://replaced.invalid/zabbix", token)).getAttribute("data-kind"), "error");
+  assert.deepEqual(await removedOrigins(), [zabbixOrigin]);
+  assert.equal(await (await connect("http://replaced.invalid", token)).getAttribute("data-kind"), "error");
+  assert.deepEqual(await removedOrigins(), [zabbixOrigin], "another path of the same server keeps the access");
+  assert.equal(await (await connect(zabbixUrl, token)).getAttribute("data-kind"), "ok");
+  assert.deepEqual(await removedOrigins(), [zabbixOrigin, "http://replaced.invalid/*"]);
+  await options.reload();
+  await waitForState("the recovery", (next) => next.error === null);
+});
+
+test("checks regularly again after the browser dropped the alarm", async () => {
+  const alarm = () => options.evaluate(() => chrome.alarms.get("poll"));
+  assert.ok(await alarm());
+  const session = await context.newCDPSession(options);
+  await session.send("ServiceWorker.enable");
+  await session.send("ServiceWorker.stopAllWorkers");
+  await options.evaluate(() => chrome.alarms.clear("poll"));
+  await refresh();
+  await waitFor("the alarm", alarm, 10);
+  await session.detach();
 });
 
 test("uses German in a German browser", async () => {

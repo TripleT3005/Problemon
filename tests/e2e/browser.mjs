@@ -1,11 +1,12 @@
 // Starts Chromium with the built extension, for the end-to-end tests and the store screenshots, and prepares the
 // extension for the tests in Firefox.
 
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { writePackage } from "../../scripts/package.ts";
 import { testZabbixUrl } from "../zabbix/api.mjs";
 
 // Constants
@@ -17,12 +18,13 @@ export const popupViewport = { width: 680, height: 600 };
 
 // Browser
 /**
- * A copy of the extension that already holds the permissions for the test Zabbix at the given address and for
- * notifications, because the permission prompt of the browser is browser UI that the tests cannot answer.
+ * The package of the extension for the browser engine ("chromium" or "firefox"), which already holds the permissions
+ * for the test Zabbix at the given address and for notifications, because the permission prompt of the browser is
+ * browser UI that the tests cannot answer.
  */
-export function prepareExtension(serverUrl = zabbixUrl) {
-  const folder = mkdtempSync(join(tmpdir(), "problemon-extension-"));
-  cpSync(join(root, "extension"), folder, { recursive: true });
+export function prepareExtension(target, serverUrl = zabbixUrl) {
+  const folder = join(mkdtempSync(join(tmpdir(), "problemon-extension-")), target);
+  writePackage(target, folder);
   const manifestPath = join(folder, "manifest.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const url = new URL(serverUrl);
@@ -34,7 +36,7 @@ export function prepareExtension(serverUrl = zabbixUrl) {
 
 /** Starts a browser with a new profile in the given language; returns it with the id of the extension. */
 export async function launchExtension(language, deviceScaleFactor = 1) {
-  const extensionFolder = prepareExtension();
+  const extensionFolder = prepareExtension("chromium");
   const browser = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "problemon-profile-")), {
     // Only the new headless mode of Chromium runs extensions; branded Chrome ignores --load-extension.
     channel: "chromium",

@@ -18,7 +18,7 @@ function placeholders(text: string): string[] {
 const dynamicKeys = [
   ...[0, 1, 2, 3, 4, 5].map((level) => `severity.${level}`),
   ...["day", "hour", "minute", "second"].map((unit) => `duration.${unit}`),
-  ...["network", "timeout", "http", "response", "api", "notConfigured", "permission"].map((kind) => `error.${kind}`),
+  ...["network", "timeout", "redirect", "http", "response", "api", "notConfigured", "permission"].map((kind) => `error.${kind}`),
 ];
 
 function usedKeys(): string[] {
