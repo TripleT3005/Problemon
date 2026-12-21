@@ -65,7 +65,14 @@ function refresh() {
 }
 
 // Options page
+function openTab(name) {
+  return options.click(`#tab-${name}`);
+}
+
 async function connect(serverUrl, apiToken) {
+  if (await options.locator("#change-connection").isVisible()) {
+    await options.click("#change-connection");
+  }
   await options.fill("#server-url", serverUrl);
   await options.fill("#api-token", apiToken);
   await options.click("#connect");
@@ -145,20 +152,74 @@ test("connects to Zabbix 8.0 and lists the host groups", async () => {
   await screenshot(options, "options-light-en");
 });
 
+test("shrinks the working connection to one line that can be opened again", async () => {
+  const card = options.locator("#connection");
+  const change = options.getByRole("button", { name: "Change", exact: true });
+  const cancel = options.getByRole("button", { name: "Cancel", exact: true });
+  assert.equal(await options.locator("#connection-form").isVisible(), false);
+  assert.equal(await options.locator("#connection-address").textContent(), zabbixUrl);
+  assert.equal(await options.getByText("unencrypted", { exact: true }).isVisible(), true, "the test Zabbix uses http");
+  assert.ok((await card.boundingBox()).height < 60, "one line");
+  assert.ok(await change.evaluate((button) => button === document.activeElement), "the focus moves on from the hidden form");
+
+  await change.click();
+  assert.equal(await options.inputValue("#server-url"), zabbixUrl);
+  assert.equal(await options.locator("#connection-status").textContent(), "");
+  assert.ok(await options.locator("#server-url").evaluate((input) => input === document.activeElement));
+  await screenshot(card, "options-connection-edit-en");
+  await options.fill("#server-url", "https://other.example.com");
+  await cancel.click();
+  assert.equal(await options.locator("#connection-form").isVisible(), false);
+  assert.match(await options.locator("#connection-status").textContent(), /Connected to Zabbix 8\.0/);
+  assert.equal((await storedSettings()).serverUrl, zabbixUrl, "cancelling keeps the connection");
+  await change.click();
+  assert.equal(await options.inputValue("#server-url"), zabbixUrl, "the form starts from the stored address again");
+  await cancel.click();
+
+  // The page connects by itself when it is opened again.
+  await options.reload();
+  await options.locator('#connection-status[data-kind="ok"]').waitFor();
+  assert.equal(await options.locator("#connection-form").isVisible(), false);
+});
+
+test("divides the settings into tabs", async () => {
+  const tabs = options.getByRole("tab");
+  assert.deepEqual(await tabs.allTextContents(), ["Shown problems", "New problems", "Popup and icon", "General"]);
+  const visiblePanels = () => options.locator('[role="tabpanel"]:visible').evaluateAll((panels) => panels.map((panel) => panel.id));
+  assert.deepEqual(await visiblePanels(), ["panel-filters"]);
+  await tabs.nth(1).click();
+  assert.deepEqual(await visiblePanels(), ["panel-alerts"]);
+  await options.keyboard.press("ArrowRight");
+  assert.deepEqual(await visiblePanels(), ["panel-display"]);
+  assert.equal(await options.getByRole("tab", { selected: true }).textContent(), "Popup and icon");
+  await options.keyboard.press("End");
+  assert.deepEqual(await visiblePanels(), ["panel-general"]);
+  await options.reload();
+  await options.locator("#panel-general").waitFor();
+  assert.deepEqual(await visiblePanels(), ["panel-general"], "a reload keeps the tab");
+  await options.locator('#connection-status[data-kind="ok"]').waitFor();
+  await options.setViewportSize({ width: 420, height: 800 });
+  assert.ok(await options.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "nothing sticks out of a narrow window");
+  await screenshot(options, "options-narrow-en");
+  await options.setViewportSize(pageViewport);
+});
+
 test("keeps clicks beside a setting on the card", async () => {
-  const card = await options.locator(".card", { has: options.locator("#badge-count") }).boundingBox();
-  const checkRow = options.locator("label.check", { has: options.locator("#notifications") });
-  for (const control of [options.locator('label[for="badge-count"]'), checkRow]) {
+  await openTab("display");
+  const card = await options.locator(".card", { has: options.locator("#severity-tiles") }).boundingBox();
+  const checkRow = options.locator("label.check", { has: options.locator("#blink-new-problems") });
+  for (const control of [options.locator('label[for="severity-tiles"]'), checkRow]) {
     const box = await control.boundingBox();
-    assert.ok(box.x + box.width < card.x + card.width / 2, "the label ends in the left half of the card");
+    assert.ok(box.x + box.width < card.x + card.width * 0.75, "the label ends well before the edge of the card");
   }
-  const checked = await options.isChecked("#notifications");
+  const checked = await options.isChecked("#blink-new-problems");
   const row = await checkRow.boundingBox();
   await options.mouse.click(card.x + card.width - 40, row.y + row.height / 2);
-  assert.equal(await options.isChecked("#notifications"), checked);
+  assert.equal(await options.isChecked("#blink-new-problems"), checked);
 });
 
 test("keeps quick changes in a row and the focus", async () => {
+  await openTab("filters");
   // Two changes in the same task, faster than any storage event, so that neither may start from the old settings.
   await options.evaluate(() => {
     for (const input of [...document.querySelectorAll(".severity-choice input")].slice(0, 2)) {
@@ -229,10 +290,11 @@ test("shows the problems like the problem view of Zabbix", async () => {
 });
 
 test("counts only problems from the chosen severity on the icon", async () => {
+  await openTab("display");
   assert.deepEqual(await options.locator("#badge-severity option").allTextContents(), ["All", "Information", "Warning", "Average", "High", "Disaster"]);
   await options.selectOption("#badge-severity", "4");
   await waitFor("the number of high problems", async () => (await badge()).text === "4", stateTimeoutSeconds);
-  await screenshot(options.locator(".card", { has: options.locator("#badge-severity") }), "options-updates-en");
+  await screenshot(options.locator(".card", { has: options.locator("#badge-severity") }), "options-icon-en");
   await options.selectOption("#badge-severity", "0");
   await waitFor("the number of all problems", async () => (await badge()).text === String(visibleProblems), stateTimeoutSeconds);
 });
@@ -256,6 +318,7 @@ test("filters by severity and search in the popup", async () => {
 });
 
 test("shows the severity tiles large, slim or not at all", async () => {
+  await openTab("display");
   assert.deepEqual(await options.locator("#severity-tiles option").allTextContents(), ["Large", "Slim, only the numbers", "Off"]);
   assert.equal(await options.inputValue("#severity-tiles"), "large");
   const popup = await openPage("popup.html", popupViewport);
@@ -286,6 +349,7 @@ test("shows the severity tiles large, slim or not at all", async () => {
 });
 
 test("applies the host group filter", async () => {
+  await openTab("filters");
   await setGroup("Production", "include");
   let state = await waitForState("the included group", (next) => next.problems.length === 6);
   assert.ok(state.problems.every((problem) => ["web-01", "web-02", "db-01"].includes(problem.hosts[0].name)));
@@ -342,6 +406,7 @@ test("filters hosts, problems and tags with wildcards", async () => {
 });
 
 test("follows the colour scheme of the browser and the theme setting", async () => {
+  await openTab("general");
   const popup = await openPage("popup.html", popupViewport);
   await rows(popup)
     .nth(visibleProblems - 1)
@@ -359,15 +424,20 @@ test("follows the colour scheme of the browser and the theme setting", async () 
   await options.emulateMedia({ colorScheme: "light" });
   await options.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   await screenshot(options, "options-dark-en");
-  await screenshot(options.locator(".card", { has: options.locator("#server-url") }), "options-connection-dark-en");
+  for (const tab of ["filters", "alerts", "display"]) {
+    await openTab(tab);
+    await screenshot(options, `options-${tab}-dark-en`);
+  }
+  await openTab("general");
   await options.selectOption("#theme", "auto");
   await popup.close();
 });
 
 test("switches to German in the settings", async () => {
+  await openTab("general");
   await options.selectOption("#language", "de");
   await options.waitForFunction(() => document.documentElement.lang === "de");
-  assert.equal(await options.locator("#connection-status").textContent(), "", "no status in the previous language");
+  assert.match(await options.locator("#connection-status").textContent(), /Verbunden mit Zabbix 8\.0/);
   const popup = await openPage("popup.html", popupViewport);
   await rows(popup)
     .nth(visibleProblems - 1)
@@ -385,7 +455,10 @@ test("switches to German in the settings", async () => {
   await screenshot(popup.locator("body"), "popup-light-de");
   await popup.emulateMedia({ colorScheme: "dark" });
   await screenshot(popup.locator("body"), "popup-dark-de");
-  await screenshot(options, "options-light-de");
+  for (const tab of ["filters", "alerts", "display", "general"]) {
+    await openTab(tab);
+    await screenshot(options, `options-${tab}-light-de`);
+  }
   await options.selectOption("#language", "");
   await options.waitForFunction(() => document.documentElement.lang === "en");
   await popup.close();
@@ -430,6 +503,7 @@ test("links to the event and the host in Zabbix", async () => {
 });
 
 test("opens the popup with only the new problems", async () => {
+  await openTab("alerts");
   const autoPopup = options.getByRole("combobox", { name: "Open the popup", exact: true });
   assert.equal(await autoPopup.isEnabled(), true);
   assert.match(await options.locator("#auto-popup-hint").textContent(), /as if you had clicked the icon/);
@@ -513,6 +587,7 @@ test("opens the popup with only the new problems", async () => {
 });
 
 test("plays the chosen sound and an own MP3 file", async () => {
+  await openTab("alerts");
   const sound = options.getByRole("combobox", { name: "Play a sound", exact: true });
   assert.equal(await sound.inputValue(), "off");
   assert.equal(await options.isDisabled("#test-sound"), true);
@@ -605,6 +680,7 @@ test("acknowledges a problem with a message from the popup", async () => {
 });
 
 test("explains a declined notification permission", async () => {
+  await openTab("alerts");
   // Stands in for a click on "Deny" or a policy that blocks the permission.
   await options.evaluate(() => {
     Object.defineProperty(chrome.permissions, "request", { value: async () => false });
@@ -666,6 +742,7 @@ test("notifies about a new problem", async () => {
 });
 
 test("lets a new problem blink for the blink period of Zabbix", async () => {
+  await openTab("display");
   assert.equal((await readState()).blinkSeconds, 120);
   assert.equal(await options.isChecked("#blink-new-problems"), true);
   assert.match(await options.locator("#blink-hint").textContent(), /currently 2m;/);

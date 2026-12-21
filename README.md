@@ -48,7 +48,7 @@ Versions 0.x are published as pre-releases. Changes are listed in the [changelog
 
 After the installation the settings open. Enter the address you open Zabbix with, for example `https://zabbix.example.com` or `http://zabbix.example.com:8080/zabbix`, and an API token. You create the token in Zabbix under *User settings → API tokens*; the user of the token needs read access to the hosts whose problems you want to see, and to acknowledge problems in the popup a role that allows *Acknowledge problems* and, for a message, *Add problem comments*. When you click *Save and connect*, the browser asks for access to the address of your Zabbix server. Problemon only works with this permission.
 
-The settings are saved automatically:
+Once connected, the settings show the connection in one line; *Change* opens the address and the token again. The other settings are divided into the tabs *Shown problems*, *New problems*, *Popup and icon* and *General* and are saved automatically:
 
 | Setting | Meaning |
 |---|---|
@@ -58,14 +58,14 @@ The settings are saved automatically:
 | Show symptoms | Also problems that Zabbix marked as symptoms of a cause |
 | Host groups | *Show* limits the problems to the marked groups, *Hide* always leaves groups out; nested groups follow their parent group, as in Zabbix |
 | Hosts, problems and tags | One pattern per line, `*` for any text, upper and lower case do not matter; hosts by their visible name, tags as `name` or `name:value`. *Show only* needs a match in each filled field, *Hide* leaves out matching problems. The filters also apply to the number on the icon and to the notifications |
-| Check every | 30 seconds to 15 minutes |
-| Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
 | New problems: from severity | Which problems count for the notification, the popup and the sound; a problem is new if it was not there at the last check, and a change of the filters starts anew |
 | Desktop notification | Off until you switch it on; the browser then asks for permission. A click opens the event in Zabbix. *Send test notification* shows whether your system displays them |
 | Open the popup | Off (default), with only the new problems (*Show all* shows the rest) or with all problems and the new ones highlighted; needs Chrome or Edge 127 or later, or Firefox 149 or later |
 | Play a sound | Off (default), one of five built-in sounds or an own MP3 file of up to 1 MB, which stays in your browser profile; without a file the ding-dong plays. *Play* plays the chosen sound |
 | Severity tiles in the popup | Large (default), slim with only the numbers, or off; a click on a tile shows only its problems |
 | Let new problems blink | On by default: new problems blink in the popup for as long as Zabbix lets them blink (*Administration → General → Trigger displaying options*, 2 minutes by default); if the system reduces motion, they are bold instead |
+| Number on the icon | All or only unacknowledged problems, from a chosen severity (default: all) |
+| Check every | 30 seconds to 15 minutes |
 | Theme and language | Automatic follows the browser |
 
 The operating system can still hold notifications back, for example with Do not disturb or with its notification settings for the browser, in companies also through a policy. Problemon cannot detect this; the test notification shows whether they get through. If a policy blocks the permission itself, Problemon works without notifications.
@@ -82,7 +82,7 @@ The texts are in [`extension/lang`](extension/lang) as `key = text` files, so th
 
 Problemon only connects to the Zabbix server you enter, and only after you have allowed the browser to access its address. It sends JSON-RPC requests to `api_jsonrpc.php` with your API token in the `Authorization` header and without cookies:
 
-- `apiinfo.version` when you connect, to show the version
+- `apiinfo.version` when you connect or open the settings, to show the version
 - `settings.get` for the names and colours of the severities and the blink period
 - `hostgroup.get` for the list of host groups and the group filter, `host.get` if you hide host groups
 - `problem.get` and `trigger.get` for the problems, with their tags if you filter by tags; the filters for hosts, problems and tags work in the browser and are not sent
@@ -200,7 +200,7 @@ Versionen 0.x erscheinen als Vorabversionen. Änderungen stehen im [Changelog](C
 
 Nach der Installation öffnen sich die Einstellungen. Trag die Adresse ein, mit der du Zabbix öffnest, zum Beispiel `https://zabbix.example.com` oder `http://zabbix.example.com:8080/zabbix`, und ein API-Token. Das Token legst du in Zabbix unter *Benutzereinstellungen → API-Token* an; der Benutzer des Tokens braucht Lesezugriff auf die Hosts, deren Probleme du sehen willst, und zum Bestätigen im Popup eine Rolle, die Probleme bestätigen und, für eine Nachricht, kommentieren darf (*Acknowledge problems* und *Add problem comments*). Wenn du auf *Speichern und verbinden* klickst, fragt der Browser nach dem Zugriff auf die Adresse deines Zabbix-Servers. Ohne diese Berechtigung funktioniert Problemon nicht.
 
-Die Einstellungen werden automatisch gespeichert:
+Steht die Verbindung, zeigen die Einstellungen sie in einer Zeile; *Ändern* öffnet Adresse und Token wieder. Die übrigen Einstellungen sind in die Reiter *Angezeigte Probleme*, *Neue Probleme*, *Popup und Symbol* und *Allgemein* gegliedert und werden automatisch gespeichert:
 
 | Einstellung | Bedeutung |
 |---|---|
@@ -210,14 +210,14 @@ Die Einstellungen werden automatisch gespeichert:
 | Symptome zeigen | Auch Probleme, die Zabbix als Symptom einer Ursache markiert hat |
 | Hostgruppen | *Zeigen* beschränkt die Probleme auf die markierten Gruppen, *Ausblenden* lässt Gruppen immer weg; verschachtelte Gruppen folgen wie in Zabbix ihrer übergeordneten Gruppe |
 | Hosts, Probleme und Tags | Ein Muster pro Zeile, `*` für beliebigen Text, Groß- und Kleinschreibung spielt keine Rolle; Hosts mit ihrem sichtbaren Namen, Tags als `Name` oder `Name:Wert`. *Nur zeigen* verlangt einen Treffer in jedem ausgefüllten Feld, *Ausblenden* lässt passende Probleme weg. Die Filter gelten auch für die Zahl am Symbol und die Benachrichtigungen |
-| Prüfen alle | 30 Sekunden bis 15 Minuten |
-| Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
 | Neue Probleme: ab Schweregrad | Welche Probleme für Benachrichtigung, Popup und Ton zählen; ein Problem ist neu, wenn es bei der letzten Prüfung noch nicht da war, und nach einer Änderung der Filter beginnt die Zählung neu |
 | Desktop-Benachrichtigung | Aus, bis du sie einschaltest; dann fragt der Browser nach der Berechtigung. Ein Klick öffnet das Ereignis in Zabbix. *Testbenachrichtigung senden* zeigt, ob dein System sie anzeigt |
 | Popup öffnen | Aus (Standard), nur mit den neuen Problemen (*Alle zeigen* zeigt den Rest) oder mit allen Problemen und den neuen hervorgehoben; braucht Chrome oder Edge ab Version 127 oder Firefox ab Version 149 |
 | Ton abspielen | Aus (Standard), einer von fünf eingebauten Tönen oder eine eigene MP3-Datei bis 1 MB, die in deinem Browserprofil bleibt; ohne Datei erklingt das Ding-dong. *Abspielen* spielt den gewählten Ton |
 | Schweregrad-Kacheln im Popup | Groß (Standard), schmal nur mit den Zahlen oder aus; ein Klick auf eine Kachel zeigt nur ihre Probleme |
 | Neue Probleme blinken lassen | Standardmäßig an: Neue Probleme blinken im Popup so lange, wie Zabbix sie blinken lässt (*Administration → Allgemein*, standardmäßig 2 Minuten); reduziert das System Bewegungen, sind sie stattdessen fett |
+| Zahl am Symbol | Alle oder nur unbestätigte Probleme, ab einem gewählten Schweregrad (Standard: alle) |
+| Prüfen alle | 30 Sekunden bis 15 Minuten |
 | Design und Sprache | Automatisch folgt dem Browser |
 
 Das Betriebssystem kann Benachrichtigungen trotzdem zurückhalten, etwa mit „Nicht stören“ oder über seine Benachrichtigungseinstellungen für den Browser, in Unternehmen auch per Richtlinie. Das kann Problemon nicht erkennen; die Testbenachrichtigung zeigt, ob sie ankommen. Sperrt eine Richtlinie die Berechtigung selbst, funktioniert Problemon ohne Benachrichtigungen.
@@ -234,7 +234,7 @@ Die Texte liegen in [`extension/lang`](extension/lang) als Dateien im Format `Sc
 
 Problemon verbindet sich nur mit dem Zabbix-Server, den du einträgst, und erst, nachdem du dem Browser den Zugriff auf dessen Adresse erlaubt hast. Es sendet JSON-RPC-Anfragen an `api_jsonrpc.php`, mit deinem API-Token im Header `Authorization` und ohne Cookies:
 
-- `apiinfo.version` beim Verbinden, um die Version anzuzeigen
+- `apiinfo.version` beim Verbinden und beim Öffnen der Einstellungen, um die Version anzuzeigen
 - `settings.get` für Namen und Farben der Schweregrade und die Blinkdauer
 - `hostgroup.get` für die Liste der Hostgruppen und den Gruppenfilter, `host.get`, wenn du Hostgruppen ausblendest
 - `problem.get` und `trigger.get` für die Probleme, mit ihren Tags, wenn du nach Tags filterst; die Filter für Hosts, Probleme und Tags wirken im Browser und werden nicht gesendet

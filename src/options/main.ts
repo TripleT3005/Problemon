@@ -27,6 +27,7 @@ import { loadCustomSound, loadSettings, loadState, onSettingsChanged, saveCustom
 import { durationText, errorText, severityName } from "../shared/texts.ts";
 import { applyTheme } from "../shared/theme.ts";
 import { getDisplaySettings, getHostGroups, getVersion, type HostGroup, majorVersion, ZabbixError } from "../shared/zabbix.ts";
+import { bindTabs } from "./tabs.ts";
 
 // Types
 type GroupChoice = "" | "include" | "exclude";
@@ -40,13 +41,20 @@ const autoPopupSupported = canOpenPopupAutomatically(navigator.userAgent);
 const textFilterSaveDelayMs = 800;
 
 // Elements
+const connectionCard = element<HTMLElement>("connection");
+const connectionSummary = element<HTMLElement>("connection-summary");
+const connectionAddress = element<HTMLElement>("connection-address");
+const unencryptedTag = element<HTMLElement>("connection-unencrypted");
 const connectionForm = element<HTMLFormElement>("connection-form");
 const serverUrlInput = element<HTMLInputElement>("server-url");
 const apiTokenInput = element<HTMLInputElement>("api-token");
 const plainTextWarning = element<HTMLParagraphElement>("plain-text-warning");
 const toggleTokenButton = element<HTMLButtonElement>("toggle-token");
 const connectButton = element<HTMLButtonElement>("connect");
+const cancelConnectionButton = element<HTMLButtonElement>("cancel-connection");
+const changeConnectionButton = element<HTMLButtonElement>("change-connection");
 const connectionStatus = element<HTMLOutputElement>("connection-status");
+const tabList = element<HTMLElement>("tabs");
 const severityChoices = element<HTMLElement>("severities");
 const acknowledgementSelect = element<HTMLSelectElement>("acknowledgement");
 const showSuppressedInput = element<HTMLInputElement>("show-suppressed");
@@ -92,6 +100,9 @@ let severityStyles: readonly SeverityStyle[] = defaultSeverityStyles;
 let blinkSeconds = defaultBlinkSeconds;
 let hostGroups: readonly HostGroup[] | null = null;
 let groupError = "";
+/** The version of the connected Zabbix, null without a working connection. */
+let serverVersion: string | null = null;
+let editingConnection = true;
 let appliedLanguage: string | null = null;
 let notificationsGranted = false;
 let customSoundName: string | null = null;
@@ -105,16 +116,18 @@ async function start(): Promise<void> {
   blinkSeconds = state?.blinkSeconds ?? defaultBlinkSeconds;
   notificationsGranted = await chrome.permissions.contains(notificationPermission);
   customSoundName = (await loadCustomSound())?.name ?? null;
-  serverUrlInput.value = settings.serverUrl;
-  apiTokenInput.value = settings.apiToken;
-  showPlainTextWarning();
+  const canConnect = isConfigured(settings) && (await chrome.permissions.contains({ origins: [originPattern(settings.serverUrl)] }));
+  editingConnection = !canConnect;
+  fillConnectionForm();
   await applyAppearance();
   bindEvents();
+  bindTabs(tabList);
   onSettingsChanged((next) => {
     settings = next;
     void applyAppearance();
   });
-  if (isConfigured(settings) && (await chrome.permissions.contains({ origins: [originPattern(settings.serverUrl)] }))) {
+  if (canConnect) {
+    showStatus("busy", t("options.connect.testing"));
     void loadServerData();
   }
 }
@@ -124,9 +137,10 @@ async function applyAppearance(): Promise<void> {
   applyTheme(settings.theme);
   if (appliedLanguage !== settings.language) {
     if (appliedLanguage !== null) {
-      // The status was written in the previous language and only reports on the last click.
+      // The statuses were written in the previous language; only that of a working connection is written anew.
       clearStatus(connectionStatus);
       clearStatus(notificationStatus);
+      clearStatus(soundStatus);
     }
     applyLanguage(await loadTexts(settings.language));
     appliedLanguage = settings.language;
@@ -135,6 +149,7 @@ async function applyAppearance(): Promise<void> {
     versionText.textContent = t("options.version", { version: manifest.version });
     projectLink.replaceChildren(externalLink(manifest.homepage_url ?? "", t("options.project")));
     buildControls();
+    showConnectedStatus();
   }
   showSettings();
 }
@@ -165,6 +180,7 @@ function buildControls(): void {
 }
 
 function showSettings(): void {
+  showConnection();
   for (const input of severityChoices.querySelectorAll<HTMLInputElement>("input[data-level]")) {
     input.checked = settings.severities.includes(toSeverityLevel(input.dataset["level"], 0));
   }
@@ -277,6 +293,15 @@ function bindEvents(): void {
     connect();
   });
   serverUrlInput.addEventListener("input", showPlainTextWarning);
+  changeConnectionButton.addEventListener("click", () => {
+    fillConnectionForm();
+    clearStatus(connectionStatus);
+    editConnection(true);
+  });
+  cancelConnectionButton.addEventListener("click", () => {
+    editConnection(false);
+    showConnectedStatus();
+  });
   toggleTokenButton.addEventListener("click", () => {
     const show = apiTokenInput.type === "password";
     apiTokenInput.type = show ? "text" : "password";
@@ -321,6 +346,41 @@ function bindEvents(): void {
 }
 
 // Connection
+/** With a working connection the card shrinks to the address and the status, until the connection is to be changed. */
+function showConnection(): void {
+  connectionCard.classList.toggle("is-compact", !editingConnection);
+  connectionForm.hidden = !editingConnection;
+  connectionSummary.hidden = editingConnection;
+  changeConnectionButton.hidden = editingConnection;
+  cancelConnectionButton.hidden = serverVersion === null;
+  connectionAddress.textContent = settings.serverUrl;
+  unencryptedTag.hidden = !sendsTokenInPlainText(settings.serverUrl);
+}
+
+function editConnection(editing: boolean): void {
+  // The focused control disappears with the form or the summary, so the focus moves on to the other one.
+  const moveFocus = connectionCard.contains(document.activeElement);
+  editingConnection = editing;
+  showConnection();
+  if (moveFocus) {
+    (editing ? serverUrlInput : changeConnectionButton).focus();
+  }
+}
+
+function fillConnectionForm(): void {
+  serverUrlInput.value = settings.serverUrl;
+  apiTokenInput.value = settings.apiToken;
+  showPlainTextWarning();
+}
+
+function showConnectedStatus(): void {
+  if (serverVersion === null || editingConnection) {
+    return;
+  }
+  const versionHint = majorVersion(serverVersion) === supportedMajorVersion ? "" : ` ${t("options.connect.otherVersion", { version: serverVersion })}`;
+  showStatus("ok", `${t("options.connect.success", { version: serverVersion })}${versionHint}`);
+}
+
 function connect(): void {
   const serverUrl = normalizeServerUrl(serverUrlInput.value);
   const apiToken = apiTokenInput.value.trim();
@@ -353,35 +413,43 @@ async function finishConnect(serverUrl: string, apiToken: string, permission: Pr
     }
     serverUrlInput.value = serverUrl;
     settings = await saveSettings({ serverUrl, apiToken });
-    const version = await getVersion(serverUrl);
     await loadServerData();
-    if (groupError !== "") {
-      showStatus("error", groupError);
-      return;
-    }
-    const versionHint = majorVersion(version) === supportedMajorVersion ? "" : ` ${t("options.connect.otherVersion", { version })}`;
-    showStatus("ok", `${t("options.connect.success", { version })}${versionHint}`);
   } catch (error) {
-    showStatus("error", zabbixErrorText(error));
+    showStatus("error", errorDetail(error));
   } finally {
     connectButton.disabled = false;
+    // The button lost the focus while it was disabled.
+    if (document.activeElement === document.body) {
+      (editingConnection ? connectButton : changeConnectionButton).focus();
+    }
   }
 }
 
+/** Checks the connection and loads what the choices show; a failure opens the form with the reason. */
 async function loadServerData(): Promise<void> {
   const connection = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
   try {
+    // The version first, because it tells a wrong address from a wrong token.
+    const version = await getVersion(connection.serverUrl);
     const [groups, display] = await Promise.all([getHostGroups(connection), getDisplaySettings(connection)]);
+    serverVersion = version;
     hostGroups = groups;
     severityStyles = display.severityStyles;
     blinkSeconds = display.blinkSeconds;
     groupError = "";
   } catch (error) {
+    serverVersion = null;
     hostGroups = null;
     groupError = zabbixErrorText(error);
   }
   buildControls();
   showSettings();
+  editConnection(serverVersion === null);
+  if (serverVersion === null) {
+    showStatus("error", groupError);
+  } else {
+    showConnectedStatus();
+  }
 }
 
 function zabbixErrorText(error: unknown): string {

@@ -108,6 +108,7 @@ async function connect(options) {
   }
   await waitFor("the problems", () => options.evaluate(async () => ((await chrome.storage.session.get("state")).state?.problems.length ?? 0) > 0), 60);
   // Filling the field shows the address without saving it, so the test Zabbix stays connected.
+  await options.click("#change-connection");
   await options.fill("#server-url", shownAddress);
 }
 
@@ -146,6 +147,7 @@ async function capture(language) {
   await options.getByRole("combobox", { name: "Office", exact: true }).selectOption("exclude");
   await options.locator('tr[data-choice="exclude"]').waitFor();
   shots.groups = await cards(options, "#group-search");
+  await options.click("#tab-alerts");
   await options.click("#notifications");
   await options.locator("#test-notification:enabled").waitFor();
   await options.selectOption("#auto-popup", "new");

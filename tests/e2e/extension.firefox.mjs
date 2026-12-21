@@ -66,6 +66,10 @@ function refresh() {
 }
 
 // Options page
+async function openTab(name) {
+  await (await find(driver, `#tab-${name}`)).click();
+}
+
 async function connect(serverUrl, apiToken) {
   await fill(driver, "#server-url", serverUrl);
   await fill(driver, "#api-token", apiToken);
@@ -103,6 +107,7 @@ test("starts the background script and asks for the configuration first", async 
 test("connects to Zabbix 8.0 and lists the host groups", async () => {
   assert.equal(await connect(firefoxZabbixUrl, token), "ok", await textOf(driver, "#connection-status"));
   assert.match(await textOf(driver, "#connection-status"), /Connected to Zabbix 8\.0/);
+  assert.equal(await (await find(driver, "#connection-form")).isDisplayed(), false, "the working connection takes one line");
   await waitUntil(driver, "the host groups", async () => (await textOf(driver, "#groups")).includes("Office/Printers"));
   await screenshot("options");
 });
@@ -125,6 +130,7 @@ test("shows the problems in the popup and on the icon", async () => {
 test("sends a test notification and notifies about a new problem", async () => {
   // Headless Firefox has no place to show notifications and closes them at once, so the test collects them on closing.
   await run(driver, "window.shownNotifications = []; chrome.notifications.onClosed.addListener((id) => window.shownNotifications.push(id));");
+  await openTab("alerts");
   await (await find(driver, "#notifications")).click();
   await waitUntil(driver, "the test button", async () => (await find(driver, "#test-notification")).isEnabled());
   await (await find(driver, "#test-notification")).click();
@@ -196,6 +202,7 @@ test("acknowledges a problem with a message", async () => {
 });
 
 test("opens the popup for a new problem from Firefox 149", async () => {
+  await openTab("alerts");
   const version = Number((await driver.getCapabilities()).getBrowserVersion().split(".")[0]);
   const supported = version >= 149;
   assert.equal(await (await find(driver, "#auto-popup")).isEnabled(), supported);
@@ -233,6 +240,7 @@ test("opens the popup for a new problem from Firefox 149", async () => {
 });
 
 test("plays the chosen sound in the background page", async () => {
+  await openTab("alerts");
   await choose(driver, "#sound", "bell");
   try {
     await waitUntil(driver, "the play button", async () => (await find(driver, "#test-sound")).isEnabled());
@@ -245,6 +253,7 @@ test("plays the chosen sound in the background page", async () => {
 });
 
 test("switches to German in the settings", async () => {
+  await openTab("general");
   await choose(driver, "#language", "de");
   await waitUntil(driver, "the German settings", async () => (await textOf(driver, 'label[for="language"]')) === "Sprache");
   await withPopup(async () => {
