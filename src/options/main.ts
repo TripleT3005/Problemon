@@ -94,6 +94,7 @@ const themeSelect = element<HTMLSelectElement>("theme");
 const problemOrderSelect = element<HTMLSelectElement>("problem-order");
 const operationalDataSelect = element<HTMLSelectElement>("operational-data");
 const severityTilesSelect = element<HTMLSelectElement>("severity-tiles");
+const severityTilesHint = element<HTMLElement>("severity-tiles-hint");
 const blinkInput = element<HTMLInputElement>("blink-new-problems");
 const blinkHint = element<HTMLElement>("blink-hint");
 const languageSelect = element<HTMLSelectElement>("language");
@@ -216,6 +217,7 @@ function showSettings(): void {
   problemOrderSelect.value = settings.problemOrder;
   operationalDataSelect.value = settings.operationalData;
   severityTilesSelect.value = settings.severityTiles;
+  severityTilesHint.hidden = settings.severityTiles !== "off";
   blinkInput.checked = settings.blinkNewProblems;
   languageSelect.value = settings.language;
   showGroupChoices();
