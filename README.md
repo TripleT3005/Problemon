@@ -29,7 +29,7 @@ Problemon is a browser extension for Chrome, Edge and Firefox that shows the cur
 
 ### Installation
 - **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/problemon-for-zabbix/edmdbedcnhkciedkadngpilijahmmbll)
-- **Edge:** Edge Add-ons (coming soon)
+- **Edge:** [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/problemon-for-zabbix/mbhhlgkpnbhpldkbcnddcochjjdjaleb)
 - **Firefox:** [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/problemon/)
 
 Requires Chrome or Edge 123 or later, or Firefox 140 or later.
@@ -183,7 +183,7 @@ Problemon ist eine Browser-Erweiterung für Chrome, Edge und Firefox, die die ak
 
 ### Installation
 - **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/problemon-for-zabbix/edmdbedcnhkciedkadngpilijahmmbll)
-- **Edge:** Edge-Add-ons (bald verfügbar)
+- **Edge:** [Edge-Add-ons](https://microsoftedge.microsoft.com/addons/detail/problemon-for-zabbix/mbhhlgkpnbhpldkbcnddcochjjdjaleb)
 - **Firefox:** [Firefox-Add-ons](https://addons.mozilla.org/firefox/addon/problemon/)
 
 Voraussetzung: Chrome oder Edge ab Version 123 oder Firefox ab Version 140.
