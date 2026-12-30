@@ -6,7 +6,7 @@ Das Partner-Center-Konto ist schon eingerichtet (siehe chat-below-for-twitch).
 - Microsoft Edge → Overview → „Create new extension“ bzw. bei Updates „Packages → Replace“: `problemon-<Version>-chromium.zip` aus dem neuesten GitHub-Release, dieselbe ZIP wie für Chrome. Die ZIP für Firefox lehnt Edge ab, weil ihr Manifest `background.scripts` nennt
 
 ## 2. Verfügbarkeit
-- Sichtbarkeit: zuerst „Ausgeblendet“ (nur per Link auffindbar), später „Öffentlich“
+- Sichtbarkeit: „Öffentlich“
 - Märkte: Alle
 
 ## 3. Eigenschaften
